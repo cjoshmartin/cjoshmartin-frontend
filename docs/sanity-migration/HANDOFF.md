@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last commit `c6cf7bf`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `c67bc5a`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `c6cf7bf`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `c67bc5a`, behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
@@ -34,8 +34,8 @@ running in the background.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`. Deployed 2026-12-04 from `c6cf7bf`, with Site settings and the SEO
-  preview.
+  The code is in `studio/`. Deployed 2026-12-04 from `c67bc5a`, with Site settings, the SEO
+  preview and the testimonial order field.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
   - `testimonial-ascii-art`
@@ -121,6 +121,14 @@ running in the background.
 - **The production home page draft was discarded** on 2026-12-04, at the owner's request. It was
   identical to the published page (probably saved by opening Home in the Studio) and made the
   production validation fail its counts and convergence checks.
+- **Every published testimonial shows on the home page** (commit `c67bc5a`, at the owner's
+  request). Wagtail made the owner add each new testimonial to the home page as well; the home
+  page query (`HOME_PAGE_QUERY`) now takes all of them: first the ones in the home page's
+  `testimonials` list, in its order, then the rest, newest first.
+  - The list is titled **Testimonial order** in the Studio and only sets the rotation order. All 9
+    testimonials are in it, so the page did not change. No content changed, so validation is
+    unaffected.
+  - Testimonials get the home page as their Presentation location.
 - **The backend repo** (`~/code/cjoshmartin.com/cjoshmartin-backend`, branch `main`):
   - The "Export for Sanity" plugin commit `73ee567` is local and on Dokku, but **not** on its
     GitHub remote `origin` (`cjoshmartin-com/backend.cjoshmartin.com`, still at `bb72d58`).
