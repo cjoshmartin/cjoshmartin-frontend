@@ -84,3 +84,22 @@ export function ogImage(image: SanityImageWithAsset): { url: string; width: numb
     alt: image.alt?.trim() || undefined,
   }
 }
+
+/** Aspect ratios Google recommends for an article's structured-data images: 16:9, 4:3 and 1:1. */
+const STRUCTURED_DATA_SIZES: [number, number][] = [
+  [1200, 675],
+  [1200, 900],
+  [1200, 1200],
+]
+
+/** Structured-data images of an article: 1200px-wide JPEG crops around the hotspot, widest first. */
+export function structuredDataImageUrls(image: SanityImageWithAsset): string[] {
+  return STRUCTURED_DATA_SIZES.map(([width, height]) =>
+    urlFor(image).width(width).height(height).fit('crop').format('jpg').url(),
+  )
+}
+
+/** A person's photo for structured data: a square JPEG crop around the hotspot. */
+export function personImageUrl(image: SanityImageWithAsset): string {
+  return urlFor(image).width(800).height(800).fit('crop').format('jpg').url()
+}

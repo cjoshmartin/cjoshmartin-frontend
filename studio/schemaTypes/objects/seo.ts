@@ -3,18 +3,25 @@ import {defineField, defineType} from 'sanity'
 
 import {SeoDescriptionInput, SeoTitleInput} from '../../components/SeoDefaultInput'
 import {SeoInput} from '../../components/SeoPreview'
+import {API_VERSION} from '../../lib/constants'
 import {
   DESCRIPTION_MAX_LENGTH,
   documentTitle,
   isSeoDocumentType,
+  isStaticPage,
+  pageTitle,
+  type SiteSettingsValue,
+  siteSeo,
   TITLE_MAX_LENGTH,
   TITLE_MIN_LENGTH,
 } from '../../lib/seo-defaults'
+import {SITE_SETTINGS_ID} from '../constants'
 
 /**
  * Replaces Wagtail's `seo_title` and `search_description`. All fields are optional overrides: while
  * one is empty, its input shows in grey the value the site uses instead (lib/seo-defaults.ts), and
- * the preview under the fields shows the page in search results and link previews.
+ * the preview under the fields shows the page in search results and link previews. Site settings
+ * uses it too, for the pages that are not documents (its Pages fields).
  */
 export const seo = defineType({
   name: 'seo',
@@ -32,10 +39,28 @@ export const seo = defineType({
       components: {input: SeoTitleInput},
       validation: (rule) =>
         rule
-          .custom((title, context) => {
+          .custom(async (title, context) => {
             const type = context.document?._type
-            if (typeof title !== 'string' || !title.trim() || !isSeoDocumentType(type)) return true
-            const full = documentTitle(type, title.trim())
+            const field = context.path?.[0]
+            const staticPage = type === 'siteSettings' && isStaticPage(field) ? field : undefined
+            if (typeof title !== 'string' || !title.trim()) return true
+            if (!staticPage && !isSeoDocumentType(type)) return true
+            // The site name and section names come from Site settings: this document's own values
+            // inside it, the published ones elsewhere (what the site reads).
+            const settings =
+              type === 'siteSettings'
+                ? (context.document as SiteSettingsValue)
+                : await context
+                    .getClient({apiVersion: API_VERSION})
+                    .fetch<SiteSettingsValue | null>(
+                      '*[_id == $id][0]{siteName, blogSection, projectsSection}',
+                      {id: SITE_SETTINGS_ID},
+                      {perspective: 'published', tag: 'seo.title-validation'},
+                    )
+            const site = siteSeo(settings)
+            const full = staticPage
+              ? pageTitle(site, title.trim())
+              : documentTitle(site, type as Parameters<typeof documentTitle>[1], title.trim())
             if (full.length > TITLE_MAX_LENGTH) {
               return `The full page title, "${full}", is ${full.length} characters. Search engines usually cut titles longer than ${TITLE_MAX_LENGTH}.`
             }

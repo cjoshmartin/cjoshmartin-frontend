@@ -3,7 +3,7 @@ import BlogListItem from "./_compoents/BlogListItem";
 import styles from './blog.module.css'
 import { sanityFetch } from "@/sanity/lib/live";
 import { BLOG_LIST_QUERY } from "@/sanity/lib/queries";
-import { pageMetadata, pageTitle } from "@/lib/seo";
+import { staticPageMetadata } from "@/sanity/lib/siteSettings";
 
 /** Every listed (not unlisted) blog post, newest first. */
 async function getBlogPosts(){
@@ -13,12 +13,10 @@ async function getBlogPosts(){
 
 
 
-export const metadata: Metadata = pageMetadata({
-  path: '/blog',
-  title: pageTitle('Blog'),
-  shareTitle: 'Blog',
-  description: 'Blog posts by Josh Martin, a Chicago based freelance programmer, about software development and the projects behind this site.',
-})
+// The title and description are edited in Sanity, in Site settings (Pages).
+export function generateMetadata(): Promise<Metadata> {
+  return staticPageMetadata('blogPage')
+}
 
 export default async function Blog(){
     const blogPosts = await getBlogPosts();

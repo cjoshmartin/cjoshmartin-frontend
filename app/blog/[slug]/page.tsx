@@ -14,8 +14,11 @@ import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner'
 import { getHeadings, readingMinutes, readingSourceFromBody, type Heading } from '@/lib/portableText'
 import { sanityFetch } from '@/sanity/lib/live'
 import { BLOG_POST_QUERY, BLOG_POST_SEO_QUERY } from '@/sanity/lib/queries'
-import { hasAsset, ogImage } from '@/sanity/lib/image'
-import { DOCUMENT_SECTIONS, documentPath, documentTitle, pageMetadata, text } from '@/lib/seo'
+import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image'
+import { documentPath, documentSection, documentTitle, pageMetadata, text } from '@/lib/seo'
+import { articleJsonLd, personName } from '@/lib/structuredData'
+import { getSiteSettings } from '@/sanity/lib/siteSettings'
+import JsonLd from '@/app/components/JsonLd'
 
 type Props = {
   params: Promise<{
@@ -23,40 +26,59 @@ type Props = {
   }>;
 }
 
+/** The post's SEO fields and what they fall back to, without Visual Editing markers. */
+async function getPostSeo(slug: string) {
+  const [{ data: content }, { site, owner }] = await Promise.all([
+    sanityFetch({
+      query: BLOG_POST_SEO_QUERY,
+      params: { slug },
+      stega: false,
+    }),
+    getSiteSettings(),
+  ])
+  if (!content) {
+    return null
+  }
+
+  return {
+    site,
+    content,
+    title: text(content.seo?.title) ?? text(content.title) ?? '',
+    // The SEO description, falling back to the intro (never the SEO title).
+    description: text(content.seo?.description) ?? content.intro,
+    // The SEO image, then the first hero image, then the content image (else the site's default).
+    image: [content.seo?.image, content.heroImage, content.contentImage].find(hasAsset),
+    // The post's author, else the home page's author.
+    author: content.author ?? owner,
+  }
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
+  const seo = await getPostSeo(params.slug)
 
-  const { data: content } = await sanityFetch({
-    query: BLOG_POST_SEO_QUERY,
-    params: { slug: params.slug },
-    stega: false,
-  })
-
-  if (!content) {
+  if (!seo) {
     notFound()
   }
 
-  const title = text(content.seo?.title) ?? text(content.title) ?? ''
-
-  // The SEO image, then the first hero image, then the content image (else the site's default).
-  const image = [content.seo?.image, content.heroImage, content.contentImage].find(hasAsset)
+  const { site, content, title, description, image, author } = seo
+  const authorName = personName(author)
 
   return {
-    ...pageMetadata({
+    ...pageMetadata(site, {
       path: documentPath('blogPost', params.slug),
-      title: documentTitle('blogPost', title),
+      title: documentTitle(site, 'blogPost', title),
       shareTitle: title,
-      // The SEO description, falling back to the intro (never the SEO title).
-      description: text(content.seo?.description) ?? content.intro,
+      description,
       image: image ? ogImage(image) : undefined,
       type: 'article',
       publishedTime: content.date,
       modifiedTime: content._updatedAt,
-      section: DOCUMENT_SECTIONS.blogPost,
+      section: documentSection(site, 'blogPost'),
       // Unlisted posts stay reachable by their URL but out of search results.
       noIndex: content.isUnlisted === true,
     }),
-    authors: [{name: "Josh Martin"}],
+    authors: authorName ? [{ name: authorName }] : undefined,
     publisher: "cjoshmartin.com",
   };
 }
@@ -87,10 +109,13 @@ function OutlineGenerator({content}: {content: Heading[]}){
 
 export default async function Page(props: Props) {
   const params = await props.params;
-  const { data: post } = await sanityFetch({
-    query: BLOG_POST_QUERY,
-    params: { slug: params.slug },
-  })
+  const [{ data: post }, seo] = await Promise.all([
+    sanityFetch({
+      query: BLOG_POST_QUERY,
+      params: { slug: params.slug },
+    }),
+    getPostSeo(params.slug),
+  ])
 
   if (!post) {
     notFound()
@@ -104,6 +129,21 @@ export default async function Page(props: Props) {
     <div
     className={styles.outerContainer}
     >
+      {seo && (
+        <JsonLd
+          data={articleJsonLd(seo.site, {
+            type: 'BlogPosting',
+            path: documentPath('blogPost', params.slug),
+            headline: seo.title,
+            description: seo.description,
+            images: seo.image ? structuredDataImageUrls(seo.image) : [],
+            datePublished: seo.content.date,
+            dateModified: seo.content._updatedAt,
+            section: documentSection(seo.site, 'blogPost'),
+            author: seo.author,
+          })}
+        />
+      )}
       {/* generate clickaable links that jump to headers in this blog post */}
       <OutlineGenerator content={content} />
       <div className={`${styles.container} ${content.length > 0 ? styles.withOutline : ''}`}>

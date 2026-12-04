@@ -5,92 +5,194 @@ import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {createImageUrlBuilder} from '@sanity/image-url'
 import {Box, Button, Card, Flex, Stack, Tab, TabList, TabPanel, Text} from '@sanity/ui'
 import {type CSSProperties, type ReactNode, useEffect, useMemo, useState} from 'react'
-import {type ObjectInputProps, useClient, useFormValue} from 'sanity'
+import {type ObjectInputProps, type Path, useClient, useFormValue} from 'sanity'
 
 import {API_VERSION} from '../lib/constants'
 import {
+  documentPath,
+  documentSection,
   type ImageFieldValue,
   isSeoDocumentType,
   metaTagsHtml,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
-  SITE_NAME,
   seoChecks,
+  type SeoFieldsValue,
   type SeoPreview as SeoPreviewValue,
   seoPreview,
+  type SeoDocumentType,
   type SeoPreviewSource,
+  shareImageSource,
+  type SiteSeo,
+  staticPagePreview,
 } from '../lib/seo-defaults'
+import {
+  articleJsonLd,
+  homePageJsonLd,
+  type JsonLd,
+  PERSON_IMAGE_SIZE,
+  type PersonInfo,
+  STRUCTURED_DATA_IMAGE_SIZES,
+} from '../lib/structured-data'
+import {useSiteSeo, useStaticPage} from './useSiteSettings'
 
 /**
  * Input of the `seo` object: its fields, then a preview of what the page shows search engines and
- * link previews, like metatags.io. It follows the document as it is edited, so changing the title,
- * intro, slug or an image updates it at once, and it uses the site's defaults while the SEO fields
- * are empty.
+ * link previews, like metatags.io, and its structured data. It follows the document as it is
+ * edited, so changing the title, intro, slug or an image updates it at once, and it uses the
+ * site's defaults (Site settings) while the SEO fields are empty.
  */
 export function SeoInput(props: ObjectInputProps) {
   return (
     <Stack gap={5}>
       {props.renderDefault(props)}
-      <SeoPreviewPanel />
+      <SeoPreviewPanel path={props.path} />
     </Stack>
   )
 }
 
-/** The author's photo, which the home page shares when it has no SEO image. */
-function useAuthorImage(authorRef: string | undefined): ImageFieldValue | undefined {
+/** A person document's fields that the preview uses. */
+interface PersonValue {
+  firstName?: string | null
+  lastName?: string | null
+  jobTitle?: string | null
+  location?: string | null
+  github?: string | null
+  image?: ImageFieldValue | null
+}
+
+interface RelatedValues {
+  /** The document's own author. */
+  author?: PersonValue | null
+  /** The home page's author, who stands in for a post without one. */
+  owner?: PersonValue | null
+  /** Titles of the project's technologies, in their stored order. */
+  technologies?: string[]
+}
+
+/**
+ * Values from other documents that the page shows: the author (the home page shares the author's
+ * photo, and structured data names the author) and a project's technologies. Like the site, it
+ * reads published documents.
+ */
+function useRelatedValues(
+  enabled: boolean,
+  authorRef: string | undefined,
+  technologyRefs: string[],
+): RelatedValues {
   const client = useClient({apiVersion: API_VERSION})
-  const [image, setImage] = useState<ImageFieldValue | undefined>()
+  const [values, setValues] = useState<RelatedValues>({})
+  const technologyKey = technologyRefs.join(',')
   useEffect(() => {
-    setImage(undefined)
-    if (!authorRef) return
+    if (!enabled) return
     let cancelled = false
+    const person = '{firstName, lastName, jobTitle, location, github, image}'
+    const technologyIds = technologyKey ? technologyKey.split(',') : []
     client
-      .fetch<ImageFieldValue | null>(
-        '*[_id == $id][0].image',
-        {id: authorRef},
-        {tag: 'seo-preview.author-image'},
+      .fetch<{
+        author: PersonValue | null
+        owner: PersonValue | null
+        technologies: {_id: string; title?: string | null}[]
+      }>(
+        `{
+          "author": *[_id == $author][0]${person},
+          "owner": *[_id == "homePage"][0].author->${person},
+          "technologies": *[_id in $technologies]{_id, title}
+        }`,
+        {author: authorRef ?? '', technologies: technologyIds},
+        {tag: 'seo-preview.related', perspective: 'published'},
       )
       .then((result) => {
-        if (!cancelled) setImage(result ?? undefined)
+        if (cancelled) return
+        // In the project's order, without missing or unpublished technologies (as the site lists them).
+        const titles = new Map(result.technologies.map((t) => [t._id, t.title?.trim()]))
+        setValues({
+          author: result.author,
+          owner: result.owner,
+          technologies: technologyIds.flatMap((id) => {
+            const title = titles.get(id)
+            return title ? [title] : []
+          }),
+        })
       })
-      .catch((error: unknown) => console.error('SEO preview author image', error))
+      .catch((error: unknown) => console.error('SEO preview related documents', error))
     return () => {
       cancelled = true
     }
-  }, [authorRef, client])
-  return image
+  }, [enabled, authorRef, technologyKey, client])
+  return values
 }
 
-const PLATFORMS = ['Google', 'X', 'Facebook', 'LinkedIn', 'Pinterest', 'Slack', 'Tags'] as const
+function hasAsset(image: ImageFieldValue | null | undefined): image is ImageFieldValue {
+  return typeof image?.asset?._ref === 'string'
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+const PLATFORMS = [
+  'Google',
+  'X',
+  'Facebook',
+  'LinkedIn',
+  'Pinterest',
+  'Slack',
+  'Tags',
+  'Structured data',
+] as const
 type Platform = (typeof PLATFORMS)[number]
 
-function SeoPreviewPanel() {
-  const document = useFormValue([]) as (SeoPreviewSource & {author?: {_ref?: string}}) | undefined
+type PreviewDocument = SeoPreviewSource & {
+  _updatedAt?: string
+  author?: {_ref?: string}
+  technologies?: {_ref?: string}[]
+}
+
+function SeoPreviewPanel({path}: {path: Path}) {
+  const document = useFormValue([]) as PreviewDocument | undefined
+  const seo = useFormValue(path) as SeoFieldsValue | undefined
   const client = useClient({apiVersion: API_VERSION})
+  const site = useSiteSeo()
+  const staticPage = useStaticPage(path)
   const type = document?._type
-  const authorImage = useAuthorImage(type === 'homePage' ? document?.author?._ref : undefined)
+  // Pages in Site settings have no author or technologies.
+  const related = useRelatedValues(
+    isSeoDocumentType(type),
+    isSeoDocumentType(type) ? document?.author?._ref : undefined,
+    type === 'project'
+      ? (document?.technologies ?? []).flatMap((t) => (t._ref ? [t._ref] : []))
+      : [],
+  )
   const [platform, setPlatform] = useState<Platform>('Google')
 
   const builder = useMemo(() => {
     const {projectId, dataset} = client.config()
     return createImageUrlBuilder({projectId: projectId ?? '', dataset: dataset ?? ''})
   }, [client])
+  const crop = (image: ImageFieldValue, size: {width: number; height: number}) =>
+    builder.image(image).width(size.width).height(size.height).fit('crop').format('jpg').url()
+  const imageUrl = (image: ImageFieldValue) =>
+    crop(image, {width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT})
 
-  if (!document || !isSeoDocumentType(type)) return null
-  const preview = seoPreview(
-    {...document, _type: type},
-    {
-      authorImage,
-      imageUrl: (image) =>
-        builder
-          .image(image)
-          .width(OG_IMAGE_WIDTH)
-          .height(OG_IMAGE_HEIGHT)
-          .fit('crop')
-          .format('jpg')
-          .url(),
-    },
-  )
+  let preview: SeoPreviewValue
+  let structuredData: JsonLd | undefined
+  if (staticPage) {
+    preview = staticPagePreview(staticPage, seo, {site, imageUrl})
+  } else if (document && isSeoDocumentType(type)) {
+    const authorImage = related.author?.image ?? undefined
+    preview = seoPreview({...document, _type: type}, {site, authorImage, imageUrl})
+    structuredData = documentStructuredData({
+      document: {...document, _type: type},
+      preview,
+      site,
+      related,
+      personImageUrl: (image) => crop(image, PERSON_IMAGE_SIZE),
+      articleImageUrls: (image) => STRUCTURED_DATA_IMAGE_SIZES.map((size) => crop(image, size)),
+    })
+  } else {
+    return null
+  }
 
   return (
     <Card border radius={2} padding={4}>
@@ -101,7 +203,8 @@ function SeoPreviewPanel() {
           </Text>
           <Text size={1} muted>
             What this page shows in search results and link previews, from the values in this form
-            (saved or not). Empty SEO fields use the defaults shown in grey above.
+            (saved or not) and the published Site settings. Empty SEO fields use the defaults shown
+            in grey above.
           </Text>
         </Stack>
         <Checks preview={preview} />
@@ -121,12 +224,72 @@ function SeoPreviewPanel() {
           id={`seo-preview-panel-${platform}`}
           aria-labelledby={`seo-preview-tab-${platform}`}
         >
-          <PlatformPreview platform={platform} preview={preview} />
+          <PlatformPreview platform={platform} preview={preview} structuredData={structuredData} />
         </TabPanel>
         <Debuggers url={preview.url} />
       </Stack>
     </Card>
   )
+}
+
+/**
+ * The JSON-LD the site outputs for this document (lib/structuredData.ts and the pages that use it),
+ * or undefined for a page without any (flex pages).
+ */
+function documentStructuredData({
+  document,
+  preview,
+  site,
+  related,
+  personImageUrl,
+  articleImageUrls,
+}: {
+  document: PreviewDocument & {_type: SeoDocumentType}
+  preview: SeoPreviewValue
+  site: SiteSeo
+  related: RelatedValues
+  personImageUrl: (image: ImageFieldValue) => string
+  articleImageUrls: (image: ImageFieldValue) => string[]
+}): JsonLd | undefined {
+  const person = (value: PersonValue | null | undefined): PersonInfo | undefined =>
+    value
+      ? {
+          ...value,
+          imageUrl: hasAsset(value.image) ? personImageUrl(value.image) : undefined,
+        }
+      : undefined
+  const slug =
+    typeof document.slug === 'object' && document.slug !== null
+      ? text((document.slug as {current?: unknown}).current)
+      : undefined
+  switch (document._type) {
+    case 'homePage':
+      return homePageJsonLd(site, {
+        title: preview.shareTitle,
+        description: text(document.seo?.description),
+        person: person(related.author),
+      })
+    case 'blogPost':
+    case 'project': {
+      // Only the page's own image: never the site's default.
+      const image = shareImageSource(document)
+      return articleJsonLd(site, {
+        type: document._type === 'blogPost' ? 'BlogPosting' : 'Article',
+        path: documentPath(document._type, slug),
+        headline: preview.shareTitle,
+        // The SEO description, else the intro: never the site description.
+        description: text(document.seo?.description) ?? text(document.intro),
+        images: image ? articleImageUrls(image) : [],
+        datePublished: text(document.date),
+        dateModified: document._updatedAt,
+        section: documentSection(site, document._type),
+        keywords: document._type === 'project' ? related.technologies : undefined,
+        author: person(related.author ?? related.owner),
+      })
+    }
+    default:
+      return undefined
+  }
 }
 
 function Checks({preview}: {preview: SeoPreviewValue}) {
@@ -146,7 +309,15 @@ function Checks({preview}: {preview: SeoPreviewValue}) {
   )
 }
 
-function PlatformPreview({platform, preview}: {platform: Platform; preview: SeoPreviewValue}) {
+function PlatformPreview({
+  platform,
+  preview,
+  structuredData,
+}: {
+  platform: Platform
+  preview: SeoPreviewValue
+  structuredData: JsonLd | undefined
+}) {
   switch (platform) {
     case 'Google':
       return <GooglePreview preview={preview} />
@@ -162,6 +333,8 @@ function PlatformPreview({platform, preview}: {platform: Platform; preview: SeoP
       return <SlackPreview preview={preview} />
     case 'Tags':
       return <TagsPreview preview={preview} />
+    case 'Structured data':
+      return <StructuredDataPreview data={structuredData} url={preview.url} />
   }
 }
 
@@ -195,17 +368,29 @@ function Surface({children, width = 520}: {children: ReactNode; width?: number})
 }
 
 function ShareImage({preview, style}: {preview: SeoPreviewValue; style?: CSSProperties}) {
+  const box: CSSProperties = {display: 'block', width: '100%', aspectRatio: '1.91 / 1', ...style}
+  if (!preview.image) {
+    return (
+      <div
+        style={{
+          ...box,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#e4e6eb',
+          color: '#606770',
+          fontSize: 13,
+        }}
+      >
+        No image
+      </div>
+    )
+  }
   return (
     <img
       src={preview.image.url}
       alt={preview.image.alt ?? preview.shareTitle}
-      style={{
-        display: 'block',
-        width: '100%',
-        aspectRatio: '1.91 / 1',
-        objectFit: 'cover',
-        ...style,
-      }}
+      style={{...box, objectFit: 'cover'}}
     />
   )
 }
@@ -239,10 +424,10 @@ function GooglePreview({preview}: {preview: SeoPreviewValue}) {
               color: '#4d5156',
             }}
           >
-            {SITE_NAME.charAt(0)}
+            {preview.siteName.charAt(0)}
           </div>
           <div style={{lineHeight: 1.3}}>
-            <div style={{fontSize: 14, color: '#202124'}}>{SITE_NAME}</div>
+            <div style={{fontSize: 14, color: '#202124'}}>{preview.siteName}</div>
             <div style={{fontSize: 12, color: '#4d5156'}}>{crumbs}</div>
           </div>
         </div>
@@ -380,7 +565,7 @@ function SlackPreview({preview}: {preview: SeoPreviewValue}) {
   return (
     <Surface>
       <div style={{fontFamily: SANS, borderLeft: '4px solid #dddddd', paddingLeft: 12}}>
-        <div style={{fontSize: 14, fontWeight: 700, color: '#1d1c1d'}}>{SITE_NAME}</div>
+        <div style={{fontSize: 14, fontWeight: 700, color: '#1d1c1d'}}>{preview.siteName}</div>
         <div style={{fontSize: 15, fontWeight: 700, color: '#1264a3', margin: '2px 0'}}>
           {preview.shareTitle}
         </div>
@@ -421,6 +606,53 @@ function TagsPreview({preview}: {preview: SeoPreviewValue}) {
           }}
         >
           {html}
+        </pre>
+      </Card>
+    </Stack>
+  )
+}
+
+function StructuredDataPreview({data, url}: {data: JsonLd | undefined; url: string}) {
+  const [copied, setCopied] = useState(false)
+  if (!data) {
+    return (
+      <Text size={1} muted>
+        This page has no structured data. The site adds it to the home page, blog posts and
+        projects.
+      </Text>
+    )
+  }
+  const json = JSON.stringify(data, null, 2)
+  return (
+    <Stack gap={3}>
+      <Flex justify="space-between" align="center" gap={2}>
+        <Text size={1} muted>
+          The JSON-LD the site puts in this page (schema.org), from this form and the published Site
+          settings and author. The Google Rich Results Test below checks it once the page is
+          published.
+        </Text>
+        <Button
+          mode="ghost"
+          fontSize={1}
+          padding={2}
+          icon={CopyIcon}
+          text={copied ? 'Copied' : 'Copy'}
+          onClick={() => {
+            void navigator.clipboard.writeText(json).then(() => setCopied(true))
+          }}
+        />
+      </Flex>
+      <Card padding={3} radius={2} tone="transparent" border overflow="auto">
+        <pre
+          aria-label={`Structured data of ${url}`}
+          style={{
+            margin: 0,
+            fontFamily: 'ui-monospace, Menlo, monospace',
+            fontSize: 12,
+            lineHeight: 1.5,
+          }}
+        >
+          {json}
         </pre>
       </Card>
     </Stack>

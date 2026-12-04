@@ -1,7 +1,7 @@
 import {TagsIcon} from '@sanity/icons/Tags'
 import type {StructureBuilder, StructureResolver} from 'sanity/structure'
 
-import {HOME_PAGE_ID} from '../schemaTypes/constants'
+import {HOME_PAGE_ID, SITE_SETTINGS_ID} from '../schemaTypes/constants'
 
 /** Document list sorted by `date`, newest first, for blog posts and projects. */
 function datedList(S: StructureBuilder, schemaType: string, title: string) {
@@ -30,6 +30,7 @@ export const structure: StructureResolver = (S) =>
     .title('Content')
     .items([
       S.listItem().singleton(HOME_PAGE_ID).title('Home'),
+      S.listItem().singleton(SITE_SETTINGS_ID).title('Site settings'),
       S.divider(),
       datedList(S, 'blogPost', 'Blog posts'),
       datedList(S, 'project', 'Projects'),

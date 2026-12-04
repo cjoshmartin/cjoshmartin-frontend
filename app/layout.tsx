@@ -17,7 +17,8 @@ import { draftMode } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
 import { SanityLive } from '@/sanity/lib/live';
 import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
-import { DEFAULT_IMAGE, LOCALE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/seo';
+import { LOCALE, SITE_URL } from '@/lib/seo';
+import { getSiteSettings } from '@/sanity/lib/siteSettings';
 
 config.autoAddCss = false;
 
@@ -32,23 +33,27 @@ const inter = IBM_Plex_Mono({
 /*
  * Defaults for every page. Pages set their own title, description, canonical URL and link-preview
  * tags with `pageMetadata` (lib/seo.ts); there is no canonical URL here, because a page without its
- * own would otherwise point search engines at the home page.
+ * own would otherwise point search engines at the home page. The site's name, description and
+ * default image are edited in Sanity, in Site settings.
  */
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: SITE_NAME,
-  description: SITE_DESCRIPTION,
-  openGraph: {
-    type: 'website',
-    siteName: SITE_NAME,
-    locale: LOCALE,
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
-    images: [DEFAULT_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const { site } = await getSiteSettings()
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: site.name,
+    description: site.description,
+    openGraph: {
+      type: 'website',
+      siteName: site.name,
+      locale: LOCALE,
+      title: site.name,
+      description: site.description,
+      images: site.defaultImage ? [site.defaultImage] : [],
+    },
+    twitter: {
+      card: site.defaultImage ? 'summary_large_image' : 'summary',
+    },
+  }
 }
 
 export default async function RootLayout({

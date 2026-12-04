@@ -187,6 +187,9 @@ function expectedCounts(data: WagtailExport): Record<string, {published: number;
   add('person', data.snippets['home.Author'].length, 0)
   add('testimonial', data.snippets['home.Testimonial'].length, 0)
   add('service', data.snippets['home.Service'].length, 0)
+  // Not from Wagtail: the site's SEO text, created once in each dataset by
+  // studio/scripts/seed-site-settings.ts and edited in the Studio since. The site needs it.
+  add('siteSettings', 1, 0)
   // A redirect to a page that is not live is a draft until that page is published.
   const draftRedirects = data.redirects.filter((r) => r.redirect_page_id != null && data.pages.find((p) => p.id === r.redirect_page_id)?.live === false).length
   add('redirect', data.redirects.length - draftRedirects, draftRedirects)

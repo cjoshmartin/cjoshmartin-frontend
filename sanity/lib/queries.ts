@@ -110,11 +110,36 @@ export const HOME_PAGE_QUERY = defineQuery(`
   }
 `)
 
+/**
+ * The Site settings singleton: the site's name, description, default link-preview image and
+ * section names, the SEO of the pages that are not documents (lists, contact, utility pages), and
+ * the home page's author, who stands in for a post without one.
+ */
+export const SITE_SETTINGS_QUERY = defineQuery(`
+  *[_id == "siteSettings"][0]{
+    siteName,
+    siteDescription,
+    defaultImage,
+    blogSection,
+    projectsSection,
+    blogPage,
+    projectsPage,
+    clientProjectsPage,
+    personalProjectsPage,
+    startAProjectPage,
+    screenPage,
+    settingsPage,
+    asciiPage,
+    "owner": *[_id == "homePage"][0].author->{firstName, lastName}
+  }
+`)
+
 export const HOME_PAGE_SEO_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
     title,
     seo,
-    "authorImage": author->image
+    "authorImage": author->image,
+    "author": author->{firstName, lastName, jobTitle, location, github}
   }
 `)
 
@@ -170,6 +195,7 @@ export const PROJECT_SEO_QUERY = defineQuery(`
     _updatedAt,
     isUnlisted,
     seo,
+    "author": author->{firstName, lastName},
     contentImage,
     previewImage,
     "technologies": technologies[]->title
@@ -237,6 +263,7 @@ export const BLOG_POST_SEO_QUERY = defineQuery(`
     _updatedAt,
     isUnlisted,
     seo,
+    "author": author->{firstName, lastName},
     "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],
     contentImage
   }

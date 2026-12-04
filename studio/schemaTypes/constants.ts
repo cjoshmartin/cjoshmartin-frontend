@@ -66,6 +66,9 @@ export const INTERNAL_LINK_TYPES = ['blogPost', 'project', 'flexPage', 'homePage
 /** Fixed `_id` of the home page singleton. */
 export const HOME_PAGE_ID = 'homePage'
 
+/** Fixed `_id` of the Site settings singleton. */
+export const SITE_SETTINGS_ID = 'siteSettings'
+
 /**
  * `video.conversion.status` values, written only by the MP4 converters (the video-to-mp4 Sanity
  * Function and the migration). See functions/video-to-mp4/settings.ts and the schema contract.

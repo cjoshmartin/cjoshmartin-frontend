@@ -1,31 +1,34 @@
 /**
- * The empty SEO fields and the SEO preview show what the site outputs. The Studio keeps its own
- * copy of the site's text and rules (lib/seo-defaults.ts), so these tests also check the copy
- * against the Next.js app's lib/seo-rules.ts.
+ * The empty SEO fields and the SEO preview show what the site outputs. The site's text (name,
+ * description, default image, section names) comes from the Site settings document, which both
+ * read; the rules that use it are repeated in the Studio (lib/seo-defaults.ts), so these tests
+ * also check the copy against the Next.js app's lib/seo-rules.ts.
  */
 import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 
-import * as site from '../../lib/seo-rules'
+import * as site from '../../lib/seo-rules.ts'
 import {
   absoluteUrl,
   assetDimensions,
-  DEFAULT_IMAGE,
   DESCRIPTION_MAX_LENGTH,
-  DOCUMENT_SECTIONS,
   documentPath,
+  documentSection,
   documentTitle,
   type ImageFieldValue,
+  isStaticPage,
   LOCALE,
   metaTagsHtml,
-  SITE_DESCRIPTION,
-  SITE_NAME,
+  pageTitle,
   SITE_URL,
   seoChecks,
   seoDefaults,
   seoPreview,
   type SeoDocumentType,
   shareImageSource,
+  siteSeo,
+  STATIC_PAGES,
+  staticPagePreview,
   TITLE_MAX_LENGTH,
   TITLE_MIN_LENGTH,
 } from '../lib/seo-defaults'
@@ -38,33 +41,69 @@ const image = (ref: string, alt?: string): ImageFieldValue => ({
   ...(alt ? {alt} : {}),
 })
 
+const SITE_NAME = "Josh Martin's Website"
+const SITE_DESCRIPTION = 'The work of Josh Martin, a freelance programmer.'
+/** Site settings as stored, and the site-wide values read from it. */
+const SETTINGS = {
+  siteName: SITE_NAME,
+  siteDescription: SITE_DESCRIPTION,
+  defaultImage: image('image-9999-1200x630-jpg', 'Code on a laptop screen'),
+  blogSection: 'Blog',
+  projectsSection: 'Projects',
+}
+const SITE = siteSeo(SETTINGS)
+const options = {site: SITE, imageUrl}
+
 describe('SEO defaults', () => {
-  it("match the Next.js app's text, image, limits and rules", () => {
+  it("match the Next.js app's limits and rules", () => {
     assert.equal(SITE_URL, site.SITE_URL)
-    assert.equal(SITE_NAME, site.SITE_NAME)
-    assert.equal(SITE_DESCRIPTION, site.SITE_DESCRIPTION)
-    assert.deepEqual(DEFAULT_IMAGE, site.DEFAULT_IMAGE)
     assert.equal(LOCALE, site.LOCALE)
     assert.equal(TITLE_MAX_LENGTH, site.TITLE_MAX_LENGTH)
     assert.equal(TITLE_MIN_LENGTH, site.TITLE_MIN_LENGTH)
     assert.equal(DESCRIPTION_MAX_LENGTH, site.DESCRIPTION_MAX_LENGTH)
-    assert.deepEqual(DOCUMENT_SECTIONS, site.DOCUMENT_SECTIONS)
+    assert.deepEqual(STATIC_PAGES, site.STATIC_PAGES)
+    const appSite = {...SITE, defaultImage: undefined}
     for (const type of TYPES) {
       assert.equal(documentPath(type, 'a-slug'), site.documentPath(type, 'a-slug'), type)
-      assert.equal(documentTitle(type, 'A title'), site.documentTitle(type, 'A title'), type)
+      assert.equal(documentSection(SITE, type), site.documentSection(appSite, type), type)
+      assert.equal(
+        documentTitle(SITE, type, 'A title'),
+        site.documentTitle(appSite, type, 'A title'),
+        type,
+      )
     }
+    assert.equal(pageTitle(SITE, 'Blog'), site.pageTitle(appSite, 'Blog'))
     for (const path of ['/', '/blog/a-slug'])
       assert.equal(absoluteUrl(path), site.absoluteUrl(path))
   })
 
+  it('read the site-wide values from Site settings, trimmed', () => {
+    assert.deepEqual(SITE, {
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      defaultImage: SETTINGS.defaultImage,
+      sections: {blogPost: 'Blog', project: 'Projects'},
+    })
+    assert.deepEqual(siteSeo({siteName: '  A site ', defaultImage: {_type: 'imageWithAlt'}}), {
+      name: 'A site',
+      description: '',
+      defaultImage: undefined,
+      sections: {blogPost: '', project: ''},
+    })
+    assert.deepEqual(siteSeo(null).name, '')
+    assert.equal(isStaticPage('blogPage'), true)
+    assert.equal(isStaticPage('siteName'), false)
+    assert.equal(isStaticPage('toString'), false)
+  })
+
   it('use the title and intro of a blog post or project', () => {
     for (const _type of ['blogPost', 'project']) {
-      assert.deepEqual(seoDefaults({_type, title: 'A title', intro: 'An intro.'}), {
+      assert.deepEqual(seoDefaults({_type, title: 'A title', intro: 'An intro.'}, SITE), {
         title: 'A title',
         description: 'An intro.',
       })
-      assert.deepEqual(seoDefaults({_type}), {title: undefined, description: undefined})
-      assert.deepEqual(seoDefaults({_type, title: '  ', intro: ''}), {
+      assert.deepEqual(seoDefaults({_type}, SITE), {title: undefined, description: undefined})
+      assert.deepEqual(seoDefaults({_type, title: '  ', intro: ''}, SITE), {
         title: undefined,
         description: undefined,
       })
@@ -72,26 +111,32 @@ describe('SEO defaults', () => {
   })
 
   it("use the site's default description on the home page, and the site name without a title", () => {
-    assert.deepEqual(seoDefaults({_type: 'homePage', title: 'Home'}), {
+    assert.deepEqual(seoDefaults({_type: 'homePage', title: 'Home'}, SITE), {
       title: 'Home',
       description: SITE_DESCRIPTION,
     })
-    assert.deepEqual(seoDefaults({_type: 'homePage'}), {
+    assert.deepEqual(seoDefaults({_type: 'homePage'}, SITE), {
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
     })
   })
 
   it("use a flex page's title and the site's default description", () => {
-    assert.deepEqual(seoDefaults({_type: 'flexPage', title: 'Portfolio', intro: 'ignored'}), {
+    assert.deepEqual(seoDefaults({_type: 'flexPage', title: 'Portfolio', intro: 'ignored'}, SITE), {
       title: 'Portfolio',
       description: SITE_DESCRIPTION,
     })
   })
 
+  it('use the site description for a page in Site settings, which needs its own title', () => {
+    assert.deepEqual(seoDefaults({_type: 'siteSettings'}, SITE, 'blogPage'), {
+      description: SITE_DESCRIPTION,
+    })
+  })
+
   it('give nothing for other types or no document', () => {
-    assert.deepEqual(seoDefaults({_type: 'person', title: 'Josh'}), {})
-    assert.deepEqual(seoDefaults(undefined), {})
+    assert.deepEqual(seoDefaults({_type: 'person', title: 'Josh'}, SITE), {})
+    assert.deepEqual(seoDefaults(undefined, SITE), {})
   })
 })
 
@@ -144,7 +189,7 @@ describe('SEO preview', () => {
         date: '2019-03-05',
         heroMedia: [image('image-bbbb-1600x900-jpg', 'A whiteboard')],
       },
-      {imageUrl},
+      options,
     )
     assert.equal(preview.url, 'https://cjoshmartin.com/blog/interview-practice')
     assert.equal(preview.title, "Interview Practice - Blog - Josh Martin's Website")
@@ -178,7 +223,7 @@ describe('SEO preview', () => {
         isUnlisted: true,
         seo: {title: 'Short', description: 'Own description.'},
       },
-      {imageUrl},
+      options,
     )
     assert.equal(preview.title, "Short - Projects - Josh Martin's Website")
     assert.equal(preview.description, 'Own description.')
@@ -189,11 +234,11 @@ describe('SEO preview', () => {
   it("flags the site's default image and description, long titles and missing alt text", () => {
     const flex = seoPreview(
       {_type: 'flexPage', title: 'Portfolio', slug: {current: 'portfolio'}},
-      {imageUrl},
+      options,
     )
     assert.equal(flex.url, 'https://cjoshmartin.com/flex/portfolio')
     assert.equal(flex.ogType, 'website')
-    assert.equal(flex.image.isDefault, true)
+    assert.equal(flex.image?.isDefault, true)
     assert.equal(flex.descriptionIsDefault, true)
     const failed = seoChecks(flex)
       .filter((check) => !check.ok)
@@ -210,7 +255,7 @@ describe('SEO preview', () => {
         slug: {current: 'long'},
         contentImage: image('image-eeee-600x300-jpg'),
       },
-      {imageUrl},
+      options,
     )
     const longFailed = seoChecks(long)
       .filter((check) => !check.ok)
@@ -224,20 +269,20 @@ describe('SEO preview', () => {
   it("the home page shares the author's photo and has the site's description without a warning", () => {
     const home = seoPreview(
       {_type: 'homePage', title: 'Home'},
-      {imageUrl, authorImage: image('image-ffff-937x1280-jpg', 'Josh')},
+      {...options, authorImage: image('image-ffff-937x1280-jpg', 'Josh')},
     )
     assert.equal(home.url, 'https://cjoshmartin.com')
     assert.equal(home.title, "Home - Josh Martin's Website")
     assert.equal(home.description, SITE_DESCRIPTION)
     assert.equal(home.descriptionIsDefault, false)
-    assert.equal(home.image.alt, 'Josh')
+    assert.equal(home.image?.alt, 'Josh')
   })
 
   it('writes the tags the site outputs, escaped', () => {
     const html = metaTagsHtml(
       seoPreview(
         {_type: 'blogPost', title: 'Tom & "Jerry"', intro: '<b>', slug: {current: 's'}},
-        {imageUrl},
+        options,
       ),
     )
     assert.match(html, /<title>Tom &amp; &quot;Jerry&quot; - Blog - Josh Martin's Website<\/title>/)
@@ -255,6 +300,51 @@ describe('SEO preview', () => {
     }
     assert.match(html, /<meta property="og:title" content="Tom &amp; &quot;Jerry&quot;" \/>/)
     assert.match(html, /<meta property="og:image:alt" content="Code on a laptop screen" \/>/)
+    assert.match(html, /<meta property="og:site_name" content="Josh Martin's Website" \/>/)
     assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/)
+  })
+
+  it('without any image, says so and uses a summary card', () => {
+    const preview = seoPreview(
+      {_type: 'flexPage', title: 'Portfolio', slug: {current: 'portfolio'}},
+      {site: {...SITE, defaultImage: undefined}, imageUrl},
+    )
+    assert.equal(preview.image, undefined)
+    assert.ok(seoChecks(preview).some((check) => !check.ok && /^No image/.test(check.text)))
+    const html = metaTagsHtml(preview)
+    assert.doesNotMatch(html, /og:image/)
+    assert.match(html, /<meta name="twitter:card" content="summary" \/>/)
+  })
+})
+
+describe('pages in Site settings', () => {
+  it('have the URL, title and robots the site gives them', () => {
+    const blog = staticPagePreview('blogPage', {title: 'Blog', description: 'Posts.'}, options)
+    assert.equal(blog.url, 'https://cjoshmartin.com/blog')
+    assert.equal(blog.title, "Blog - Josh Martin's Website")
+    assert.equal(blog.shareTitle, 'Blog')
+    assert.equal(blog.description, 'Posts.')
+    assert.equal(blog.ogType, 'website')
+    assert.equal(blog.noIndex, false)
+    assert.equal(blog.image?.isDefault, true)
+
+    const client = staticPagePreview('clientProjectsPage', {title: 'Client Projects'}, options)
+    assert.equal(client.url, 'https://cjoshmartin.com/projects')
+    assert.equal(client.description, SITE_DESCRIPTION)
+    assert.equal(client.descriptionIsDefault, true)
+
+    const ascii = staticPagePreview(
+      'asciiPage',
+      {title: 'ASCII Art', image: image('image-1111-1200x630-png', 'Art')},
+      options,
+    )
+    assert.equal(ascii.noIndex, true)
+    assert.equal(ascii.image?.isDefault, false)
+    assert.equal(ascii.image?.alt, 'Art')
+    // A noindex page's shared description is not flagged.
+    assert.equal(
+      seoChecks(ascii).some((check) => /site's default, which other pages share/.test(check.text)),
+      false,
+    )
   })
 })

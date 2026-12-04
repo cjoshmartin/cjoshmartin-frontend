@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import { absoluteUrl, DEFAULT_IMAGE, LOCALE, SITE_DESCRIPTION, SITE_NAME, SITE_URL, type PageImage } from './seo-rules.ts'
+import { absoluteUrl, LOCALE, SITE_URL, type PageImage, type SiteSeo } from './seo-rules.ts'
 
 export * from './seo-rules.ts'
 
@@ -12,7 +12,8 @@ export * from './seo-rules.ts'
  * - every page has its own canonical URL, which is also og:url (absolute, https);
  * - og:title, og:type, og:image and og:url are always set (the four the protocol requires), with
  *   og:description, og:site_name and og:locale;
- * - og:image always has its width, height and alt text, falling back to the site's default image;
+ * - og:image always has its width, height and alt text, falling back to the site's default image
+ *   (Site settings in Sanity);
  * - articles (blog posts and projects) add article:published_time, modified_time, author, section
  *   and tags;
  * - pages kept out of search results (unlisted posts, utility pages) get robots noindex, follow.
@@ -44,18 +45,18 @@ export function text(value: string | null | undefined): string | undefined {
 }
 
 /** Metadata of a page, following the rules at the top of this file. */
-export function pageMetadata(page: PageSeo): Metadata {
+export function pageMetadata(site: SiteSeo, page: PageSeo): Metadata {
   const url = absoluteUrl(page.path)
-  const description = text(page.description) ?? SITE_DESCRIPTION
-  const image = page.image ?? DEFAULT_IMAGE
-  const imageAlt = text(image.alt) ?? page.shareTitle
+  const description = text(page.description) ?? site.description
+  const image = page.image ?? site.defaultImage
+  const imageAlt = (image && text(image.alt)) ?? page.shareTitle
   const shared = {
     url,
     title: page.shareTitle,
     description,
-    siteName: SITE_NAME,
+    siteName: site.name,
     locale: LOCALE,
-    images: [{ url: image.url, width: image.width, height: image.height, alt: imageAlt }],
+    images: image ? [{ url: image.url, width: image.width, height: image.height, alt: imageAlt }] : [],
   }
 
   return {
@@ -76,10 +77,10 @@ export function pageMetadata(page: PageSeo): Metadata {
           }
         : { ...shared, type: 'website' },
     twitter: {
-      card: 'summary_large_image',
+      card: image ? 'summary_large_image' : 'summary',
       title: page.shareTitle,
       description,
-      images: [{ url: image.url, alt: imageAlt }],
+      images: image ? [{ url: image.url, alt: imageAlt }] : [],
     },
   }
 }

@@ -69,6 +69,7 @@ Assets keep Sanity's content-hash ids (`image-<sha1>-<w>x<h>-<ext>`, `file-<sha1
 | Type | `_id` |
 |---|---|
 | `homePage` | `homePage` (singleton; the Studio only ever opens this id) |
+| `siteSettings` | `siteSettings` (singleton; not migrated, see below) |
 | `person` | `person-<wagtailSnippetId>` |
 | `testimonial` | `testimonial-<wagtailSnippetId>` |
 | `service` | `service-<wagtailSnippetId>` |
@@ -115,6 +116,33 @@ they do not change the data. Every document with `legacy` shows it in the **Migr
 | `legacy` | `legacy` | | Read-only. |
 
 Registered in `document.singletons`; create, duplicate, delete and unpublish are not available.
+
+### `siteSettings` (singleton, `_id: "siteSettings"`)
+
+The site's own text for search engines, link previews and structured data. Every page reads it
+(`sanity/lib/siteSettings.ts`), so the site fails to render without it. It is not from Wagtail:
+`studio/scripts/seed-site-settings.ts` created it once in each dataset with the text that was in
+code until then, and it is edited in the Studio (**Site settings**) since.
+
+| Field | Type | Req. | Notes |
+|---|---|---|---|
+| `siteName` | string | yes | After every page title, og:site_name, the WebSite name. |
+| `siteDescription` | text | yes | Description of the home page and of pages without one; the WebSite description. Warning over 160 characters. |
+| `defaultImage` | `imageWithAlt` | yes | Link-preview image of pages without one of their own. |
+| `blogSection` | string | yes | Section of blog posts: in their titles, article:section and articleSection. |
+| `projectsSection` | string | yes | The same for projects. |
+| `blogPage` | `seo` | yes (title) | `/blog`. |
+| `projectsPage` | `seo` | yes (title) | `/projects`. |
+| `clientProjectsPage` | `seo` | yes (title) | `/projects?project_type=CLI` (canonical `/projects`). |
+| `personalProjectsPage` | `seo` | yes (title) | `/projects?project_type=PER` (canonical `/projects`). |
+| `startAProjectPage` | `seo` | yes (title) | `/start-a-project`. |
+| `screenPage` | `seo` | yes (title) | `/screen`, noindex. |
+| `settingsPage` | `seo` | yes (title) | `/settings`, noindex. |
+| `asciiPage` | `seo` | yes (title) | `/ascii`, noindex. |
+
+The page fields are in the **Pages** group. Registered in `document.singletons`; create, duplicate,
+delete and unpublish are not available. The migration's validation expects one published
+`siteSettings` in each dataset.
 
 ### `person`
 
@@ -233,26 +261,36 @@ the site uses a default, and the Studio shows it in grey (`studio/lib/seo-defaul
 |---|---|---|---|
 | `blogPost` | `title` | `intro` | first hero image, else `contentImage` |
 | `project` | `title` | `intro` | `contentImage`, else `previewImage` |
-| `homePage` | `title` | the site's default description | the author's photo |
-| `flexPage` | `title` | the site's default description | none |
+| `homePage` | `title` | `siteSettings.siteDescription` | the author's photo |
+| `flexPage` | `title` | `siteSettings.siteDescription` | none |
+| `siteSettings` pages | (required) | `siteSettings.siteDescription` | none |
 
-Without any of these images a page shares the site's default image (a 1200x630 crop of the stock
-photo, with alt text). The full `<title>` is `<title> - <section> - Josh Martin's Website`, with the
-section `Blog` or `Projects` for blog posts and projects and none for the home page and flex pages.
+Without any of these images a page shares `siteSettings.defaultImage` (cropped to 1200x630, with
+its alt text). The full `<title>` is `<title> - <section> - <siteName>`, with the section
+(`blogSection` or `projectsSection`) for blog posts and projects and none for other pages.
 
 Under the fields, the SEO preview (`studio/components/SeoPreview.tsx`) shows the page as Google,
-X, Facebook, LinkedIn, Pinterest and Slack show it, the tags the site outputs, best-practice checks
-(title and description length, a shared default description or image, image size and alt text,
-noindex), and links to the Facebook, LinkedIn and Google debuggers for the published page. It
-follows the form's current values, saved or not.
+X, Facebook, LinkedIn, Pinterest and Slack show it, the tags the site outputs, its JSON-LD
+structured data, best-practice checks (title and description length, a shared default description
+or image, image size and alt text, noindex), and links to the Facebook, LinkedIn and Google
+debuggers for the published page. It follows the form's current values, saved or not, with the
+published Site settings (inside Site settings, its own values as they are edited).
 
 On the site, `pageMetadata` (`lib/seo.ts`) gives every page its own canonical URL (also og:url),
 og:title, og:type, og:image (with width, height and alt), og:description, og:site_name, og:locale and
 X card tags; blog posts and projects add article:published_time, modified_time, author, section and
 tags (technologies). Unlisted posts and projects, `/screen`, `/settings` and `/ascii` are
-`noindex, follow`. The site's name, default description and default image are in
-`lib/seo-rules.ts`; the Studio has its own copy, and `studio/test/seo-defaults.test.ts` checks that
-the copy matches.
+`noindex, follow`. Only the rules are code: the site's URL, the locale, the length limits, the routes
+and which pages are noindex (`lib/seo-rules.ts`). The Studio has its own copy of the rules, and
+`studio/test/seo-defaults.test.ts` checks that the copy matches.
+
+The same values feed JSON-LD structured data (`lib/structuredData.ts`): the home page has a
+`WebSite`, a `ProfilePage` and the `Person` it is about (the home page's author: name, job title,
+location, GitHub and photo, never the email address); blog posts are `BlogPosting` and projects
+`Article`, with headline, description, publish and modify dates, author (the post's `author`, else
+the home page's), section, keywords (technologies) and, when the page has an image of its own,
+16:9, 4:3 and 1:1 crops of it. The Studio's copy is `studio/lib/structured-data.ts`, checked by
+`studio/test/structured-data.test.ts`.
 
 ### `legacy` (read-only)
 

@@ -11,6 +11,7 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "noUncheckedSideEffectImports": false,
     "incremental": true,
     "types": ["node"]

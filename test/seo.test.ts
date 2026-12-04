@@ -1,22 +1,31 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import {
-  DEFAULT_IMAGE,
-  documentPath,
-  documentTitle,
-  pageMetadata,
-  pageTitle,
-  SITE_DESCRIPTION,
-} from '../lib/seo.ts'
+import { documentPath, documentSection, documentTitle, pageMetadata, pageTitle, type SiteSeo } from '../lib/seo.ts'
+
+/** The site-wide values as Site settings (in Sanity) holds them. */
+const DEFAULT_IMAGE = { url: 'https://cdn.sanity.io/default.jpg', width: 1200, height: 630, alt: 'Code on a laptop screen' }
+const SITE: SiteSeo = {
+  name: "Josh Martin's Website",
+  description: 'The work of Josh Martin.',
+  defaultImage: DEFAULT_IMAGE,
+  sections: { blogPost: 'Blog', project: 'Projects' },
+}
 
 describe('page titles and paths', () => {
   it('name the section and the site after the page title', () => {
-    assert.equal(documentTitle('blogPost', 'A post'), "A post - Blog - Josh Martin's Website")
-    assert.equal(documentTitle('project', 'A project'), "A project - Projects - Josh Martin's Website")
-    assert.equal(documentTitle('homePage', 'Home'), "Home - Josh Martin's Website")
-    assert.equal(documentTitle('flexPage', 'Portfolio'), "Portfolio - Josh Martin's Website")
-    assert.equal(pageTitle('Blog'), "Blog - Josh Martin's Website")
+    assert.equal(documentTitle(SITE, 'blogPost', 'A post'), "A post - Blog - Josh Martin's Website")
+    assert.equal(documentTitle(SITE, 'project', 'A project'), "A project - Projects - Josh Martin's Website")
+    assert.equal(documentTitle(SITE, 'homePage', 'Home'), "Home - Josh Martin's Website")
+    assert.equal(documentTitle(SITE, 'flexPage', 'Portfolio'), "Portfolio - Josh Martin's Website")
+    assert.equal(pageTitle(SITE, 'Blog'), "Blog - Josh Martin's Website")
+    assert.equal(documentSection(SITE, 'project'), 'Projects')
+    assert.equal(documentSection(SITE, 'flexPage'), undefined)
+  })
+
+  it('leave out an empty section or site name', () => {
+    const bare = { ...SITE, name: '', sections: { blogPost: '', project: '' } }
+    assert.equal(documentTitle(bare, 'blogPost', 'A post'), 'A post')
   })
 
   it('put each document type at its route', () => {
@@ -29,7 +38,7 @@ describe('page titles and paths', () => {
 
 describe('pageMetadata', () => {
   it('sets the canonical URL, og:url and the required Open Graph and X tags', () => {
-    const metadata = pageMetadata({ path: '/blog', title: pageTitle('Blog'), shareTitle: 'Blog', description: 'Posts.' })
+    const metadata = pageMetadata(SITE, { path: '/blog', title: pageTitle(SITE, 'Blog'), shareTitle: 'Blog', description: 'Posts.' })
     assert.equal(metadata.title, "Blog - Josh Martin's Website")
     assert.equal(metadata.description, 'Posts.')
     assert.deepEqual(metadata.alternates, { canonical: 'https://cjoshmartin.com/blog' })
@@ -52,13 +61,19 @@ describe('pageMetadata', () => {
   })
 
   it('uses the bare origin for the home page and the site description when there is none', () => {
-    const metadata = pageMetadata({ path: '/', title: 'Home', shareTitle: 'Home', description: '  ' })
+    const metadata = pageMetadata(SITE, { path: '/', title: 'Home', shareTitle: 'Home', description: '  ' })
     assert.deepEqual(metadata.alternates, { canonical: 'https://cjoshmartin.com' })
-    assert.equal(metadata.description, SITE_DESCRIPTION)
+    assert.equal(metadata.description, SITE.description)
+  })
+
+  it('uses a summary card without an image when Site settings has no default image', () => {
+    const metadata = pageMetadata({ ...SITE, defaultImage: undefined }, { path: '/blog', title: 'Blog', shareTitle: 'Blog' })
+    assert.deepEqual((metadata.openGraph as { images: unknown[] }).images, [])
+    assert.deepEqual(metadata.twitter, { card: 'summary', title: 'Blog', description: SITE.description, images: [] })
   })
 
   it('adds the article tags, and falls back to the title for missing alt text', () => {
-    const metadata = pageMetadata({
+    const metadata = pageMetadata(SITE, {
       path: '/projects/p',
       title: 'P',
       shareTitle: 'P',

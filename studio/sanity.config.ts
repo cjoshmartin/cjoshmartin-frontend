@@ -1,5 +1,6 @@
 import {StreamLanguage} from '@codemirror/language'
 import {codeInput} from '@sanity/code-input'
+import {CogIcon} from '@sanity/icons/Cog'
 import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
 import {HomeIcon} from '@sanity/icons/Home'
 import {RocketIcon} from '@sanity/icons/Rocket'
@@ -19,7 +20,7 @@ import {
   VERCEL_PREVIEW_ORIGIN,
 } from './lib/constants'
 import {resolve} from './presentation/resolve'
-import {HOME_PAGE_ID, schemaTypes} from './schemaTypes'
+import {HOME_PAGE_ID, schemaTypes, SITE_SETTINGS_ID} from './schemaTypes'
 import {structure} from './structure'
 
 /**
@@ -40,8 +41,12 @@ const PREVIEW_ORIGINS = [
   'https://www.cjoshmartin.com',
 ]
 
-/** Actions removed from the home page singleton so it can never disappear from the site. */
+/**
+ * Actions removed from the home page and Site settings singletons so they can never disappear from
+ * the site (every page reads Site settings).
+ */
 const HOME_PAGE_REMOVED_ACTIONS = new Set(['delete', 'duplicate', 'unpublish'])
+const SINGLETON_TYPES = new Set(['homePage', 'siteSettings'])
 
 interface WorkspaceSettings {
   name: string
@@ -94,9 +99,15 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
           title: 'Home',
           icon: HomeIcon,
         }),
+        defineSingleton({
+          documentId: SITE_SETTINGS_ID,
+          schemaType: 'siteSettings',
+          title: 'Site settings',
+          icon: CogIcon,
+        }),
       ],
       actions: (prev, context) =>
-        context.schemaType === 'homePage'
+        SINGLETON_TYPES.has(context.schemaType)
           ? prev.filter(({action}) => !action || !HOME_PAGE_REMOVED_ACTIONS.has(action))
           : prev,
     },

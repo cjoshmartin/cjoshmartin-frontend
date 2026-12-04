@@ -5,7 +5,7 @@ import { FocusModes } from '../components/Context/FocusMode';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECTS_LIST_QUERY } from '@/sanity/lib/queries';
 import { toProjectListingData } from './__components/projectListing';
-import { pageMetadata, pageTitle } from '@/lib/seo';
+import { staticPageMetadata } from '@/sanity/lib/siteSettings';
 
 /** Every listed (not unlisted) developer-audience project, newest first. */
 async function getResults(){
@@ -22,25 +22,19 @@ type Props = {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const searchParams = await props.searchParams;
 
-  const ProjectLookUpText: Record<string, string> = {
-    [ProjectType.Personal]: 'Personal',
-    [ProjectType.Client]: 'Client',
+  // Each list's title and description are edited in Sanity, in Site settings (Pages).
+  const ProjectLookUpText: Record<string, 'personalProjectsPage' | 'clientProjectsPage'> = {
+    [ProjectType.Personal]: 'personalProjectsPage',
+    [ProjectType.Client]: 'clientProjectsPage',
   }
 
   const projectType = Array.isArray(searchParams?.project_type)
     ? searchParams.project_type[0]
     : searchParams?.project_type
 
-  // An unknown project_type shows every project, so it is titled "All".
-  const projectTypeText = (projectType && ProjectLookUpText[projectType]) || "All"
-  const projecTypeText = projectTypeText + " Projects"
-  return pageMetadata({
-    // The filtered lists are views of /projects, which is their canonical URL.
-    path: '/projects',
-    title: pageTitle(projecTypeText),
-    shareTitle: projecTypeText,
-    description: `${projectTypeText === 'All' ? 'Client and personal' : projectTypeText} projects by Josh Martin, a Chicago based freelance programmer: mobile apps, web applications and embedded projects.`,
-  })
+  // An unknown project_type shows every project, so it gets the list of all projects' title.
+  // The filtered lists are views of /projects, which is their canonical URL.
+  return staticPageMetadata((projectType && ProjectLookUpText[projectType]) || 'projectsPage')
 }
 
 export default async function Page(props: Props) {

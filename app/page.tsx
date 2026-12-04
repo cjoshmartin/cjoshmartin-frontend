@@ -15,28 +15,34 @@ import PortableTextBody from './components/PortableTextBody/PortableTextBody'
 import { toTestimonialViews } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
 import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY } from '@/sanity/lib/queries'
-import { hasAsset, imageUrl, ogImage, scaledDimensions } from '@/sanity/lib/image'
-import { documentTitle, pageMetadata, SITE_NAME, text } from '@/lib/seo'
+import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
+import { documentTitle, pageMetadata, text } from '@/lib/seo'
+import { homePageJsonLd } from '@/lib/structuredData'
+import { getSiteSettings } from '@/sanity/lib/siteSettings'
+import JsonLd from './components/JsonLd'
 
 /** Widest rendition of the profile photo (the original is 937px wide). */
 const AUTHOR_IMAGE_WIDTH = 1000
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { data: content } = await sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false })
+  const [{ data: content }, { site }] = await Promise.all([
+    sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false }),
+    getSiteSettings(),
+  ])
 
   if (!content) {
     throw new Error('generateMetadata: the "homePage" document was not found in Sanity.')
   }
 
   // The page's name: "Home" unless the SEO title replaces it. The <title> adds the site name.
-  const title = text(content.seo?.title) ?? text(content.title) ?? SITE_NAME
+  const title = text(content.seo?.title) ?? text(content.title) ?? site.name
   // The SEO image, else the author's photo (else the site's default).
   const image = [content.seo?.image, content.authorImage].find(hasAsset)
 
   // metadataBase: new URL('http://badideas.cards'),
-  return pageMetadata({
+  return pageMetadata(site, {
     path: '/',
-    title: documentTitle('homePage', title),
+    title: documentTitle(site, 'homePage', title),
     shareTitle: title,
     // Without an SEO description, the site's default description.
     description: content.seo?.description,
@@ -46,10 +52,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Query parameters (for example ?utm_source=...) are ignored: drafts are only shown in Draft Mode.
 export default async function Home() {
-  const { data: content } = await sanityFetch({
-    query: HOME_PAGE_QUERY,
-    params: { audience: FocusModes.Developer },
-  })
+  const [{ data: content }, { data: seo }, { site }] = await Promise.all([
+    sanityFetch({
+      query: HOME_PAGE_QUERY,
+      params: { audience: FocusModes.Developer },
+    }),
+    // The same values as the metadata, without Visual Editing markers, for the structured data.
+    sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false }),
+    getSiteSettings(),
+  ])
 
   if (!content) {
     throw new Error('Home: the "homePage" document was not found in Sanity.')
@@ -78,6 +89,18 @@ export default async function Home() {
 
   return (
     <div className={styles.body}>
+      {seo && (
+        <JsonLd
+          data={homePageJsonLd(site, {
+            title: text(seo.seo?.title) ?? text(seo.title) ?? site.name,
+            description: seo.seo?.description,
+            person: {
+              ...seo.author,
+              imageUrl: hasAsset(seo.authorImage) ? personImageUrl(seo.authorImage) : undefined,
+            },
+          })}
+        />
+      )}
       <DesktopIntro
         author={introAuthor}
         bio={<PortableTextBody value={bio} />}

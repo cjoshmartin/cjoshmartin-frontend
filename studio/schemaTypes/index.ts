@@ -8,6 +8,7 @@ import {person} from './documents/person'
 import {project} from './documents/project'
 import {redirect} from './documents/redirect'
 import {service} from './documents/service'
+import {siteSettings} from './documents/site-settings'
 import {technology} from './documents/technology'
 import {testimonial} from './documents/testimonial'
 import {blockContent} from './objects/block-content'
@@ -29,6 +30,7 @@ export * from './constants'
 export const schemaTypes: SchemaTypeDefinition[] = [
   // Documents
   homePage,
+  siteSettings,
   blogPost,
   project,
   flexPage,
@@ -65,6 +67,7 @@ export {
   redirect,
   seo,
   service,
+  siteSettings,
   stlModel,
   technology,
   testimonial,

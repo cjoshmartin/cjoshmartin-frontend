@@ -1,30 +1,17 @@
 /**
  * What the site puts in a page's <title>, meta description, canonical URL and link-preview tags,
  * so the Studio can show it: in the empty SEO fields (as grey placeholders) and in the SEO preview.
- * It follows lib/seo.ts and `generateMetadata` in the Next.js app: app/page.tsx,
- * app/blog/[slug]/page.tsx, app/projects/[slug]/page.tsx and app/flex/[slug]/page.tsx.
+ * It follows lib/seo.ts, sanity/lib/siteSettings.ts and `generateMetadata` in the Next.js app.
  *
- * The Next.js app does not import from studio/, nor the Studio from it, so the site's text and
- * rules are repeated here from lib/seo-rules.ts. test/seo-defaults.test.ts checks that they match.
+ * The site's own text (its name, description, default image, section names and the SEO of the
+ * pages that are not documents) is edited in the Site settings document, which the site and this
+ * preview both read. The rules that turn it into titles and URLs are code: the Next.js app does
+ * not import from studio/, nor the Studio from it, so they are repeated here from
+ * lib/seo-rules.ts, and test/seo-defaults.test.ts checks that they give the same results.
  */
 
 /** `SITE_URL` in lib/seo-rules.ts. */
 export const SITE_URL = 'https://cjoshmartin.com'
-
-/** `SITE_NAME` in lib/seo-rules.ts. */
-export const SITE_NAME = "Josh Martin's Website"
-
-/** `SITE_DESCRIPTION` in lib/seo-rules.ts. */
-export const SITE_DESCRIPTION =
-  'This website showcase the work of Josh Martin. A Chicago based (freelance) programmer who can create your next mobile app, web application or embedded project'
-
-/** `DEFAULT_IMAGE` in lib/seo-rules.ts: shared when a page has no image of its own. */
-export const DEFAULT_IMAGE = {
-  url: 'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?fm=jpg&fit=crop&w=1200&h=630&q=80',
-  width: 1200,
-  height: 630,
-  alt: 'Code on a laptop screen',
-}
 
 /** `LOCALE` in lib/seo-rules.ts. */
 export const LOCALE = 'en_US'
@@ -37,6 +24,55 @@ export const DESCRIPTION_MAX_LENGTH = 160
 /** Size of the link-preview image the site serves (a crop around the hotspot). */
 export const OG_IMAGE_WIDTH = 1200
 export const OG_IMAGE_HEIGHT = 630
+
+/** An image field value: an asset reference with optional crop, hotspot and alt text. */
+export interface ImageFieldValue {
+  _type?: string
+  asset?: {_ref?: string}
+  crop?: unknown
+  hotspot?: unknown
+  alt?: string
+}
+
+/** The Site settings fields the SEO rules use, as stored. */
+export interface SiteSettingsValue {
+  siteName?: unknown
+  siteDescription?: unknown
+  defaultImage?: ImageFieldValue
+  blogSection?: unknown
+  projectsSection?: unknown
+}
+
+/** `SiteSeo` in lib/seo-rules.ts, with the default image as the stored image field. */
+export interface SiteSeo {
+  name: string
+  description: string
+  defaultImage?: ImageFieldValue
+  sections: {blogPost: string; project: string}
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+function hasAsset(image: ImageFieldValue | undefined): image is ImageFieldValue & {
+  asset: {_ref: string}
+} {
+  return typeof image?.asset?._ref === 'string' && image.asset._ref.length > 0
+}
+
+/** The site-wide values, as sanity/lib/siteSettings.ts reads them from the Site settings document. */
+export function siteSeo(settings: SiteSettingsValue | null | undefined): SiteSeo {
+  return {
+    name: text(settings?.siteName) ?? '',
+    description: text(settings?.siteDescription) ?? '',
+    defaultImage: hasAsset(settings?.defaultImage) ? settings.defaultImage : undefined,
+    sections: {
+      blogPost: text(settings?.blogSection) ?? '',
+      project: text(settings?.projectsSection) ?? '',
+    },
+  }
+}
 
 /** Document types with their own page, and so their own SEO fields. */
 export type SeoDocumentType = 'homePage' | 'blogPost' | 'project' | 'flexPage'
@@ -64,17 +100,44 @@ export function absoluteUrl(path: string): string {
   return path === '/' ? SITE_URL : `${SITE_URL}${path}`
 }
 
-/** `DOCUMENT_SECTIONS` in lib/seo-rules.ts: named in the <title> and article:section. */
-export const DOCUMENT_SECTIONS: Record<SeoDocumentType, string | undefined> = {
-  homePage: undefined,
-  blogPost: 'Blog',
-  project: 'Projects',
-  flexPage: undefined,
+/** `pageTitle` in lib/seo-rules.ts: the page's own title, its section (if any), then the site name. */
+export function pageTitle(site: SiteSeo, title: string, section?: string): string {
+  return [title, section, site.name].filter(Boolean).join(' - ')
+}
+
+/** `documentSection` in lib/seo-rules.ts. */
+export function documentSection(site: SiteSeo, type: SeoDocumentType): string | undefined {
+  switch (type) {
+    case 'blogPost':
+      return site.sections.blogPost
+    case 'project':
+      return site.sections.project
+    default:
+      return undefined
+  }
 }
 
 /** `documentTitle` in lib/seo-rules.ts: the full <title>, from the page's own (or SEO) title. */
-export function documentTitle(type: SeoDocumentType, title: string): string {
-  return [title, DOCUMENT_SECTIONS[type], SITE_NAME].filter(Boolean).join(' - ')
+export function documentTitle(site: SiteSeo, type: SeoDocumentType, title: string): string {
+  return pageTitle(site, title, documentSection(site, type))
+}
+
+/** `STATIC_PAGES` in lib/seo-rules.ts: the Site settings fields holding the SEO of non-document pages. */
+export const STATIC_PAGES = {
+  blogPage: {path: '/blog', noIndex: false},
+  projectsPage: {path: '/projects', noIndex: false},
+  clientProjectsPage: {path: '/projects', noIndex: false},
+  personalProjectsPage: {path: '/projects', noIndex: false},
+  startAProjectPage: {path: '/start-a-project', noIndex: false},
+  screenPage: {path: '/screen', noIndex: true},
+  settingsPage: {path: '/settings', noIndex: true},
+  asciiPage: {path: '/ascii', noIndex: true},
+} as const
+
+export type StaticPage = keyof typeof STATIC_PAGES
+
+export function isStaticPage(value: unknown): value is StaticPage {
+  return typeof value === 'string' && Object.hasOwn(STATIC_PAGES, value)
 }
 
 /** The fields of the document being edited that the defaults come from. */
@@ -89,40 +152,35 @@ export interface SeoDefaults {
   description?: string
 }
 
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
-}
-
-/** The SEO title and description the site uses for this document while its `seo` fields are empty. */
-export function seoDefaults(document: SeoDefaultsSource | undefined): SeoDefaults {
+/**
+ * The SEO title and description the site uses while a page's `seo` fields are empty: for a
+ * document, from the document; for a page in Site settings (`staticPage`), the site description.
+ */
+export function seoDefaults(
+  document: SeoDefaultsSource | undefined,
+  site: SiteSeo,
+  staticPage?: StaticPage,
+): SeoDefaults {
+  if (staticPage) return {description: text(site.description)}
   const title = text(document?.title)
   switch (document?._type) {
     case 'blogPost':
     case 'project':
       return {title, description: text(document.intro)}
     case 'homePage':
-      return {title: title ?? SITE_NAME, description: SITE_DESCRIPTION}
+      return {title: title ?? text(site.name), description: text(site.description)}
     case 'flexPage':
-      // The page has no description of its own: the root layout's site description applies.
-      return {title, description: SITE_DESCRIPTION}
+      // The page has no description of its own: the site description applies.
+      return {title, description: text(site.description)}
     default:
       return {}
   }
 }
 
-/** An image field value: an asset reference with optional crop, hotspot and alt text. */
-export interface ImageFieldValue {
-  _type?: string
-  asset?: {_ref?: string}
-  crop?: unknown
-  hotspot?: unknown
-  alt?: string
-}
-
 /** The fields of the document the SEO preview reads. */
 export interface SeoPreviewSource extends SeoDefaultsSource {
   slug?: unknown
-  seo?: {title?: unknown; description?: unknown; image?: ImageFieldValue}
+  seo?: SeoFieldsValue
   isUnlisted?: unknown
   heroMedia?: unknown
   contentImage?: ImageFieldValue
@@ -130,16 +188,17 @@ export interface SeoPreviewSource extends SeoDefaultsSource {
   date?: unknown
 }
 
-function hasAsset(image: ImageFieldValue | undefined): image is ImageFieldValue & {
-  asset: {_ref: string}
-} {
-  return typeof image?.asset?._ref === 'string' && image.asset._ref.length > 0
+/** An `seo` object as stored. */
+export interface SeoFieldsValue {
+  title?: unknown
+  description?: unknown
+  image?: ImageFieldValue
 }
 
 /**
  * The image the page shares in link previews, in the order the site picks it: the SEO image, then
  * the page's own image (the first hero image or the content image of a blog post; the content or
- * preview image of a project; the author's photo on the home page). Undefined: the default image.
+ * preview image of a project; the author's photo on the home page). Undefined: the site's default.
  */
 export function shareImageSource(
   document: SeoPreviewSource | undefined,
@@ -183,7 +242,7 @@ export interface ShareImage {
 
 /** Everything a page shows search engines and link previews. */
 export interface SeoPreview {
-  type: SeoDocumentType
+  siteName: string
   url: string
   /** Full <title>. */
   title: string
@@ -192,7 +251,8 @@ export interface SeoPreview {
   description: string
   /** True when the description is the site's default, shared with other pages. */
   descriptionIsDefault: boolean
-  image: ShareImage
+  /** Undefined when the page has no image and Site settings has no default image. */
+  image?: ShareImage
   ogType: 'website' | 'article'
   /** article:section and article:published_time (blog posts and projects). */
   section?: string
@@ -200,46 +260,76 @@ export interface SeoPreview {
   noIndex: boolean
 }
 
-/**
- * What the site will output for this document, from its current (unsaved) values. `imageUrl` turns
- * the chosen image into its 1200x630 link-preview URL (the Studio builds it with @sanity/image-url,
- * as the site does).
- */
+interface PreviewOptions {
+  site: SiteSeo
+  /** Turns an image into its 1200x630 link-preview URL (built with @sanity/image-url, as the site does). */
+  imageUrl: (image: ImageFieldValue) => string
+}
+
+function shareImage(
+  source: ImageFieldValue | undefined,
+  {site, imageUrl}: PreviewOptions,
+): ShareImage | undefined {
+  const image = source ?? site.defaultImage
+  if (!hasAsset(image)) return undefined
+  return {
+    url: imageUrl(image),
+    width: OG_IMAGE_WIDTH,
+    height: OG_IMAGE_HEIGHT,
+    alt: text(image.alt),
+    isDefault: !source,
+    original: assetDimensions(image.asset._ref),
+  }
+}
+
+/** What the site will output for this document, from its current (unsaved) values. */
 export function seoPreview(
   document: SeoPreviewSource & {_type: SeoDocumentType},
-  options: {authorImage?: ImageFieldValue; imageUrl: (image: ImageFieldValue) => string},
+  options: PreviewOptions & {authorImage?: ImageFieldValue},
 ): SeoPreview {
-  const defaults = seoDefaults(document)
+  const {site} = options
+  const defaults = seoDefaults(document, site)
   const shareTitle = text(document.seo?.title) ?? defaults.title ?? ''
-  const ownDescription = text(document.seo?.description)
-  const description = ownDescription ?? defaults.description ?? SITE_DESCRIPTION
+  const description = text(document.seo?.description) ?? defaults.description ?? site.description
   const slug =
     typeof document.slug === 'object' && document.slug !== null
       ? text((document.slug as {current?: unknown}).current)
       : undefined
-  const source = shareImageSource(document, options.authorImage)
-  const image: ShareImage = source
-    ? {
-        url: options.imageUrl(source),
-        width: OG_IMAGE_WIDTH,
-        height: OG_IMAGE_HEIGHT,
-        alt: text(source.alt),
-        isDefault: false,
-        original: assetDimensions(source.asset!._ref!),
-      }
-    : {...DEFAULT_IMAGE, isDefault: true}
+  const isArticle = document._type === 'blogPost' || document._type === 'project'
   return {
-    type: document._type,
+    siteName: site.name,
     url: absoluteUrl(documentPath(document._type, slug)),
-    title: documentTitle(document._type, shareTitle),
+    title: documentTitle(site, document._type, shareTitle),
     shareTitle,
     description,
-    descriptionIsDefault: description === SITE_DESCRIPTION && document._type !== 'homePage',
-    image,
-    ogType: document._type === 'blogPost' || document._type === 'project' ? 'article' : 'website',
-    section: DOCUMENT_SECTIONS[document._type],
-    publishedTime: text(document.date),
+    descriptionIsDefault: description === site.description && document._type !== 'homePage',
+    image: shareImage(shareImageSource(document, options.authorImage), options),
+    ogType: isArticle ? 'article' : 'website',
+    section: documentSection(site, document._type),
+    publishedTime: isArticle ? text(document.date) : undefined,
     noIndex: document.isUnlisted === true,
+  }
+}
+
+/** What the site will output for one of the pages whose SEO is in Site settings. */
+export function staticPagePreview(
+  page: StaticPage,
+  seo: SeoFieldsValue | undefined,
+  options: PreviewOptions,
+): SeoPreview {
+  const {site} = options
+  const shareTitle = text(seo?.title) ?? ''
+  const description = text(seo?.description) ?? site.description
+  return {
+    siteName: site.name,
+    url: absoluteUrl(STATIC_PAGES[page].path),
+    title: pageTitle(site, shareTitle),
+    shareTitle,
+    description,
+    descriptionIsDefault: description === site.description,
+    image: shareImage(hasAsset(seo?.image) ? seo.image : undefined, options),
+    ogType: 'website',
+    noIndex: STATIC_PAGES[page].noIndex,
   }
 }
 
@@ -270,29 +360,41 @@ export function seoChecks(preview: SeoPreview): SeoCheck[] {
   )
   const descriptionLength = preview.description.length
   checks.push(
-    descriptionLength > DESCRIPTION_MAX_LENGTH
+    descriptionLength === 0
       ? {
           ok: false,
-          text: `The description is ${descriptionLength} characters. Search engines usually cut it after about ${DESCRIPTION_MAX_LENGTH}.`,
+          text: 'There is no description: add one, or a site description in Site settings.',
         }
-      : {
-          ok: true,
-          text: `The description is ${descriptionLength} characters (at most ${DESCRIPTION_MAX_LENGTH}).`,
-        },
+      : descriptionLength > DESCRIPTION_MAX_LENGTH
+        ? {
+            ok: false,
+            text: `The description is ${descriptionLength} characters. Search engines usually cut it after about ${DESCRIPTION_MAX_LENGTH}.`,
+          }
+        : {
+            ok: true,
+            text: `The description is ${descriptionLength} characters (at most ${DESCRIPTION_MAX_LENGTH}).`,
+          },
   )
-  if (preview.descriptionIsDefault) {
+  if (preview.descriptionIsDefault && !preview.noIndex) {
     checks.push({
       ok: false,
       text: "The description is the site's default, which other pages share. Search engines flag duplicate descriptions: write one for this page.",
     })
   }
-  if (preview.image.isDefault) {
+  const image = preview.image
+  if (!image) {
     checks.push({
       ok: false,
-      text: "No image of its own: link previews show the site's default image. Add an SEO image.",
+      text: 'No image: link previews show none. Add an SEO image, or a default social image in Site settings.',
     })
   } else {
-    const original = preview.image.original
+    if (image.isDefault) {
+      checks.push({
+        ok: false,
+        text: "No image of its own: link previews show the site's default image. Add an SEO image.",
+      })
+    }
+    const original = image.original
     if (original && (original.width < OG_IMAGE_WIDTH || original.height < OG_IMAGE_HEIGHT)) {
       checks.push({
         ok: false,
@@ -300,7 +402,7 @@ export function seoChecks(preview: SeoPreview): SeoCheck[] {
       })
     }
     checks.push(
-      preview.image.alt
+      image.alt
         ? {ok: true, text: 'The image has alternative text (og:image:alt).'}
         : {
             ok: false,
@@ -311,7 +413,7 @@ export function seoChecks(preview: SeoPreview): SeoCheck[] {
   if (preview.noIndex) {
     checks.push({
       ok: true,
-      text: 'Unlisted: the page asks search engines not to index it (robots noindex).',
+      text: 'The page asks search engines not to index it (robots noindex).',
     })
   }
   return checks
@@ -329,7 +431,8 @@ function escapeAttribute(value: string): string {
 export function metaTagsHtml(preview: SeoPreview): string {
   const meta = (attribute: 'name' | 'property', key: string, content: string | number) =>
     `<meta ${attribute}="${key}" content="${escapeAttribute(String(content))}" />`
-  const imageAlt = preview.image.alt ?? preview.shareTitle
+  const image = preview.image
+  const imageAlt = image?.alt ?? preview.shareTitle
   return [
     '<!-- Search -->',
     `<title>${escapeAttribute(preview.title)}</title>`,
@@ -341,12 +444,16 @@ export function metaTagsHtml(preview: SeoPreview): string {
     meta('property', 'og:title', preview.shareTitle),
     meta('property', 'og:description', preview.description),
     meta('property', 'og:url', preview.url),
-    meta('property', 'og:site_name', SITE_NAME),
+    meta('property', 'og:site_name', preview.siteName),
     meta('property', 'og:locale', LOCALE),
-    meta('property', 'og:image', preview.image.url),
-    meta('property', 'og:image:width', preview.image.width),
-    meta('property', 'og:image:height', preview.image.height),
-    meta('property', 'og:image:alt', imageAlt),
+    ...(image
+      ? [
+          meta('property', 'og:image', image.url),
+          meta('property', 'og:image:width', image.width),
+          meta('property', 'og:image:height', image.height),
+          meta('property', 'og:image:alt', imageAlt),
+        ]
+      : []),
     meta('property', 'og:type', preview.ogType),
     ...(preview.ogType === 'article'
       ? [
@@ -359,10 +466,11 @@ export function metaTagsHtml(preview: SeoPreview): string {
       : []),
     '',
     '<!-- X -->',
-    meta('name', 'twitter:card', 'summary_large_image'),
+    meta('name', 'twitter:card', image ? 'summary_large_image' : 'summary'),
     meta('name', 'twitter:title', preview.shareTitle),
     meta('name', 'twitter:description', preview.description),
-    meta('name', 'twitter:image', preview.image.url),
-    meta('name', 'twitter:image:alt', imageAlt),
+    ...(image
+      ? [meta('name', 'twitter:image', image.url), meta('name', 'twitter:image:alt', imageAlt)]
+      : []),
   ].join('\n')
 }
