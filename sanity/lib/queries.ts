@@ -84,9 +84,7 @@ const projectCardProjection = /* groq */ `
 `
 
 /**
- * The home page. Its testimonials are every published testimonial, so a new one shows without being
- * added to the home page: first the ones in the home page's `testimonials` list, in that order,
- * then the rest, newest first.
+ * The home page. Its testimonials are not part of it: they come from TESTIMONIALS_QUERY.
  */
 export const HOME_PAGE_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
@@ -103,11 +101,6 @@ export const HOME_PAGE_QUERY = defineQuery(`
       github,
       image
     },
-    "testimonials": [
-      ...testimonials[]->${testimonialProjection},
-      ...*[_type == "testimonial" && !(_id in coalesce(^.testimonials[]._ref, []))]
-        | order(_createdAt desc) ${testimonialProjection}
-    ],
     "services": services[@->audience == $audience]->{
       _id,
       title,
@@ -141,6 +134,16 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
     asciiPage,
     "owner": *[_id == "homePage"][0].author->{firstName, lastName}
   }
+`)
+
+/**
+ * Every published testimonial, newest first: the home page rotates them, and /api/testimonials
+ * serves them. A new testimonial shows once it is published; nothing else needs to list it. The
+ * nine migrated testimonials were created at the same moment, so their Wagtail ids, the order they
+ * were written in, break the tie.
+ */
+export const TESTIMONIALS_QUERY = defineQuery(`
+  *[_type == "testimonial"] | order(_createdAt desc, _id desc) ${testimonialProjection}
 `)
 
 export const HOME_PAGE_SEO_QUERY = defineQuery(`

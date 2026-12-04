@@ -110,12 +110,14 @@ they do not change the data. Every document with `legacy` shows it in the **Migr
 | `title` | string | yes | |
 | `bio` | `blockContent` | | |
 | `author` | reference → `person` | | Whose photo, name and links the home page shows. |
-| `testimonials` | array of reference → `testimonial` | | "Testimonial order" in the Studio. Unique. Every published testimonial shows on the home page: these first, in this order, then the rest, newest first (`HOME_PAGE_QUERY`). A new testimonial needs no adding here. |
 | `services` | array of reference → `service` | | Ordered. Unique. |
 | `seo` | `seo` | | |
 | `legacy` | `legacy` | | Read-only. |
 
 Registered in `document.singletons`; create, duplicate, delete and unpublish are not available.
+
+The home page has no testimonials field: it shows every published testimonial (see `testimonial`).
+Wagtail's home page testimonial list is not migrated.
 
 ### `siteSettings` (singleton, `_id: "siteSettings"`)
 
@@ -173,6 +175,9 @@ delete and unpublish are not available. The migration's validation expects one p
 | `asciiArtSource` | string | | Read-only. The image asset `_id` the art was generated from (for example `image-<sha1>-<w>x<h>-jpg`). |
 | `legacy` | `legacy` | | Read-only. |
 
+Every published testimonial shows on the home page and in `GET /api/testimonials`, newest first
+(`_createdAt`, then `_id`; `TESTIMONIALS_QUERY`). Nothing else lists them, so a new testimonial
+shows once it is published. Projects still choose theirs (`project.testimonials`).
 ### `service`
 
 | Field | Type | Req. | Notes |

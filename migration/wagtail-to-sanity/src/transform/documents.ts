@@ -508,7 +508,8 @@ export function buildDocuments(input: TransformInput): TransformResult {
       if (typeof f.body !== 'string') throw new TransformError(`${record}: home page body is not rich text`)
       const bio = richTextField(f.body, `${record} body`)
       const author = singleAuthor(revision.children.blog_authors, record)
-      const testimonials = orderedRefs(revision.children.testimonials, 'testimonial_id', 'testimonial', (id) => data.snippets['home.Testimonial'].some((t) => t.id === id), record)
+      // The home page's testimonials are not migrated: it shows every published testimonial
+      // (TESTIMONIALS_QUERY), so Wagtail's hand-kept list is not needed.
       const services = orderedRefs(revision.children.home_service, 'service_id', 'service', (id) => data.snippets['home.Service'].some((s) => s.id === id), record)
       const seoValue = seo(f)
       return {
@@ -517,7 +518,6 @@ export function buildDocuments(input: TransformInput): TransformResult {
         title,
         ...(bio ? {bio} : {}),
         ...(author ? {author} : {}),
-        ...(testimonials ? {testimonials} : {}),
         ...(services ? {services} : {}),
         ...(seoValue ? {seo: seoValue} : {}),
         legacy: pageLegacy(page),

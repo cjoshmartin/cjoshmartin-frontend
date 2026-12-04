@@ -121,14 +121,31 @@ running in the background.
 - **The production home page draft was discarded** on 2026-12-04, at the owner's request. It was
   identical to the published page (probably saved by opening Home in the Studio) and made the
   production validation fail its counts and convergence checks.
-- **Every published testimonial shows on the home page** (commit `c67bc5a`, at the owner's
-  request). Wagtail made the owner add each new testimonial to the home page as well; the home
-  page query (`HOME_PAGE_QUERY`) now takes all of them: first the ones in the home page's
-  `testimonials` list, in its order, then the rest, newest first.
-  - The list is titled **Testimonial order** in the Studio and only sets the rotation order. All 9
-    testimonials are in it, so the page did not change. No content changed, so validation is
-    unaffected.
+- **Every published testimonial shows on the home page, newest first** (at the owner's request).
+  Wagtail made the owner add each new testimonial to the home page as well. Commit `c67bc5a` showed
+  all of them, with an ordering list on the home page; the owner then asked for no ordering, with
+  everything about testimonials coming from the testimonial documents.
+  - `TESTIMONIALS_QUERY` (`sanity/lib/queries.ts`) gives every published testimonial, newest first
+    (`_createdAt`, then `_id`: the 9 migrated ones share one `_createdAt`, so Andy, `testimonial-9`,
+    stays first and the old-vs-new comparison still matches). The home page fetches it on its own;
+    `HOME_PAGE_QUERY` has no testimonials.
+  - **`GET /api/testimonials`** (`app/api/testimonials/route.ts`, at the owner's request) serves the
+    same list as JSON, `{"testimonials": [...]}`, in the shape the home page component gets
+    (`TestimonialView`). Published only, never stega, CORS open (`*`); OPTIONS answers 204, other
+    methods 405.
+  - The home page's `testimonials` field is gone from the Studio schema, and the list (9
+    references) was removed from `homePage` in both datasets on 2026-12-04 (the owner approved).
+    The migration no longer produces it; validation's fieldParity checks that it is absent.
+  - The import records (`state/imported-<dataset>.json`) were moved to the new `homePage`
+    revisions with `updateRecordAfterPatch`, so the next import does not take the change for a
+    Studio edit.
+  - Projects keep their own `testimonials` list (the owner chose that).
   - Testimonials get the home page as their Presentation location.
+  - **The deployed Studio still has the old "Testimonial order" field** (empty) until the Studio is
+    deployed again.
+  - Production had a new Home draft, identical to the published page and saved from the owner's
+    account at 13:20 UTC. The owner had it discarded before the change. It is the second such
+    draft, so opening Home in the Studio seems to save one.
 - **The backend repo** (`~/code/cjoshmartin.com/cjoshmartin-backend`, branch `main`):
   - The "Export for Sanity" plugin commit `73ee567` is local and on Dokku, but **not** on its
     GitHub remote `origin` (`cjoshmartin-com/backend.cjoshmartin.com`, still at `bb72d58`).

@@ -14,7 +14,7 @@ import { FocusModes } from './components/Context/FocusMode'
 import PortableTextBody from './components/PortableTextBody/PortableTextBody'
 import { toTestimonialViews } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
-import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY } from '@/sanity/lib/queries'
+import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIALS_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
 import { documentTitle, pageMetadata, text } from '@/lib/seo'
 import { homePageJsonLd } from '@/lib/structuredData'
@@ -52,7 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Query parameters (for example ?utm_source=...) are ignored: drafts are only shown in Draft Mode.
 export default async function Home() {
-  const [{ data: content }, { data: seo }, { site }] = await Promise.all([
+  const [{ data: content }, { data: seo }, { site }, { data: allTestimonials }] = await Promise.all([
     sanityFetch({
       query: HOME_PAGE_QUERY,
       params: { audience: FocusModes.Developer },
@@ -60,6 +60,8 @@ export default async function Home() {
     // The same values as the metadata, without Visual Editing markers, for the structured data.
     sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false }),
     getSiteSettings(),
+    // Every published testimonial, newest first: they are not chosen on the home page.
+    sanityFetch({ query: TESTIMONIALS_QUERY }),
   ])
 
   if (!content) {
@@ -67,7 +69,7 @@ export default async function Home() {
   }
 
   const { author, bio, services } = content
-  const testimonials = toTestimonialViews(content.testimonials)
+  const testimonials = toTestimonialViews(allTestimonials)
 
   const introAuthor: IntroAuthor | undefined = author
     ? {

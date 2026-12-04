@@ -34,16 +34,6 @@ export const homePage = defineType({
       description: 'Whose photo, name, job title, location and links the home page shows.',
     }),
     defineField({
-      name: 'testimonials',
-      title: 'Testimonial order',
-      type: 'array',
-      group: GROUPS.content.name,
-      description:
-        'Every published testimonial is rotated on the home page, so a new one needs no adding here. This list only sets the order: the testimonials in it come first, in this order, then the rest, newest first.',
-      of: [defineArrayMember({type: 'reference', to: [{type: 'testimonial'}]})],
-      validation: (rule) => rule.unique(),
-    }),
-    defineField({
       name: 'services',
       type: 'array',
       group: GROUPS.content.name,

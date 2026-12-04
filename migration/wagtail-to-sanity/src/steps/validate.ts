@@ -674,7 +674,8 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
       if (page.type === 'home.HomePage') {
         const authors = [...(revision.children.blog_authors ?? [])].sort((a, b) => a.sort_order - b.sort_order)
         eq(`${where}.author`, (doc.author as {_ref?: string} | undefined)?._ref, authors[0] ? `person-${String(authors[0].author_id)}` : undefined)
-        eq(`${where}.testimonials`, refIds(doc.testimonials), [...(revision.children.testimonials ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((o) => `testimonial-${String(o.testimonial_id)}`))
+        // Not migrated: the home page shows every published testimonial (TESTIMONIALS_QUERY).
+        eq(`${where}.testimonials`, doc.testimonials, undefined)
         eq(`${where}.services`, refIds(doc.services), [...(revision.children.home_service ?? [])].sort((a, b) => a.sort_order - b.sort_order).map((o) => `service-${String(o.service_id)}`))
         fields += 3
         continue
