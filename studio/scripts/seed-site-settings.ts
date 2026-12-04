@@ -1,7 +1,8 @@
 /**
- * Creates the Site settings document (`siteSettings`) in a dataset, with the text the site had in
- * code before it moved to Sanity, and uploads its default social image. An existing Site settings
- * document is never changed: edit it in the Studio instead.
+ * Creates the Site settings document (`siteSettings`) in a dataset, with the site's text as the
+ * owner last set it (2026-12-04: Fishers, Indiana, and a site description short enough for search
+ * results), and uploads its default social image. An existing Site settings document is never
+ * changed: edit it in the Studio instead.
  *
  * Run from studio/, as the logged-in Sanity user:
  *   npx sanity exec scripts/seed-site-settings.ts --with-user-token -- <staging|production> <image.jpg>
@@ -32,7 +33,7 @@ function page(title: string, description?: string) {
   return {_type: 'seo', title, ...(description ? {description} : {})}
 }
 
-const LISTS_BY = 'by Josh Martin, a Chicago based freelance programmer'
+const LISTS_BY = 'by Josh Martin, a freelance programmer in Fishers, Indiana'
 
 async function main() {
   // getCliClient uses the CLI config's dataset (production) whatever it is given: set it after.
@@ -56,7 +57,7 @@ async function main() {
     _type: 'siteSettings',
     siteName: "Josh Martin's Website",
     siteDescription:
-      'This website showcase the work of Josh Martin. A Chicago based (freelance) programmer who can create your next mobile app, web application or embedded project',
+      'The work of Josh Martin, a freelance programmer in Fishers, Indiana who can build your next mobile app, web application or embedded project.',
     defaultImage: {
       _type: 'imageWithAlt',
       asset: {_type: 'reference', _ref: asset._id},
@@ -82,7 +83,7 @@ async function main() {
     ),
     startAProjectPage: page(
       'Start a Project',
-      'Start a project with Josh Martin, a Chicago based freelance programmer who can build your next mobile app, web application or embedded project.',
+      'Start a project with Josh Martin, a freelance programmer in Fishers, Indiana who can build your next mobile app, web application or embedded project.',
     ),
     screenPage: page('Projects Screen'),
     settingsPage: page('Settings'),

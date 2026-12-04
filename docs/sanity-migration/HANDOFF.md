@@ -64,8 +64,6 @@ running in the background.
 6. Revoke the Mux token (step 8).
 7. Content the owner may want to fix in the Studio (none blocks the cutover; the SEO preview flags
    each one):
-   - the site description in Site settings says "Chicago based", while the home page author's
-     location says "Fishers, Indiana"; search engines see both in the structured data;
    - 6 published SEO titles are over 70 characters and 9 descriptions over 160;
    - two image alt texts are file names: the author photo ("000078110010 Large") and a project
      image ("simon-hero").
@@ -115,6 +113,11 @@ running in the background.
   - Posts and projects without an author now credit the home page's author instead of a
     hard-coded name.
   - The schema contract has a `siteSettings` section, and its `seo` section is updated.
+- **The site's location is Fishers, Indiana** (2026-12-04, at the owner's request): the site
+  description and the five list and contact page descriptions in Site settings said "Chicago
+  based" while the home page author's location said Fishers, Indiana. They were changed in both
+  datasets, and the site description was shortened to 140 characters (it had been 158). The seed
+  script holds the new text.
 - **The production home page draft was discarded** on 2026-12-04, at the owner's request. It was
   identical to the published page (probably saved by opening Home in the Studio) and made the
   production validation fail its counts and convergence checks.
