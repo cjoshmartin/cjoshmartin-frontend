@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `c67bc5a`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `d15a915`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `c67bc5a`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `d15a915`, behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
@@ -34,8 +34,8 @@ running in the background.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`. Deployed 2026-12-04 from `c67bc5a`, with Site settings, the SEO
-  preview and the testimonial order field.
+  The code is in `studio/`. Deployed 2026-12-04 from `d15a915`, with Site settings and the SEO
+  preview, and without the home page's testimonial order field.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
   - `testimonial-ascii-art`
@@ -124,7 +124,7 @@ running in the background.
 - **Every published testimonial shows on the home page, newest first** (at the owner's request).
   Wagtail made the owner add each new testimonial to the home page as well. Commit `c67bc5a` showed
   all of them, with an ordering list on the home page; the owner then asked for no ordering, with
-  everything about testimonials coming from the testimonial documents.
+  everything about testimonials coming from the testimonial documents (commit `d15a915`).
   - `TESTIMONIALS_QUERY` (`sanity/lib/queries.ts`) gives every published testimonial, newest first
     (`_createdAt`, then `_id`: the 9 migrated ones share one `_createdAt`, so Andy, `testimonial-9`,
     stays first and the old-vs-new comparison still matches). The home page fetches it on its own;
@@ -141,8 +141,6 @@ running in the background.
     Studio edit.
   - Projects keep their own `testimonials` list (the owner chose that).
   - Testimonials get the home page as their Presentation location.
-  - **The deployed Studio still has the old "Testimonial order" field** (empty) until the Studio is
-    deployed again.
   - Production had a new Home draft, identical to the published page and saved from the owner's
     account at 13:20 UTC. The owner had it discarded before the change. It is the second such
     draft, so opening Home in the Studio seems to save one.
