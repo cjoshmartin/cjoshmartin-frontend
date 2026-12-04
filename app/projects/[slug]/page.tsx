@@ -4,7 +4,6 @@ import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
 import { Metadata } from "next";
 import { notFound } from 'next/navigation';
 import { stegaClean } from '@sanity/client/stega';
-import seo from '@/app/components/SEO'
 import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
@@ -14,7 +13,8 @@ import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
 import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
-import { hasAsset, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogImageUrl } from '@/sanity/lib/image';
+import { hasAsset, ogImage } from '@/sanity/lib/image';
+import { DOCUMENT_SECTIONS, documentPath, documentTitle, pageMetadata, text } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -33,33 +33,31 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound();
   }
 
-  const title = content.seo?.title || content.title || '';
-  const fullTitle = `${title} - Projects - ${seo.sitename}`;
+  const title = text(content.seo?.title) ?? text(content.title) ?? '';
 
-  // The SEO description, falling back to the intro (never the SEO title).
-  const description = content.seo?.description || content.intro || undefined;
-
-  const image = [content.contentImage, content.previewImage].find(hasAsset);
+  // The SEO image, then the content image, then the preview image (else the site's default).
+  const image = [content.seo?.image, content.contentImage, content.previewImage].find(hasAsset);
+  const technologies = tagTitles(content.technologies);
 
   return {
-    description,
-    title: fullTitle,
+    ...pageMetadata({
+      path: documentPath('project', params.slug),
+      title: documentTitle('project', title),
+      shareTitle: title,
+      // The SEO description, falling back to the intro (never the SEO title).
+      description: text(content.seo?.description) ?? content.intro,
+      image: image ? ogImage(image) : undefined,
+      type: 'article',
+      publishedTime: content.date,
+      modifiedTime: content._updatedAt,
+      section: DOCUMENT_SECTIONS.project,
+      tags: technologies,
+      // Unlisted projects stay reachable by their URL but out of search results.
+      noIndex: content.isUnlisted === true,
+    }),
     authors: [{ name: "Josh Martin" }],
     publisher: "cjoshmartin.com",
-    keywords: tagTitles(content.technologies),
-    alternates: {
-      canonical: `https://cjoshmartin.com/projects/${params.slug}`,
-    },
-    openGraph: {
-      title,
-      siteName: seo.sitename,
-      description: description,
-      type: "article",
-      publishedTime: content.date ?? undefined,
-      images: image
-        ? { url: ogImageUrl(image), width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }
-        : seo.defaultImg,
-    },
+    keywords: technologies,
   };
 }
 
@@ -98,7 +96,7 @@ export default async function Page(props: Props) {
         contentImage={contentImage}
       />
       <div className={styles.projectInfo}>
-        <h2>{title}</h2>
+        <h1 className={styles.title}>{title}</h1>
         {client && <h3 style={{ fontWeight: "400" }}>Client: {client}</h3>}
         <h4>Medium: {medium.join(", and ")}</h4>
         <h5>Technologies: {technologies.join(", ")}</h5>

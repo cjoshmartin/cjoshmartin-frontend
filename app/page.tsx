@@ -7,7 +7,6 @@ import CTASection from './components/CTASection/CTASection'
 import ResumeSection from './components/ResumeSection/ResumeSection'
 import { Metadata } from 'next'
 import { stegaClean } from '@sanity/client/stega'
-import seo from '@/app/components/SEO'
 import { Services } from './components/Services/Services'
 import { Meetup } from './__compoents/Meetup'
 import { Esty } from './__compoents/Esty'
@@ -16,7 +15,8 @@ import PortableTextBody from './components/PortableTextBody/PortableTextBody'
 import { toTestimonialViews } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
 import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY } from '@/sanity/lib/queries'
-import { hasAsset, imageUrl, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogImageUrl, scaledDimensions } from '@/sanity/lib/image'
+import { hasAsset, imageUrl, ogImage, scaledDimensions } from '@/sanity/lib/image'
+import { documentTitle, pageMetadata, SITE_NAME, text } from '@/lib/seo'
 
 /** Widest rendition of the profile photo (the original is 937px wide). */
 const AUTHOR_IMAGE_WIDTH = 1000
@@ -28,27 +28,20 @@ export async function generateMetadata(): Promise<Metadata> {
     throw new Error('generateMetadata: the "homePage" document was not found in Sanity.')
   }
 
-  const title = content.seo?.title || content.title || seo.sitename
-  const fullTitle = `Home - ${seo.sitename}`
-  const description = content.seo?.description || seo.defaultDescription
-  const image = hasAsset(content.authorImage)
-    ? { url: ogImageUrl(content.authorImage), width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }
-    : seo.defaultImg
+  // The page's name: "Home" unless the SEO title replaces it. The <title> adds the site name.
+  const title = text(content.seo?.title) ?? text(content.title) ?? SITE_NAME
+  // The SEO image, else the author's photo (else the site's default).
+  const image = [content.seo?.image, content.authorImage].find(hasAsset)
 
-  return {
-    description,
-    title: fullTitle,
-    // metadataBase: new URL('http://badideas.cards'),
-    openGraph: {
-      title,
-      siteName: seo.sitename,
-      description,
-      images: image,
-    },
-    alternates: {
-      canonical: "https://cjoshmartin.com",
-    },
-  };
+  // metadataBase: new URL('http://badideas.cards'),
+  return pageMetadata({
+    path: '/',
+    title: documentTitle('homePage', title),
+    shareTitle: title,
+    // Without an SEO description, the site's default description.
+    description: content.seo?.description,
+    image: image ? ogImage(image) : undefined,
+  })
 }
 
 // Query parameters (for example ?utm_source=...) are ignored: drafts are only shown in Draft Mode.

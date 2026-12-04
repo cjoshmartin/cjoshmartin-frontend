@@ -167,6 +167,8 @@ export const PROJECT_SEO_QUERY = defineQuery(`
     title,
     intro,
     date,
+    _updatedAt,
+    isUnlisted,
     seo,
     contentImage,
     previewImage,
@@ -232,6 +234,8 @@ export const BLOG_POST_SEO_QUERY = defineQuery(`
     title,
     intro,
     date,
+    _updatedAt,
+    isUnlisted,
     seo,
     "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],
     contentImage

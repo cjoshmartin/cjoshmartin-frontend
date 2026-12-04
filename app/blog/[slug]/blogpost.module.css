@@ -34,6 +34,12 @@
     text-transform: capitalize;
 }
 
+/* The post title: the page's only h1, sized like the h2 it used to be. */
+.title {
+    font-size: 1.5em;
+    text-transform: capitalize;
+}
+
 .headerImage {
     object-fit: cover;
     -webkit-mask-image: linear-gradient(black, transparent);

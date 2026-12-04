@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import seo from '@/app/components/SEO'
+import { documentPath, documentTitle, pageMetadata, text } from '@/lib/seo'
+import { hasAsset, ogImage } from '@/sanity/lib/image'
 import PortableTextBody from "@/app/components/PortableTextBody/PortableTextBody";
 import { sanityFetch } from "@/sanity/lib/live";
 import { FLEX_PAGE_QUERY, FLEX_PAGE_SEO_QUERY } from "@/sanity/lib/queries";
@@ -20,14 +21,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         notFound()
     }
 
-    return {
-        title: `${page.seo?.title || page.title} - ${seo.sitename}`,
-        // Without an SEO description the root layout's site description applies.
-        ...(page.seo?.description ? { description: page.seo.description } : {}),
-        alternates: {
-            canonical: `https://cjoshmartin.com/flex/${params.slug}`,
-        },
-    }
+    const title = text(page.seo?.title) ?? text(page.title) ?? ''
+    const image = hasAsset(page.seo?.image) ? page.seo.image : undefined
+
+    return pageMetadata({
+        path: documentPath('flexPage', params.slug),
+        title: documentTitle('flexPage', title),
+        shareTitle: title,
+        // Without an SEO description the site's default description applies.
+        description: page.seo?.description,
+        image: image ? ogImage(image) : undefined,
+    })
 }
 
 export default async function Page(props: Props) {

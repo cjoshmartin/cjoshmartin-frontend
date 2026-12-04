@@ -32,6 +32,7 @@
     "@codemirror/legacy-modes": "^6.5.5",
     "@sanity/code-input": "^7.3.16",
     "@sanity/icons": "^5.4.0",
+    "@sanity/image-url": "^2.2.0",
     "@sanity/ui": "^4.4.12",
     "@sanity/vision": "^6.25.0",
     "react": "^19.3.1",

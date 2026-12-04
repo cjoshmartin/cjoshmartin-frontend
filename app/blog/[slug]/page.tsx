@@ -1,5 +1,3 @@
-import seo from '@/app/components/SEO'
-
 import styles from './blogpost.module.css'
 import moment from "moment"
 import Comments from "./Comments"
@@ -16,7 +14,8 @@ import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner'
 import { getHeadings, readingMinutes, readingSourceFromBody, type Heading } from '@/lib/portableText'
 import { sanityFetch } from '@/sanity/lib/live'
 import { BLOG_POST_QUERY, BLOG_POST_SEO_QUERY } from '@/sanity/lib/queries'
-import { hasAsset, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogImageUrl } from '@/sanity/lib/image'
+import { hasAsset, ogImage } from '@/sanity/lib/image'
+import { DOCUMENT_SECTIONS, documentPath, documentTitle, pageMetadata, text } from '@/lib/seo'
 
 type Props = {
   params: Promise<{
@@ -37,32 +36,28 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const title = content.seo?.title || content.title || ''
-  const fullTitle = `${title} - Blog - ${seo.sitename}`;
+  const title = text(content.seo?.title) ?? text(content.title) ?? ''
 
-  // The SEO description, falling back to the intro (never the SEO title).
-  const description = content.seo?.description || content.intro || undefined
-
-  const image = [content.heroImage, content.contentImage].find(hasAsset)
+  // The SEO image, then the first hero image, then the content image (else the site's default).
+  const image = [content.seo?.image, content.heroImage, content.contentImage].find(hasAsset)
 
   return {
-    description,
-    title: fullTitle,
+    ...pageMetadata({
+      path: documentPath('blogPost', params.slug),
+      title: documentTitle('blogPost', title),
+      shareTitle: title,
+      // The SEO description, falling back to the intro (never the SEO title).
+      description: text(content.seo?.description) ?? content.intro,
+      image: image ? ogImage(image) : undefined,
+      type: 'article',
+      publishedTime: content.date,
+      modifiedTime: content._updatedAt,
+      section: DOCUMENT_SECTIONS.blogPost,
+      // Unlisted posts stay reachable by their URL but out of search results.
+      noIndex: content.isUnlisted === true,
+    }),
     authors: [{name: "Josh Martin"}],
     publisher: "cjoshmartin.com",
-    alternates: {
-      canonical: `https://cjoshmartin.com/blog/${params.slug}`,
-    },
-    openGraph: {
-      title,
-      siteName: seo.sitename,
-      description: description,
-      type: "article",
-      publishedTime: content.date ?? undefined,
-      images: image
-        ? { url: ogImageUrl(image), width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }
-        : seo.defaultImg,
-    },
   };
 }
 
@@ -119,7 +114,7 @@ export default async function Page(props: Props) {
           contentImage={contentImage}
         />
         <div className={styles.contentArea}>
-          <h2>{title}</h2>
+          <h1 className={styles.title}>{title}</h1>
           <div className={styles.readTime}>
             <small>{moment(stegaClean(date) ?? undefined).format("MMMM DD, YYYY")}</small>
             <CalculateReadTime minutes={readingMinutes(readingSourceFromBody(body))} />

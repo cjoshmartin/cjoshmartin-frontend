@@ -21,6 +21,8 @@ export type Conversion = {
   sourceAssetId?: string;
   outputAssetId?: string;
   settingsVersion?: string;
+  originalStripped?: boolean;
+  stripVersion?: string;
   updatedAt?: string;
 };
 
@@ -50,6 +52,7 @@ export type Seo = {
   _type: "seo";
   title?: string;
   description?: string;
+  image?: ImageWithAlt;
 };
 
 export type Divider = {
@@ -1421,11 +1424,13 @@ export type PROJECT_QUERY_RESULT = {
 
 // Source: ../sanity/lib/queries.ts
 // Variable: PROJECT_SEO_QUERY
-// Query: *[_type == "project" && slug.current == $slug][0]{    title,    intro,    date,    seo,    contentImage,    previewImage,    "technologies": technologies[]->title  }
+// Query: *[_type == "project" && slug.current == $slug][0]{    title,    intro,    date,    _updatedAt,    isUnlisted,    seo,    contentImage,    previewImage,    "technologies": technologies[]->title  }
 export type PROJECT_SEO_QUERY_RESULT = {
   title: string | null;
   intro: string | null;
   date: string | null;
+  _updatedAt: string;
+  isUnlisted: boolean | null;
   seo: Seo | null;
   contentImage: ImageWithAlt | null;
   previewImage: ImageWithAlt | null;
@@ -1718,11 +1723,13 @@ export type BLOG_POST_QUERY_RESULT = {
 
 // Source: ../sanity/lib/queries.ts
 // Variable: BLOG_POST_SEO_QUERY
-// Query: *[_type == "blogPost" && slug.current == $slug][0]{    title,    intro,    date,    seo,    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],    contentImage  }
+// Query: *[_type == "blogPost" && slug.current == $slug][0]{    title,    intro,    date,    _updatedAt,    isUnlisted,    seo,    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],    contentImage  }
 export type BLOG_POST_SEO_QUERY_RESULT = {
   title: string | null;
   intro: string | null;
   date: string | null;
+  _updatedAt: string;
+  isUnlisted: boolean | null;
   seo: Seo | null;
   heroImage:
     | ({
@@ -1927,11 +1934,11 @@ declare global {
     '\n  *[\n    _type == "project"\n    && defined(slug.current)\n    && projectType == $projectType\n    && audience == $audience\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc)[0...3]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n\n  }\n': PORTFOLIO_PREVIEW_QUERY_RESULT;
     '\n  *[\n    _type == "project"\n    && defined(slug.current)\n    && audience == $audience\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc){\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n,\n    contentImage,\n    "heroImages": heroMedia[_type == "imageWithAlt"],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  }\n': PROJECTS_LIST_QUERY_RESULT;
     '\n  *[_type == "project" && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    isUnlisted,\n    client,\n    "legacyId": legacy.wagtailId,\n    heroMedia,\n    contentImage,\n    "mediums": mediums[]->title,\n    "technologies": technologies[]->title,\n    "testimonials": testimonials[]->{\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n},\n    "body": body[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  }\n': PROJECT_QUERY_RESULT;
-    '\n  *[_type == "project" && slug.current == $slug][0]{\n    title,\n    intro,\n    date,\n    seo,\n    contentImage,\n    previewImage,\n    "technologies": technologies[]->title\n  }\n': PROJECT_SEO_QUERY_RESULT;
+    '\n  *[_type == "project" && slug.current == $slug][0]{\n    title,\n    intro,\n    date,\n    _updatedAt,\n    isUnlisted,\n    seo,\n    contentImage,\n    previewImage,\n    "technologies": technologies[]->title\n  }\n': PROJECT_SEO_QUERY_RESULT;
     '\n  *[_type == "blogPost" && defined(slug.current) && isUnlisted != true]\n    | order(date desc, legacy.wagtailId asc){\n    _id,\n    title,\n    "slug": slug.current,\n    date,\n    intro,\n    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  }\n': BLOG_LIST_QUERY_RESULT;
     '\n  *[\n    _type == "blogPost"\n    && defined(slug.current)\n    && slug.current != $slug\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc)[0...3]{\n    _id,\n    title,\n    "slug": slug.current,\n    intro,\n    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  }\n': RECOMMENDED_POSTS_QUERY_RESULT;
     '\n  *[_type == "blogPost" && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    date,\n    isUnlisted,\n    "legacyId": legacy.wagtailId,\n    heroMedia,\n    contentImage,\n    author->{\n      firstName,\n      lastName,\n      jobTitle,\n      location,\n      email,\n      "bio": bio[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n},\n      image\n    },\n    "body": body[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  }\n': BLOG_POST_QUERY_RESULT;
-    '\n  *[_type == "blogPost" && slug.current == $slug][0]{\n    title,\n    intro,\n    date,\n    seo,\n    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],\n    contentImage\n  }\n': BLOG_POST_SEO_QUERY_RESULT;
+    '\n  *[_type == "blogPost" && slug.current == $slug][0]{\n    title,\n    intro,\n    date,\n    _updatedAt,\n    isUnlisted,\n    seo,\n    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],\n    contentImage\n  }\n': BLOG_POST_SEO_QUERY_RESULT;
     '\n  *[_type == "flexPage" && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "body": body[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  }\n': FLEX_PAGE_QUERY_RESULT;
     '\n  *[_type == "flexPage" && slug.current == $slug][0]{\n    title,\n    seo\n  }\n': FLEX_PAGE_SEO_QUERY_RESULT;
     '\n  *[_type == "project" && defined(slug.current) && isUnlisted != true]\n    | order(date desc, legacy.wagtailId asc){\n    _id,\n    title,\n    previewImage,\n    "mediums": mediums[]->title,\n    "technologies": technologies[]->title,\n    "testimonial": testimonials[0]->{\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n}\n  }\n': SCREEN_PROJECTS_QUERY_RESULT;

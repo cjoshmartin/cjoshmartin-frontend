@@ -74,3 +74,13 @@ export function ogImageUrl(image: SanityImageWithAsset): string {
     .format('jpg')
     .url()
 }
+
+/** Open Graph image of a page: the URL, its size and the image's alt text (lib/seo.ts `PageImage`). */
+export function ogImage(image: SanityImageWithAsset): { url: string; width: number; height: number; alt?: string } {
+  return {
+    url: ogImageUrl(image),
+    width: OG_IMAGE_WIDTH,
+    height: OG_IMAGE_HEIGHT,
+    alt: image.alt?.trim() || undefined,
+  }
+}

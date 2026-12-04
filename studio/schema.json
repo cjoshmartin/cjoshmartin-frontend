@@ -221,6 +221,14 @@
             "type": "string"
           },
           "optional": true
+        },
+        "image": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "imageWithAlt"
+          },
+          "optional": true
         }
       }
     }

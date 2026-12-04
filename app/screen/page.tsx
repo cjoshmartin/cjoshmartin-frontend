@@ -5,6 +5,15 @@ import { toTestimonialView } from '../components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { SCREEN_PROJECTS_QUERY } from '@/sanity/lib/queries';
 import { hasAsset, imageUrl } from '@/sanity/lib/image';
+import { pageMetadata, pageTitle } from '@/lib/seo';
+
+/** A display of every project, for a screen: kept out of search results. */
+export const metadata = pageMetadata({
+  path: '/screen',
+  title: pageTitle('Projects Screen'),
+  shareTitle: 'Projects Screen',
+  noIndex: true,
+});
 
 /** Widest rendition of a project preview image (shown at 150px, GIFs stay animated). */
 const PREVIEW_IMAGE_WIDTH = 600

@@ -5,6 +5,7 @@ import { FocusModes } from '../components/Context/FocusMode';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECTS_LIST_QUERY } from '@/sanity/lib/queries';
 import { toProjectListingData } from './__components/projectListing';
+import { pageMetadata, pageTitle } from '@/lib/seo';
 
 /** Every listed (not unlisted) developer-audience project, newest first. */
 async function getResults(){
@@ -30,13 +31,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     ? searchParams.project_type[0]
     : searchParams?.project_type
 
-  const projecTypeText=(projectType
-            ? ProjectLookUpText[projectType]
-            : "All")
-           + " Projects"
-  return {
-    title: `${projecTypeText} - Josh Martin\'s Website`,
-  }
+  // An unknown project_type shows every project, so it is titled "All".
+  const projectTypeText = (projectType && ProjectLookUpText[projectType]) || "All"
+  const projecTypeText = projectTypeText + " Projects"
+  return pageMetadata({
+    // The filtered lists are views of /projects, which is their canonical URL.
+    path: '/projects',
+    title: pageTitle(projecTypeText),
+    shareTitle: projecTypeText,
+    description: `${projectTypeText === 'All' ? 'Client and personal' : projectTypeText} projects by Josh Martin, a Chicago based freelance programmer: mobile apps, web applications and embedded projects.`,
+  })
 }
 
 export default async function Page(props: Props) {

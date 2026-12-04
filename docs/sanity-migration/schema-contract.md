@@ -221,21 +221,38 @@ No `legacy` field.
 
 ### `seo`
 
-`{_type: "seo", title?: string, description?: string (text)}`. Warnings (not errors) above 70 and
-160 characters.
+`{_type: "seo", title?: string, description?: string (text), image?: imageWithAlt}`. Warnings (not
+errors) when the full page title (with its section and the site name) is over 70 characters or 10
+or fewer (Semrush Site Audit's limits), and when the description is over 160.
 
-Both fields are optional overrides and are empty unless an editor fills them in. While one is empty,
-the Studio shows in grey the value the site uses instead (`studio/lib/seo-defaults.ts`, mirroring
-`generateMetadata`):
+All fields are optional overrides and are empty unless an editor fills them in. While one is empty,
+the site uses a default, and the Studio shows it in grey (`studio/lib/seo-defaults.ts`, mirroring
+`lib/seo-rules.ts` and `generateMetadata`):
 
-| Document | Title | Description |
-|---|---|---|
-| `blogPost`, `project` | `title` | `intro` |
-| `homePage` | `title` (only `og:title`; the page title is always `Home - Josh Martin's Website`) | the site's default description |
-| `flexPage` | `title` | the site's default description (from the root layout) |
+| Document | Title | Description | Link-preview image |
+|---|---|---|---|
+| `blogPost` | `title` | `intro` | first hero image, else `contentImage` |
+| `project` | `title` | `intro` | `contentImage`, else `previewImage` |
+| `homePage` | `title` | the site's default description | the author's photo |
+| `flexPage` | `title` | the site's default description | none |
 
-The site's name and default description are in `app/components/SEO/index.ts`. The Studio has its
-own copy of them, and `studio/test/seo-defaults.test.ts` checks that the copy matches.
+Without any of these images a page shares the site's default image (a 1200x630 crop of the stock
+photo, with alt text). The full `<title>` is `<title> - <section> - Josh Martin's Website`, with the
+section `Blog` or `Projects` for blog posts and projects and none for the home page and flex pages.
+
+Under the fields, the SEO preview (`studio/components/SeoPreview.tsx`) shows the page as Google,
+X, Facebook, LinkedIn, Pinterest and Slack show it, the tags the site outputs, best-practice checks
+(title and description length, a shared default description or image, image size and alt text,
+noindex), and links to the Facebook, LinkedIn and Google debuggers for the published page. It
+follows the form's current values, saved or not.
+
+On the site, `pageMetadata` (`lib/seo.ts`) gives every page its own canonical URL (also og:url),
+og:title, og:type, og:image (with width, height and alt), og:description, og:site_name, og:locale and
+X card tags; blog posts and projects add article:published_time, modified_time, author, section and
+tags (technologies). Unlisted posts and projects, `/screen`, `/settings` and `/ascii` are
+`noindex, follow`. The site's name, default description and default image are in
+`lib/seo-rules.ts`; the Studio has its own copy, and `studio/test/seo-defaults.test.ts` checks that
+the copy matches.
 
 ### `legacy` (read-only)
 
