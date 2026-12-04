@@ -18,9 +18,6 @@ import { sanityFetch } from '@/sanity/lib/live'
 import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogImageUrl, scaledDimensions } from '@/sanity/lib/image'
 
-const DEFAULT_DESCRIPTION = 'This website showcase the work of Josh Martin.\
-    A Chicago based (freelance) programmer who can create your next mobile app, web application or embedded project'
-
 /** Widest rendition of the profile photo (the original is 937px wide). */
 const AUTHOR_IMAGE_WIDTH = 1000
 
@@ -33,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const title = content.seo?.title || content.title || seo.sitename
   const fullTitle = `Home - ${seo.sitename}`
-  const description = content.seo?.description || DEFAULT_DESCRIPTION
+  const description = content.seo?.description || seo.defaultDescription
   const image = hasAsset(content.authorImage)
     ? { url: ogImageUrl(content.authorImage), width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }
     : seo.defaultImg

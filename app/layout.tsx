@@ -17,6 +17,7 @@ import { draftMode } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
 import { SanityLive } from '@/sanity/lib/live';
 import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
+import seo from '@/app/components/SEO';
 
 config.autoAddCss = false;
 
@@ -30,8 +31,7 @@ const inter = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: 'Home - Josh Martin\'s Website',
-  description: 'This website showcase the work of Josh Martin.\
-  A Chicago based (freelance) programmer who can create your next mobile app, web application or embedded project',
+  description: seo.defaultDescription,
   alternates: {
     canonical: "https://cjoshmartin.com",
   },

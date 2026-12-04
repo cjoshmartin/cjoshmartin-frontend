@@ -224,6 +224,19 @@ No `legacy` field.
 `{_type: "seo", title?: string, description?: string (text)}`. Warnings (not errors) above 70 and
 160 characters.
 
+Both fields are optional overrides and are empty unless an editor fills them in. While one is empty,
+the Studio shows in grey the value the site uses instead (`studio/lib/seo-defaults.ts`, mirroring
+`generateMetadata`):
+
+| Document | Title | Description |
+|---|---|---|
+| `blogPost`, `project` | `title` | `intro` |
+| `homePage` | `title` (only `og:title`; the page title is always `Home - Josh Martin's Website`) | the site's default description |
+| `flexPage` | `title` | the site's default description (from the root layout) |
+
+The site's name and default description are in `app/components/SEO/index.ts`. The Studio has its
+own copy of them, and `studio/test/seo-defaults.test.ts` checks that the copy matches.
+
 ### `legacy` (read-only)
 
 ```json
