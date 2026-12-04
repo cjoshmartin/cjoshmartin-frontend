@@ -83,6 +83,11 @@ const projectCardProjection = /* groq */ `
   "hasBody": coalesce(count(body), 0) > 0
 `
 
+/**
+ * The home page. Its testimonials are every published testimonial, so a new one shows without being
+ * added to the home page: first the ones in the home page's `testimonials` list, in that order,
+ * then the rest, newest first.
+ */
 export const HOME_PAGE_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
     _id,
@@ -98,7 +103,11 @@ export const HOME_PAGE_QUERY = defineQuery(`
       github,
       image
     },
-    "testimonials": testimonials[]->${testimonialProjection},
+    "testimonials": [
+      ...testimonials[]->${testimonialProjection},
+      ...*[_type == "testimonial" && !(_id in coalesce(^.testimonials[]._ref, []))]
+        | order(_createdAt desc) ${testimonialProjection}
+    ],
     "services": services[@->audience == $audience]->{
       _id,
       title,

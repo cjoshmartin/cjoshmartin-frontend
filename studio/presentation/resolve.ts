@@ -35,6 +35,8 @@ export const mainDocuments = defineDocuments([
 /** Shows editors where a document appears on the site ("Used on" links). */
 export const locations: NonNullable<PresentationPluginOptions['resolve']>['locations'] = {
   homePage: defineLocations({locations: [HOME]}),
+  // Every published testimonial is on the home page (HOME_PAGE_QUERY).
+  testimonial: defineLocations({locations: [HOME]}),
   blogPost: defineLocations({
     select: {title: 'title', slug: 'slug.current'},
     resolve: (doc) => ({

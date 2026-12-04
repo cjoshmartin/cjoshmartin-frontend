@@ -110,7 +110,7 @@ they do not change the data. Every document with `legacy` shows it in the **Migr
 | `title` | string | yes | |
 | `bio` | `blockContent` | | |
 | `author` | reference → `person` | | Whose photo, name and links the home page shows. |
-| `testimonials` | array of reference → `testimonial` | | Ordered. Unique. |
+| `testimonials` | array of reference → `testimonial` | | "Testimonial order" in the Studio. Unique. Every published testimonial shows on the home page: these first, in this order, then the rest, newest first (`HOME_PAGE_QUERY`). A new testimonial needs no adding here. |
 | `services` | array of reference → `service` | | Ordered. Unique. |
 | `seo` | `seo` | | |
 | `legacy` | `legacy` | | Read-only. |
@@ -805,6 +805,7 @@ All 29 migrated video blocks are contract v2 and `ready` (`h264-crf23-max1920-v2
 | `blogPost` | `/blog/:slug` | the post, Blog `/blog` |
 | `project` | `/projects/:slug` | the project, Projects `/projects` |
 | `flexPage` | `/flex/:slug` | the page |
+| `testimonial` | (none) | Home `/`, which shows every published testimonial |
 
 `previewUrl.initial` is `https://cjoshmartin.com` (override with `SANITY_STUDIO_PREVIEW_URL` for
 `sanity dev`), `previewMode.enable` is `/api/draft-mode/enable` on whichever allowed origin is
