@@ -1,6 +1,7 @@
 # Handoff: Wagtail → Sanity migration (for the next agent)
 
-Written 2026-11-27, when the session that did the migration was closed. Read this first, then
+Written 2026-11-27, when the session that did the migration was closed; updated 2026-12-04 for the
+SEO work, structured data and the Site settings document (section 4). Read this first, then
 [`morning-report.md`](morning-report.md) (current state, findings, the owner's runbook) and
 [`../sanity-migration-plan.md`](../sanity-migration-plan.md) (decisions D1–D18, model, tests).
 
@@ -16,19 +17,25 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin and the working tree is clean. **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last commit `c6cf7bf`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
-- **Vercel.** The Preview is Ready, behind Vercel Authentication. The Preview env vars are scoped to
-  the `sanity-migration` branch. Production env vars are **not** set yet.
+  The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
+  that is not the agents'; leave it alone.
+- **Vercel.** The Preview is Ready for `c6cf7bf`, behind Vercel Authentication. The Preview env
+  vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
-  - 96 content documents: 76 published, 20 drafts;
-  - 173 assets: 110 images, 29 MP4s, 29 stripped video originals, 5 other files.
-- **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on both datasets.
+  - 97 documents: the 96 migrated content documents (76 published, 20 drafts) and the published
+    Site settings document (`siteSettings`, not from Wagtail; see section 4);
+  - 174 assets: 111 images (110 migrated and the default social image), 29 MP4s, 29 stripped video
+    originals, 5 other files.
+- **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on both datasets (last run
+  2026-12-04). It expects the one `siteSettings` document.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`.
+  The code is in `studio/`. Deployed 2026-12-04 from `c6cf7bf`, with Site settings and the SEO
+  preview.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
   - `testimonial-ascii-art`
@@ -55,7 +62,14 @@ running in the background.
 5. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
    `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
 6. Revoke the Mux token (step 8).
-7. Open owner decisions:
+7. Content the owner may want to fix in the Studio (none blocks the cutover; the SEO preview flags
+   each one):
+   - the site description in Site settings says "Chicago based", while the home page author's
+     location says "Fishers, Indiana"; search engines see both in the structured data;
+   - 6 published SEO titles are over 70 characters and 9 descriptions over 160;
+   - two image alt texts are file names: the author photo ("000078110010 Large") and a project
+     image ("simon-hero").
+8. Open owner decisions:
    - PDF/STL metadata (finding 25);
    - capture dates in file names (finding 26);
    - History API exposure for API-client uploads (finding 23);
@@ -74,6 +88,36 @@ running in the background.
   - `Bash(migration/wagtail-to-sanity/scripts/recreate-dataset.sh *)`
 
   Morning-report step 12 and finding 31 are therefore done.
+- **SEO and Open Graph** (commits `9bd2643`, `8a84587`): every page builds its metadata with
+  `pageMetadata` (`lib/seo.ts`): its own canonical URL, og:url, og:type, og:image with size and alt,
+  og:locale, og:site_name and X card tags, plus article tags on blog posts and projects. Unlisted
+  posts and projects, `/screen`, `/settings` and `/ascii` are noindex. The `seo` object gained an
+  optional social image, a full-title length warning, grey placeholders showing the defaults, and
+  a preview under its fields (Google, X, Facebook, LinkedIn, Pinterest, Slack, the tags, checks
+  and debugger links).
+- **JSON-LD structured data** (commit `c6cf7bf`, `lib/structuredData.ts`): the home page outputs a
+  WebSite, a ProfilePage and the Person (the home page's author, never the email address); blog
+  posts are BlogPostings and projects Articles. The SEO preview shows it in its Structured data
+  tab.
+- **Site settings** (commit `c6cf7bf`): a singleton (`_id: "siteSettings"`, **Site settings** in the
+  Studio, under Home) is now the source of the site's name, description, default social image and
+  section names, and of the titles and descriptions of the pages that are not documents (the blog
+  and project lists, Start a Project, `/screen`, `/settings`, `/ascii`). Only the rules stay in
+  code (`lib/seo-rules.ts`: URL, locale, length limits, routes, noindex pages).
+  - Every page reads it through `sanity/lib/siteSettings.ts`; **the site does not render without
+    it**, so any dataset the site reads must have it published.
+  - It was created in both datasets on 2026-12-04 by `studio/scripts/seed-site-settings.ts`, with
+    the text that was in code until then. The default image, until then hot-linked from Unsplash
+    (photo `1488590528505-98d2b5aba04b`), was uploaded to both datasets; the owner approved it.
+    The script never changes an existing document; edit it in the Studio.
+  - A dataset recreate keeps it, because `recreate-dataset.sh` imports a full export. The
+    migration's import never deletes it, because it only removes documents with migration ids.
+  - Posts and projects without an author now credit the home page's author instead of a
+    hard-coded name.
+  - The schema contract has a `siteSettings` section, and its `seo` section is updated.
+- **The production home page draft was discarded** on 2026-12-04, at the owner's request. It was
+  identical to the published page (probably saved by opening Home in the Studio) and made the
+  production validation fail its counts and convergence checks.
 - **The backend repo** (`~/code/cjoshmartin.com/cjoshmartin-backend`, branch `main`):
   - The "Export for Sanity" plugin commit `73ee567` is local and on Dokku, but **not** on its
     GitHub remote `origin` (`cjoshmartin-com/backend.cjoshmartin.com`, still at `bb72d58`).
@@ -90,6 +134,7 @@ running in the background.
 | Migration pipeline | `migration/wagtail-to-sanity/` (`npm run migrate -- --dataset <ds> [--confirm-production] --steps <…>`, `npm run recreate -- <cmd>`) |
 | Old-vs-new parity tooling | `migration/verify/` |
 | Studio, schema, Functions | `studio/` (schema contract: `docs/sanity-migration/schema-contract.md`) |
+| SEO, structured data, Site settings | Site: `lib/seo-rules.ts`, `lib/seo.ts`, `lib/structuredData.ts`, `sanity/lib/siteSettings.ts`. Studio copies, checked by tests against the site's: `studio/lib/seo-defaults.ts`, `studio/lib/structured-data.ts`. Preview: `studio/components/SeoPreview.tsx`. Seed: `studio/scripts/seed-site-settings.ts` |
 | Backups (weekly GitHub Action, GCS) | `scripts/backup/`, `.github/workflows/sanity-backup.yml` |
 | Teardown | `scripts/decommission/` (with its README) |
 | Package reports and evidence | `docs/sanity-migration/reports/` |
@@ -136,6 +181,18 @@ running in the background.
   `~/cjoshmartin-migration/`.
 - **Playwright's bundled Chromium cannot decode H.264.** Use `channel: 'chrome'` or WebKit for
   video checks.
+- **`getCliClient({dataset})` ignores `dataset`** in a `sanity exec` script and uses the CLI
+  config's dataset, `production`. Set it with `.withConfig({dataset})` and check
+  `client.config().dataset` before writing (the seed script does).
+- **Every image upload goes through `uploadAsset`** (`studio/functions/privacy/upload.ts`), so no
+  personal metadata is extracted. A Studio test scans the repository and fails on any other upload.
+- **The migration CLI needs `--confirm-production` for every production run**, even the read-only
+  `validate` step.
+- **The hosted Studio redirects to the Sanity dashboard sign-in**, so its page cannot be read
+  anonymously. To check a deploy, fetch a file of the build by name:
+  `https://cjoshmartin.sanity.studio/static/<file>.js`, with the name from `studio/dist/static/`.
+- **Anonymous queries do not see drafts** (the API's default perspective is `published`). Count
+  drafts with the CLI or a token.
 
 ## 7. Rollback
 
