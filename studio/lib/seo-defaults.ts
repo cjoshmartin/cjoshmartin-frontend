@@ -133,9 +133,14 @@ export function absoluteUrl(path: string): string {
   return path === '/' ? SITE_URL : `${SITE_URL}${path}`
 }
 
-/** `pageTitle` in lib/seo-rules.ts: the page's own title, its section (if any), then the site name. */
+/**
+ * `pageTitle` in lib/seo-rules.ts: the page's own title, its section (if any), then the site name,
+ * which is not repeated after a title that is the site name itself.
+ */
 export function pageTitle(site: SiteSeo, title: string, section?: string): string {
-  return [title, section, site.name].filter(Boolean).join(' - ')
+  const parts = [title, section]
+  if (title !== site.name) parts.push(site.name)
+  return parts.filter(Boolean).join(' - ')
 }
 
 /** `documentSection` in lib/seo-rules.ts. */
@@ -201,7 +206,8 @@ export function seoDefaults(
     case 'project':
       return {title, description: text(document.intro)}
     case 'homePage':
-      return {title: title ?? text(site.name), description: text(site.description)}
+      // The site name, not the document's title ("Home"): `homePageTitle` in lib/seo-rules.ts.
+      return {title: text(site.name), description: text(site.description)}
     case 'flexPage':
       // The page has no description of its own: the site description applies.
       return {title, description: text(site.description)}

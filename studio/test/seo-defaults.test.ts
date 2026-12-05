@@ -78,6 +78,14 @@ describe('SEO defaults', () => {
       )
     }
     assert.equal(pageTitle(SITE, 'Blog'), site.pageTitle(appSite, 'Blog'))
+    assert.equal(pageTitle(SITE, SITE_NAME), site.pageTitle(appSite, SITE_NAME))
+    // The home page without an SEO title: the site's homePageTitle, and its <title> unrepeated.
+    const home = seoPreview({_type: 'homePage', title: 'Home'}, options)
+    assert.equal(home.shareTitle, site.homePageTitle(appSite, undefined))
+    assert.equal(
+      home.title,
+      site.documentTitle(appSite, 'homePage', site.homePageTitle(appSite, undefined)),
+    )
     for (const path of ['/', '/blog/a-slug'])
       assert.equal(absoluteUrl(path), site.absoluteUrl(path))
   })
@@ -115,9 +123,9 @@ describe('SEO defaults', () => {
     }
   })
 
-  it("use the site's default description on the home page, and the site name without a title", () => {
+  it("use the site name and the site's default description on the home page, not its title", () => {
     assert.deepEqual(seoDefaults({_type: 'homePage', title: 'Home'}, SITE), {
-      title: 'Home',
+      title: SITE_NAME,
       description: SITE_DESCRIPTION,
     })
     assert.deepEqual(seoDefaults({_type: 'homePage'}, SITE), {
@@ -277,7 +285,14 @@ describe('SEO preview', () => {
       {...options, authorImage: image('image-ffff-937x1280-jpg', 'Josh')},
     )
     assert.equal(home.url, 'https://cjoshmartin.com')
-    assert.equal(home.title, "Home - Josh Martin's Website")
+    assert.equal(home.title, "Josh Martin's Website")
+    assert.equal(home.shareTitle, "Josh Martin's Website")
+    const titled = seoPreview(
+      {_type: 'homePage', title: 'Home', seo: {title: 'Freelance programmer'}},
+      options,
+    )
+    assert.equal(titled.title, "Freelance programmer - Josh Martin's Website")
+    assert.equal(titled.shareTitle, 'Freelance programmer')
     assert.equal(home.description, SITE_DESCRIPTION)
     assert.equal(home.descriptionIsDefault, false)
     assert.equal(home.image?.alt, 'Josh')

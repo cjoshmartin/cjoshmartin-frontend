@@ -69,9 +69,23 @@ export function absoluteUrl(path: string): string {
   return path === '/' ? SITE_URL : `${SITE_URL}${path}`
 }
 
-/** Full <title> of a page: its own title, its section (if any), then the site name. */
+/**
+ * Full <title> of a page: its own title, its section (if any), then the site name. A title that is
+ * the site name itself (the home page without an SEO title) is not followed by it again.
+ */
 export function pageTitle(site: SiteSeo, title: string, section?: string): string {
-  return [title, section, site.name].filter(Boolean).join(' - ')
+  const parts = [title, section]
+  if (title !== site.name) parts.push(site.name)
+  return parts.filter(Boolean).join(' - ')
+}
+
+/**
+ * The home page's title in its <title>, link previews and structured data: its SEO title, else
+ * the site name. The document's own title ("Home") only names it in the Studio: on X, LinkedIn and
+ * Pinterest the title is the only text a link preview shows.
+ */
+export function homePageTitle(site: SiteSeo, seoTitle: string | null | undefined): string {
+  return seoTitle?.trim() || site.name
 }
 
 /** Section of a document's page: named in its <title> and its article:section. */

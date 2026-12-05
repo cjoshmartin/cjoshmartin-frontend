@@ -273,13 +273,16 @@ the site uses a default, and the Studio shows it in grey (`studio/lib/seo-defaul
 |---|---|---|---|
 | `blogPost` | `title` | `intro` | first hero image, else `contentImage` |
 | `project` | `title` | `intro` | `contentImage`, else `previewImage` |
-| `homePage` | `title` | `siteSettings.siteDescription` | the author's photo |
+| `homePage` | `siteSettings.siteName` (not `title`, "Home") | `siteSettings.siteDescription` | the author's photo |
 | `flexPage` | `title` | `siteSettings.siteDescription` | none |
 | `siteSettings` pages | (required) | `siteSettings.siteDescription` | none |
 
 Without any of these images a page shares `siteSettings.defaultImage` (cropped to 1200x630, with
 its alt text). The full `<title>` is `<title> - <section> - <siteName>`, with the section
-(`blogSection` or `projectsSection`) for blog posts and projects and none for other pages.
+(`blogSection` or `projectsSection`) for blog posts and projects and none for other pages. A title
+that is the site name is not followed by it again, so the home page without an SEO title is
+`<siteName>` in its `<title>`, link previews and structured data (`homePageTitle` in
+`lib/seo-rules.ts`): X, LinkedIn and Pinterest show the title as a preview's only text.
 
 Under the fields, the SEO preview (`studio/components/SeoPreview.tsx`) shows the page as Google,
 X, Facebook, LinkedIn, Pinterest and Slack show it, the tags the site outputs, its JSON-LD

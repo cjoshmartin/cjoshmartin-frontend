@@ -149,7 +149,6 @@ export const TESTIMONIALS_QUERY = defineQuery(`
 
 export const HOME_PAGE_SEO_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
-    title,
     seo,
     "authorImage": author->image,
     "author": author->{firstName, lastName, jobTitle, location, github}

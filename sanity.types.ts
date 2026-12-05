@@ -1260,28 +1260,19 @@ export type TESTIMONIALS_QUERY_RESULT = Array<{
 
 // Source: ../sanity/lib/queries.ts
 // Variable: HOME_PAGE_SEO_QUERY
-// Query: *[_id == "homePage"][0]{    title,    seo,    "authorImage": author->image,    "author": author->{firstName, lastName, jobTitle, location, github}  }
+// Query: *[_id == "homePage"][0]{    seo,    "authorImage": author->image,    "author": author->{firstName, lastName, jobTitle, location, github}  }
 export type HOME_PAGE_SEO_QUERY_RESULT =
   | {
-      title: null;
       seo: null;
       authorImage: null;
       author: null;
     }
   | {
-      title: string | null;
-      seo: null;
-      authorImage: null;
-      author: null;
-    }
-  | {
-      title: string | null;
       seo: Seo | null;
       authorImage: null;
       author: null;
     }
   | {
-      title: string | null;
       seo: Seo | null;
       authorImage: {
         asset?: SanityImageAssetReference;
@@ -2009,7 +2000,7 @@ declare global {
     '\n  *[_id == "homePage"][0]{\n    _id,\n    _type,\n    title,\n    "bio": bio[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n},\n    author->{\n      firstName,\n      lastName,\n      jobTitle,\n      location,\n      email,\n      github,\n      image\n    },\n    "services": services[@->audience == $audience]->{\n      _id,\n      title,\n      "description": description[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n},\n      link,\n      linkText,\n      image\n    }\n  }\n': HOME_PAGE_QUERY_RESULT;
     '\n  *[_id == "siteSettings"][0]{\n    siteName,\n    siteDescription,\n    defaultImage,\n    favicon,\n    blogSection,\n    projectsSection,\n    blogPage,\n    projectsPage,\n    clientProjectsPage,\n    personalProjectsPage,\n    startAProjectPage,\n    screenPage,\n    settingsPage,\n    asciiPage,\n    "owner": *[_id == "homePage"][0].author->{firstName, lastName}\n  }\n': SITE_SETTINGS_QUERY_RESULT;
     '\n  *[_type == "testimonial"] | order(_createdAt desc, _id desc) {\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n}\n': TESTIMONIALS_QUERY_RESULT;
-    '\n  *[_id == "homePage"][0]{\n    title,\n    seo,\n    "authorImage": author->image,\n    "author": author->{firstName, lastName, jobTitle, location, github}\n  }\n': HOME_PAGE_SEO_QUERY_RESULT;
+    '\n  *[_id == "homePage"][0]{\n    seo,\n    "authorImage": author->image,\n    "author": author->{firstName, lastName, jobTitle, location, github}\n  }\n': HOME_PAGE_SEO_QUERY_RESULT;
     '\n  *[\n    _type == "project"\n    && defined(slug.current)\n    && projectType == $projectType\n    && audience == $audience\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc)[0...3]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n\n  }\n': PORTFOLIO_PREVIEW_QUERY_RESULT;
     '\n  *[\n    _type == "project"\n    && defined(slug.current)\n    && audience == $audience\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc){\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n,\n    contentImage,\n    "heroImages": heroMedia[_type == "imageWithAlt"],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  }\n': PROJECTS_LIST_QUERY_RESULT;
     '\n  *[_type == "project" && slug.current == $slug][0]{\n    _id,\n    _type,\n    title,\n    "slug": slug.current,\n    isUnlisted,\n    client,\n    "legacyId": legacy.wagtailId,\n    heroMedia,\n    contentImage,\n    "mediums": mediums[]->title,\n    "technologies": technologies[]->title,\n    "testimonials": testimonials[]->{\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n},\n    "body": body[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  }\n': PROJECT_QUERY_RESULT;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { documentPath, documentSection, documentTitle, pageMetadata, pageTitle, type SiteSeo } from '../lib/seo.ts'
+import { documentPath, documentSection, documentTitle, homePageTitle, pageMetadata, pageTitle, type SiteSeo } from '../lib/seo.ts'
 
 /** The site-wide values as Site settings (in Sanity) holds them. */
 const DEFAULT_IMAGE = { url: 'https://cdn.sanity.io/default.jpg', width: 1200, height: 630, alt: 'Code on a laptop screen' }
@@ -19,6 +19,8 @@ describe('page titles and paths', () => {
     assert.equal(documentTitle(SITE, 'homePage', 'Home'), "Home - Josh Martin's Website")
     assert.equal(documentTitle(SITE, 'flexPage', 'Portfolio'), "Portfolio - Josh Martin's Website")
     assert.equal(pageTitle(SITE, 'Blog'), "Blog - Josh Martin's Website")
+    // A title that is the site name is not followed by it again.
+    assert.equal(pageTitle(SITE, SITE.name), "Josh Martin's Website")
     assert.equal(documentSection(SITE, 'project'), 'Projects')
     assert.equal(documentSection(SITE, 'flexPage'), undefined)
   })
@@ -58,6 +60,17 @@ describe('pageMetadata', () => {
       description: 'Posts.',
       images: [{ url: DEFAULT_IMAGE.url, alt: DEFAULT_IMAGE.alt }],
     })
+  })
+
+  it("titles the home page with its SEO title, else the site name (never the document's title)", () => {
+    assert.equal(homePageTitle(SITE, undefined), "Josh Martin's Website")
+    assert.equal(homePageTitle(SITE, '  '), "Josh Martin's Website")
+    assert.equal(homePageTitle(SITE, ' Freelance programmer '), 'Freelance programmer')
+    assert.equal(documentTitle(SITE, 'homePage', homePageTitle(SITE, null)), "Josh Martin's Website")
+    assert.equal(
+      documentTitle(SITE, 'homePage', homePageTitle(SITE, 'Freelance programmer')),
+      "Freelance programmer - Josh Martin's Website",
+    )
   })
 
   it('uses the bare origin for the home page and the site description when there is none', () => {

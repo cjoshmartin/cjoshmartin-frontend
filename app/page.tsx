@@ -16,7 +16,7 @@ import { toTestimonialViews } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
 import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIALS_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
-import { documentTitle, pageMetadata, text } from '@/lib/seo'
+import { documentTitle, homePageTitle, pageMetadata } from '@/lib/seo'
 import { homePageJsonLd } from '@/lib/structuredData'
 import { getSiteSettings } from '@/sanity/lib/siteSettings'
 import JsonLd from './components/JsonLd'
@@ -34,8 +34,9 @@ export async function generateMetadata(): Promise<Metadata> {
     throw new Error('generateMetadata: the "homePage" document was not found in Sanity.')
   }
 
-  // The page's name: "Home" unless the SEO title replaces it. The <title> adds the site name.
-  const title = text(content.seo?.title) ?? text(content.title) ?? site.name
+  // The SEO title, else the site name (lib/seo-rules.ts). The <title> adds the site name after an
+  // SEO title.
+  const title = homePageTitle(site, content.seo?.title)
   // The SEO image, else the author's photo (else the site's default).
   const image = [content.seo?.image, content.authorImage].find(hasAsset)
 
@@ -94,7 +95,7 @@ export default async function Home() {
       {seo && (
         <JsonLd
           data={homePageJsonLd(site, {
-            title: text(seo.seo?.title) ?? text(seo.title) ?? site.name,
+            title: homePageTitle(site, seo.seo?.title),
             description: seo.seo?.description,
             person: {
               ...seo.author,
