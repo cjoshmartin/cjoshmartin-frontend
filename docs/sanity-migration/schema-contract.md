@@ -285,10 +285,11 @@ that is the site name is not followed by it again, so the home page without an S
 `lib/seo-rules.ts`): X, LinkedIn and Pinterest show the title as a preview's only text.
 
 Under the fields, the SEO preview (`studio/components/SeoPreview.tsx`) shows the page as Google,
-X, Facebook, LinkedIn, Pinterest and Slack show it, the tags the site outputs, its JSON-LD
-structured data, best-practice checks (title and description length, a shared default description
-or image, image size and alt text, noindex), and links to the Facebook, LinkedIn and Google
-debuggers for the published page. It follows the form's current values, saved or not, with the
+X, Facebook, LinkedIn, Pinterest (a pin in the grid, and for blog posts and projects, which are
+article Rich Pins, the pin's own page with the description) and Slack show it, the tags the site
+outputs, its JSON-LD structured data, best-practice checks (title and description length, a shared
+default description or image, image size and alt text, noindex), and links to the Facebook,
+LinkedIn and Google debuggers for the published page. It follows the form's current values, saved or not, with the
 published Site settings (inside Site settings, its own values as they are edited).
 
 On the site, `pageMetadata` (`lib/seo.ts`) gives every page its own canonical URL (also og:url),

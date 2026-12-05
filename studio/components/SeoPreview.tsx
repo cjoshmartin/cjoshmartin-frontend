@@ -572,21 +572,86 @@ function LinkedInPreview({preview}: {preview: SeoPreviewValue}) {
   )
 }
 
+/**
+ * A pin in the grid, then, for blog posts and projects (og:type article, so article Rich Pins), the
+ * pin's own page, which also shows the description. Pinterest's docs say an article pin has a
+ * headline, author and description, but not how its page lays them out; the author is left out
+ * because the site's article:author is a URL, not a name.
+ */
 function PinterestPreview({preview}: {preview: SeoPreviewValue}) {
   return (
-    <Surface width={280}>
-      <div style={{fontFamily: SANS, width: 236}}>
-        <ShareImage preview={preview} style={{borderRadius: 16}} />
-        <div
-          style={{
-            fontSize: 14,
-            fontWeight: 600,
-            color: '#111111',
-            padding: '8px 6px 0',
-            ...clamp(2),
-          }}
-        >
-          {preview.shareTitle}
+    <Stack gap={3}>
+      <Text size={1} muted>
+        In the grid of pins:
+      </Text>
+      <Surface width={280}>
+        <div style={{fontFamily: SANS, width: 236}}>
+          <ShareImage preview={preview} style={{borderRadius: 16}} />
+          <div
+            style={{
+              fontSize: 14,
+              fontWeight: 600,
+              color: '#111111',
+              padding: '8px 6px 0',
+              ...clamp(2),
+            }}
+          >
+            {preview.shareTitle}
+          </div>
+        </div>
+      </Surface>
+      {preview.ogType === 'article' ? (
+        <>
+          <Text size={1} muted>
+            On the pin's own page, as an article Rich Pin, with the description:
+          </Text>
+          <PinterestPinPage preview={preview} />
+        </>
+      ) : (
+        <Text size={1} muted>
+          Only blog posts and projects are article Rich Pins, whose own page also shows the
+          description.
+        </Text>
+      )}
+    </Stack>
+  )
+}
+
+/** An article Rich Pin's own page: the image beside the site's domain, the title and description. */
+function PinterestPinPage({preview}: {preview: SeoPreviewValue}) {
+  const column: CSSProperties = {flex: '1 1 200px', minWidth: 0}
+  return (
+    <Surface>
+      <div
+        style={{
+          fontFamily: SANS,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          gap: 16,
+        }}
+      >
+        <div style={column}>
+          <ShareImage preview={preview} style={{borderRadius: 16}} />
+        </div>
+        <div style={column}>
+          <div style={{fontSize: 12, color: '#5f5f5f', textDecoration: 'underline'}}>
+            {domain(preview.url)}
+          </div>
+          <div
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              lineHeight: 1.25,
+              color: '#111111',
+              margin: '6px 0 8px',
+            }}
+          >
+            {preview.shareTitle}
+          </div>
+          <div style={{fontSize: 14, lineHeight: 1.45, color: '#111111'}}>
+            {preview.description}
+          </div>
         </div>
       </div>
     </Surface>
