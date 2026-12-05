@@ -323,7 +323,9 @@ absent for snippets), `firstPublishedAt` and `lastPublishedAt` ISO datetimes.
 ### `imageWithAlt`
 
 Image type named `imageWithAlt`, hotspot on, with `alt` string and `caption` string:
-`{_type: "imageWithAlt", asset: {_type: "reference", _ref: "image-..."}, hotspot?, crop?, alt?, caption?}`.
+`{_type: "imageWithAlt", asset: {_type: "reference", _ref: "image-..."}, hotspot?, crop?, alt?, caption?}`. The
+Studio hides `caption` on images that only go into link previews, where the site shows no caption:
+`seo.image` and every image in Site settings (`studio/schemaTypes/shared/link-preview-image.ts`).
 Used by `heroMedia[]`, `contentImage`, `previewImage`. Missing alt is a warning. Private image
 options ([Privacy](#privacy-location-and-personal-metadata)).
 
