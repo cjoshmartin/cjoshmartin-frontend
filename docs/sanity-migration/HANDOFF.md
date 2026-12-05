@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `1a0556a`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `070babc`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `1a0556a`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `070babc`, behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
@@ -34,7 +34,7 @@ running in the background.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`. Deployed 2026-12-05 from `1a0556a`, with Site settings (including the
+  The code is in `studio/`. Deployed 2026-12-05 from `070babc`, with Site settings (including the
   favicon) and the SEO preview, and without the home page's testimonial order field.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
@@ -119,8 +119,8 @@ running in the background.
   datasets, and the site description was shortened to 140 characters (it had been 158). The seed
   script holds the new text.
 - **The production home page draft was discarded** on 2026-12-04, at the owner's request. It was
-  identical to the published page (probably saved by opening Home in the Studio) and made the
-  production validation fail its counts and convergence checks.
+  identical to the published page and made the production validation fail its counts and
+  convergence checks. See the note on Home drafts at the end of this section.
 - **Every published testimonial shows on the home page, newest first** (at the owner's request).
   Wagtail made the owner add each new testimonial to the home page as well. Commit `c67bc5a` showed
   all of them, with an ordering list on the home page; the owner then asked for no ordering, with
@@ -142,8 +142,7 @@ running in the background.
   - Projects keep their own `testimonials` list (the owner chose that).
   - Testimonials get the home page as their Presentation location.
   - Production had a new Home draft, identical to the published page and saved from the owner's
-    account at 13:20 UTC. The owner had it discarded before the change. It is the second such
-    draft, so opening Home in the Studio seems to save one.
+    account at 13:20 UTC. The owner had it discarded before the change.
 - **The favicon is in Site settings** (commit `1a0556a`, 2026-12-05, at the owner's request). The site's
   `app/favicon.ico` was one 205x256 picture, which Google does not show because it is not square,
   and the SEO preview's Google card showed only the site name's first letter.
@@ -156,6 +155,18 @@ running in the background.
     and the checks warn when Site settings has none.
   - Google re-reads a favicon only when it recrawls the home page, which can take days to weeks
     after the new site is live. The owner can ask for it with Search Console's URL Inspection.
+- **The caption is hidden on link-preview images** (commit `070babc`, 2026-12-05, at the owner's
+  request): the SEO social image and the images in Site settings use `imageWithAlt`, whose caption
+  the site never shows there.
+- **Home drafts identical to the published page** appeared three times in production (2026-12-04
+  and 2026-12-05) and were discarded at the owner's request. Each makes production validation
+  fail its counts and convergence checks until it is gone.
+  - The 2026-12-05 one was an edit typed into the SEO image's caption and deleted again 20 seconds
+    later: Sanity keeps a draft once a field is edited, even when the edit is undone. The
+    revisions in the document history show it.
+  - Opening Home without editing did not create one (checked four times). The cause of the
+    earlier ones is unknown: their history is no longer returned.
+  - To get rid of one in the Studio, use **Discard changes** in the document's menu.
 - **The backend repo** (`~/code/cjoshmartin.com/cjoshmartin-backend`, branch `main`):
   - The "Export for Sanity" plugin commit `73ee567` is local and on Dokku, but **not** on its
     GitHub remote `origin` (`cjoshmartin-com/backend.cjoshmartin.com`, still at `bb72d58`).
