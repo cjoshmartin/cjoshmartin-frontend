@@ -8,13 +8,16 @@ import assert from 'node:assert/strict'
 import {describe, it} from 'node:test'
 
 import * as site from '../../lib/seo-rules.ts'
+import * as siteImage from '../../sanity/lib/imageDimensions.ts'
 import {
   absoluteUrl,
   assetDimensions,
+  cropRect,
   DESCRIPTION_MAX_LENGTH,
   documentPath,
   documentSection,
   documentTitle,
+  FAVICON_LARGEST_SIZE,
   type ImageFieldValue,
   isStaticPage,
   LOCALE,
@@ -26,6 +29,7 @@ import {
   seoPreview,
   type SeoDocumentType,
   shareImageSource,
+  siteFavicon,
   siteSeo,
   STATIC_PAGES,
   staticPagePreview,
@@ -52,7 +56,8 @@ const SETTINGS = {
   projectsSection: 'Projects',
 }
 const SITE = siteSeo(SETTINGS)
-const options = {site: SITE, imageUrl}
+const FAVICON_URL = 'https://cdn.example/favicon.png'
+const options = {site: SITE, imageUrl, faviconUrl: FAVICON_URL}
 
 describe('SEO defaults', () => {
   it("match the Next.js app's limits and rules", () => {
@@ -209,7 +214,7 @@ describe('SEO preview', () => {
     })
     assert.deepEqual(
       seoChecks(preview).map((check) => check.ok),
-      [true, true, true],
+      [true, true, true, true],
     )
   })
 
@@ -314,6 +319,45 @@ describe('SEO preview', () => {
     const html = metaTagsHtml(preview)
     assert.doesNotMatch(html, /og:image/)
     assert.match(html, /<meta name="twitter:card" content="summary" \/>/)
+  })
+})
+
+describe('favicon', () => {
+  it("matches the Next.js app's largest favicon size", () => {
+    assert.equal(FAVICON_LARGEST_SIZE, Math.max(...site.FAVICON_SIZES))
+  })
+
+  it('is cropped as the Next.js app crops it, so the preview pads the same picture', () => {
+    const ref = 'image-ffff-205x256-png'
+    const crops = [
+      undefined,
+      {top: 0.1, bottom: 0.05, left: 0.2, right: 0},
+      {left: 0.333, right: 0.111},
+    ]
+    for (const crop of crops) {
+      assert.deepEqual(
+        cropRect({_type: 'image', asset: {_ref: ref}, ...(crop ? {crop} : {})}),
+        siteImage.cropRect(ref, crop),
+        JSON.stringify(crop),
+      )
+    }
+    assert.equal(cropRect({_type: 'image', asset: {_ref: 'not-an-image'}}), undefined)
+  })
+
+  it('is read from Site settings only when it has an image', () => {
+    const favicon = {_type: 'image', asset: {_ref: 'image-ffff-205x256-png'}}
+    assert.deepEqual(siteFavicon({favicon}), favicon)
+    assert.equal(siteFavicon({favicon: {_type: 'image'}}), undefined)
+    assert.equal(siteFavicon(null), undefined)
+  })
+
+  it('shows in the Google preview, and a missing favicon fails a check', () => {
+    const blog = staticPagePreview('blogPage', {title: 'Blog posts'}, options)
+    assert.equal(blog.favicon, FAVICON_URL)
+    assert.ok(seoChecks(blog).some((check) => check.ok && /favicon/.test(check.text)))
+    const post = seoPreview({_type: 'blogPost', title: 'A post'}, {site: SITE, imageUrl})
+    assert.equal(post.favicon, undefined)
+    assert.ok(seoChecks(post).some((check) => !check.ok && /no favicon/.test(check.text)))
   })
 })
 

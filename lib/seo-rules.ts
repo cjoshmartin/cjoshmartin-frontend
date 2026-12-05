@@ -20,6 +20,14 @@ export const TITLE_MIN_LENGTH = 10
 /** Search engines usually cut meta descriptions after about 160 characters. */
 export const DESCRIPTION_MAX_LENGTH = 160
 
+/**
+ * Sizes of the square PNG icons built from the Site settings favicon. Google only shows a square
+ * favicon (1:1) and recommends one larger than 48x48; browsers pick the size they need.
+ */
+export const FAVICON_SIZES = [48, 96, 192] as const
+/** Size of the Apple touch icon (home screens), also built from the favicon. */
+export const APPLE_ICON_SIZE = 180
+
 export interface PageImage {
   url: string
   width?: number

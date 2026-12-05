@@ -122,6 +122,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
     siteName,
     siteDescription,
     defaultImage,
+    favicon,
     blogSection,
     projectsSection,
     blogPage,

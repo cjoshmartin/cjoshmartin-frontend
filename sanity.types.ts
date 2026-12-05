@@ -311,6 +311,13 @@ export type SiteSettings = {
   siteName?: string;
   siteDescription?: string;
   defaultImage?: ImageWithAlt;
+  favicon?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    _type: "image";
+  };
   blogSection?: string;
   projectsSection?: string;
   blogPage?: Seo;
@@ -1179,12 +1186,13 @@ export type HOME_PAGE_QUERY_RESULT =
 
 // Source: ../sanity/lib/queries.ts
 // Variable: SITE_SETTINGS_QUERY
-// Query: *[_id == "siteSettings"][0]{    siteName,    siteDescription,    defaultImage,    blogSection,    projectsSection,    blogPage,    projectsPage,    clientProjectsPage,    personalProjectsPage,    startAProjectPage,    screenPage,    settingsPage,    asciiPage,    "owner": *[_id == "homePage"][0].author->{firstName, lastName}  }
+// Query: *[_id == "siteSettings"][0]{    siteName,    siteDescription,    defaultImage,    favicon,    blogSection,    projectsSection,    blogPage,    projectsPage,    clientProjectsPage,    personalProjectsPage,    startAProjectPage,    screenPage,    settingsPage,    asciiPage,    "owner": *[_id == "homePage"][0].author->{firstName, lastName}  }
 export type SITE_SETTINGS_QUERY_RESULT =
   | {
       siteName: null;
       siteDescription: null;
       defaultImage: null;
+      favicon: null;
       blogSection: null;
       projectsSection: null;
       blogPage: null;
@@ -1204,6 +1212,13 @@ export type SITE_SETTINGS_QUERY_RESULT =
       siteName: string | null;
       siteDescription: string | null;
       defaultImage: ImageWithAlt | null;
+      favicon: {
+        asset?: SanityImageAssetReference;
+        media?: unknown;
+        hotspot?: SanityImageHotspot;
+        crop?: SanityImageCrop;
+        _type: "image";
+      } | null;
       blogSection: string | null;
       projectsSection: string | null;
       blogPage: Seo | null;
@@ -1992,7 +2007,7 @@ export type SLUG_EXISTS_QUERY_RESULT = boolean;
 declare global {
   interface SanityQueries {
     '\n  *[_id == "homePage"][0]{\n    _id,\n    _type,\n    title,\n    "bio": bio[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n},\n    author->{\n      firstName,\n      lastName,\n      jobTitle,\n      location,\n      email,\n      github,\n      image\n    },\n    "services": services[@->audience == $audience]->{\n      _id,\n      title,\n      "description": description[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n},\n      link,\n      linkText,\n      image\n    }\n  }\n': HOME_PAGE_QUERY_RESULT;
-    '\n  *[_id == "siteSettings"][0]{\n    siteName,\n    siteDescription,\n    defaultImage,\n    blogSection,\n    projectsSection,\n    blogPage,\n    projectsPage,\n    clientProjectsPage,\n    personalProjectsPage,\n    startAProjectPage,\n    screenPage,\n    settingsPage,\n    asciiPage,\n    "owner": *[_id == "homePage"][0].author->{firstName, lastName}\n  }\n': SITE_SETTINGS_QUERY_RESULT;
+    '\n  *[_id == "siteSettings"][0]{\n    siteName,\n    siteDescription,\n    defaultImage,\n    favicon,\n    blogSection,\n    projectsSection,\n    blogPage,\n    projectsPage,\n    clientProjectsPage,\n    personalProjectsPage,\n    startAProjectPage,\n    screenPage,\n    settingsPage,\n    asciiPage,\n    "owner": *[_id == "homePage"][0].author->{firstName, lastName}\n  }\n': SITE_SETTINGS_QUERY_RESULT;
     '\n  *[_type == "testimonial"] | order(_createdAt desc, _id desc) {\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n}\n': TESTIMONIALS_QUERY_RESULT;
     '\n  *[_id == "homePage"][0]{\n    title,\n    seo,\n    "authorImage": author->image,\n    "author": author->{firstName, lastName, jobTitle, location, github}\n  }\n': HOME_PAGE_SEO_QUERY_RESULT;
     '\n  *[\n    _type == "project"\n    && defined(slug.current)\n    && projectType == $projectType\n    && audience == $audience\n    && isUnlisted != true\n  ] | order(date desc, legacy.wagtailId asc)[0...3]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n\n  }\n': PORTFOLIO_PREVIEW_QUERY_RESULT;

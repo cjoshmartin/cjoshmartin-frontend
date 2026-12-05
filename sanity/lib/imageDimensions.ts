@@ -26,20 +26,36 @@ export function assetDimensions(assetRef: string): ImageDimensions {
   return { width: Number(match[1]), height: Number(match[2]) }
 }
 
+/** A rectangle of the original upload, in pixels. */
+export interface ImageRect extends ImageDimensions {
+  left: number
+  top: number
+}
+
 /**
- * Width and height of the image the URL builder delivers: the original minus the editor's crop.
- * `@sanity/image-url` turns the crop into `rect=left,top,width,height` with exactly this rounding
- * (it rounds the left and top offsets first, then the remaining width and height), so the result is
- * the pixel size of the cropped image before any resize.
+ * The editor's crop in pixels (the whole image when nothing is cropped). `@sanity/image-url` turns
+ * the crop into `rect=left,top,width,height` with exactly this rounding: it rounds the left and top
+ * offsets first, then the remaining width and height.
  */
-export function croppedDimensions(assetRef: string, crop?: ImageCrop | null): ImageDimensions {
+export function cropRect(assetRef: string, crop?: ImageCrop | null): ImageRect {
   const { width, height } = assetDimensions(assetRef)
   const left = Math.round((crop?.left ?? 0) * width)
   const top = Math.round((crop?.top ?? 0) * height)
   return {
+    left,
+    top,
     width: Math.round(width - (crop?.right ?? 0) * width - left),
     height: Math.round(height - (crop?.bottom ?? 0) * height - top),
   }
+}
+
+/**
+ * Width and height of the image the URL builder delivers: the original minus the editor's crop,
+ * the pixel size of the cropped image before any resize.
+ */
+export function croppedDimensions(assetRef: string, crop?: ImageCrop | null): ImageDimensions {
+  const { width, height } = cropRect(assetRef, crop)
+  return { width, height }
 }
 
 /**
@@ -54,6 +70,22 @@ export function fitWidth(dimensions: ImageDimensions, maxWidth: number): ImageDi
     return { width, height }
   }
   return { width: maxWidth, height: Math.max(1, Math.round((height * maxWidth) / width)) }
+}
+
+/**
+ * A square PNG of `size` pixels: the editor's crop (`rect`), scaled to fit and padded to a square
+ * with `background` (`fit=fill`), so nothing more is cut off. The rect must be passed: given a
+ * width and a height without one, `@sanity/image-url` crops the image to their aspect ratio itself
+ * (around the hotspot), and the CDN would then have nothing to pad.
+ */
+export function paddedSquare<T extends ImageUrlBuilder>(builder: T, rect: ImageRect, size: number, background: string): T {
+  return builder
+    .rect(rect.left, rect.top, rect.width, rect.height)
+    .width(size)
+    .height(size)
+    .fit('fill')
+    .bg(background)
+    .format('png')
 }
 
 /**

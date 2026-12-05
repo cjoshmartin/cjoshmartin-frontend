@@ -1,7 +1,7 @@
 import { createImageUrlBuilder, type SanityImageSource } from '@sanity/image-url'
 
 import { dataset, projectId } from '@/sanity/env'
-import { croppedDimensions, fitWidth, sizedTo, type ImageDimensions } from '@/sanity/lib/imageDimensions'
+import { croppedDimensions, cropRect, fitWidth, paddedSquare, sizedTo, type ImageDimensions } from '@/sanity/lib/imageDimensions'
 
 export type { ImageDimensions }
 
@@ -52,6 +52,15 @@ export function imageUrl(image: SanityImageWithAsset, maxWidth: number): string 
 /** Width and height of `imageUrl(image, maxWidth)`, for `<img width height>` attributes. */
 export function scaledDimensions(image: SanityImageWithAsset, maxWidth: number): ImageDimensions {
   return fitWidth(getImageDimensions(image), maxWidth)
+}
+
+/**
+ * A square PNG of `size` pixels for an icon: the picture (with the editor's crop) is scaled to fit
+ * and padded to a square with `background`, so nothing is cut off. The padding is transparent
+ * unless a background is given (an AARRGGBB or RRGGBB hex colour).
+ */
+export function squareIconUrl(image: SanityImageWithAsset, size: number, background = '00000000'): string {
+  return paddedSquare(urlFor(image), cropRect(image.asset._ref, image.crop), size, background).url()
 }
 
 /** The original file on the Sanity CDN, for components that hand the URL to next/image. */

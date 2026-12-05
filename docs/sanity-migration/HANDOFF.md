@@ -27,8 +27,8 @@ running in the background.
   identical in content:
   - 97 documents: the 96 migrated content documents (76 published, 20 drafts) and the published
     Site settings document (`siteSettings`, not from Wagtail; see section 4);
-  - 174 assets: 111 images (110 migrated and the default social image), 29 MP4s, 29 stripped video
-    originals, 5 other files.
+  - 175 assets: 112 images (110 migrated, the default social image and the favicon), 29 MP4s, 29
+    stripped video originals, 5 other files.
 - **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on both datasets (last run
   2026-12-04). It expects the one `siteSettings` document.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
@@ -144,6 +144,18 @@ running in the background.
   - Production had a new Home draft, identical to the published page and saved from the owner's
     account at 13:20 UTC. The owner had it discarded before the change. It is the second such
     draft, so opening Home in the Studio seems to save one.
+- **The favicon is in Site settings** (2026-12-05, at the owner's request). The site's
+  `app/favicon.ico` was one 205x256 picture, which Google does not show because it is not square,
+  and the SEO preview's Google card showed only the site name's first letter.
+  - Site settings has a **Favicon** field. Every page links square PNGs built from it on the
+    Sanity CDN, padded with transparent space (the owner chose padding over cropping), and
+    `/favicon.ico` redirects to the 48 px one. `app/favicon.ico` is removed.
+  - The picture was uploaded to both datasets by `studio/scripts/seed-favicon.ts`, as a PNG with
+    no metadata, pixel-identical to the old icon. Validation passes 13 of 13 on both.
+  - The Google card in the SEO preview shows the favicon (or Google's globe when there is none),
+    and the checks warn when Site settings has none.
+  - Google re-reads a favicon only when it recrawls the home page, which can take days to weeks
+    after the new site is live. The owner can ask for it with Search Console's URL Inspection.
 - **The backend repo** (`~/code/cjoshmartin.com/cjoshmartin-backend`, branch `main`):
   - The "Export for Sanity" plugin commit `73ee567` is local and on Dokku, but **not** on its
     GitHub remote `origin` (`cjoshmartin-com/backend.cjoshmartin.com`, still at `bb72d58`).

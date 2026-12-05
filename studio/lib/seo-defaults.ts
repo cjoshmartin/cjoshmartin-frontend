@@ -39,6 +39,7 @@ export interface SiteSettingsValue {
   siteName?: unknown
   siteDescription?: unknown
   defaultImage?: ImageFieldValue
+  favicon?: ImageFieldValue
   blogSection?: unknown
   projectsSection?: unknown
 }
@@ -59,6 +60,38 @@ function hasAsset(image: ImageFieldValue | undefined): image is ImageFieldValue 
   asset: {_ref: string}
 } {
   return typeof image?.asset?._ref === 'string' && image.asset._ref.length > 0
+}
+
+/** The largest of the site's favicon PNGs (`FAVICON_SIZES` in lib/seo-rules.ts). */
+export const FAVICON_LARGEST_SIZE = 192
+
+/**
+ * An image's crop in pixels (the whole image when nothing is cropped), as `cropRect` in
+ * sanity/lib/imageDimensions.ts computes it: the site passes it as the `rect` of the favicon's
+ * square PNGs, so the CDN pads the picture instead of cropping it to a square. Undefined when the
+ * asset id is not an image id.
+ */
+export function cropRect(
+  image: ImageFieldValue,
+): {left: number; top: number; width: number; height: number} | undefined {
+  const size = image.asset?._ref ? assetDimensions(image.asset._ref) : undefined
+  if (!size) return undefined
+  const crop = (image.crop ?? {}) as {left?: number; top?: number; right?: number; bottom?: number}
+  const left = Math.round((crop.left ?? 0) * size.width)
+  const top = Math.round((crop.top ?? 0) * size.height)
+  return {
+    left,
+    top,
+    width: Math.round(size.width - (crop.right ?? 0) * size.width - left),
+    height: Math.round(size.height - (crop.bottom ?? 0) * size.height - top),
+  }
+}
+
+/** The favicon in Site settings, when it has an image. */
+export function siteFavicon(
+  settings: SiteSettingsValue | null | undefined,
+): ImageFieldValue | undefined {
+  return hasAsset(settings?.favicon) ? settings.favicon : undefined
 }
 
 /** The site-wide values, as sanity/lib/siteSettings.ts reads them from the Site settings document. */
@@ -243,6 +276,8 @@ export interface ShareImage {
 /** Everything a page shows search engines and link previews. */
 export interface SeoPreview {
   siteName: string
+  /** URL of the site's favicon, which Google shows next to the site name. Undefined when there is none. */
+  favicon?: string
   url: string
   /** Full <title>. */
   title: string
@@ -264,6 +299,8 @@ interface PreviewOptions {
   site: SiteSeo
   /** Turns an image into its 1200x630 link-preview URL (built with @sanity/image-url, as the site does). */
   imageUrl: (image: ImageFieldValue) => string
+  /** URL of the favicon in Site settings, as the site builds it. */
+  faviconUrl?: string
 }
 
 function shareImage(
@@ -298,6 +335,7 @@ export function seoPreview(
   const isArticle = document._type === 'blogPost' || document._type === 'project'
   return {
     siteName: site.name,
+    favicon: options.faviconUrl,
     url: absoluteUrl(documentPath(document._type, slug)),
     title: documentTitle(site, document._type, shareTitle),
     shareTitle,
@@ -322,6 +360,7 @@ export function staticPagePreview(
   const description = text(seo?.description) ?? site.description
   return {
     siteName: site.name,
+    favicon: options.faviconUrl,
     url: absoluteUrl(STATIC_PAGES[page].path),
     title: pageTitle(site, shareTitle),
     shareTitle,
@@ -410,6 +449,14 @@ export function seoChecks(preview: SeoPreview): SeoCheck[] {
           },
     )
   }
+  checks.push(
+    preview.favicon
+      ? {ok: true, text: 'Google shows the favicon from Site settings next to the site name.'}
+      : {
+          ok: false,
+          text: 'Site settings has no favicon: Google shows a generic globe next to the site name. Upload one there.',
+        },
+  )
   if (preview.noIndex) {
     checks.push({
       ok: true,

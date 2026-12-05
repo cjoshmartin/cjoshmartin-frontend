@@ -131,6 +131,7 @@ code until then, and it is edited in the Studio (**Site settings**) since.
 | `siteName` | string | yes | After every page title, og:site_name, the WebSite name. |
 | `siteDescription` | text | yes | Description of the home page and of pages without one; the WebSite description. Warning over 160 characters. |
 | `defaultImage` | `imageWithAlt` | yes | Link-preview image of pages without one of their own. |
+| `favicon` | image (hotspot), private image options | | The site's icon. Warning when missing, or when its longer side is under 192 px. Every page links square PNGs built from it on the Sanity CDN (48, 96 and 192 px, padded with transparent space; a 180 px Apple touch icon padded with white), and `/favicon.ico` redirects (307) to the 48 px one (`app/favicon.ico/route.ts`). There is no `app/favicon.ico` file. |
 | `blogSection` | string | yes | Section of blog posts: in their titles, article:section and articleSection. |
 | `projectsSection` | string | yes | The same for projects. |
 | `blogPage` | `seo` | yes (title) | `/blog`. |
@@ -145,6 +146,12 @@ code until then, and it is edited in the Studio (**Site settings**) since.
 The page fields are in the **Pages** group. Registered in `document.singletons`; create, duplicate,
 delete and unpublish are not available. The migration's validation expects one published
 `siteSettings` in each dataset.
+
+The favicon is padded to a square rather than cropped, because Google only shows a square favicon
+(1:1). The URLs pass the editor's crop as `rect`: without one, `@sanity/image-url` would crop the
+picture to a square itself before the CDN pads it (`paddedSquare` in
+`sanity/lib/imageDimensions.ts`). `studio/scripts/seed-favicon.ts` set it in both datasets on
+2026-12-05, from the picture that was `app/favicon.ico` until then.
 
 ### `person`
 

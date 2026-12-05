@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 
 import { createImageUrlBuilder } from '@sanity/image-url'
 
-import { assetDimensions, croppedDimensions, fitWidth, sizedTo } from '../sanity/lib/imageDimensions.ts'
+import { assetDimensions, croppedDimensions, cropRect, fitWidth, paddedSquare, sizedTo } from '../sanity/lib/imageDimensions.ts'
 
 const ASSET = 'image-5893cbb9-1000x667-jpg'
 const builder = createImageUrlBuilder({ projectId: 'abc123', dataset: 'production' })
@@ -124,5 +124,33 @@ describe('sizedTo', () => {
       }
     }
     assert.equal(checked, assets.length * crops.length * hotspots.length * 8)
+  })
+})
+
+describe('paddedSquare', () => {
+  const ICON = 'image-abcd-205x256-png'
+  const params = (url: string) => Object.fromEntries(new URL(url).searchParams)
+
+  it('pads the whole picture to a square instead of cropping it to one', () => {
+    const image = { asset: { _ref: ICON } }
+    // Without a rect, @sanity/image-url crops to the requested aspect ratio itself.
+    assert.equal(params(builder.image(image).width(48).height(48).fit('fill').url()).rect, '0,26,205,205')
+    assert.deepEqual(params(paddedSquare(builder.image(image), cropRect(ICON), 48, '00000000').url()), {
+      bg: '00000000',
+      w: '48',
+      h: '48',
+      fm: 'png',
+      fit: 'fill',
+    })
+  })
+
+  it("keeps the editor's crop, as @sanity/image-url writes it", () => {
+    const crop = { top: 0.1, bottom: 0.05, left: 0.2, right: 0 }
+    const image = { asset: { _ref: ICON }, crop, hotspot: { x: 0.5, y: 0.5, width: 1, height: 1 } }
+    const rect = cropRect(ICON, crop)
+    assert.deepEqual(rect, { left: 41, top: 26, width: 164, height: 217 })
+    assert.equal(params(builder.image(image).url()).rect, '41,26,164,217')
+    assert.equal(params(paddedSquare(builder.image(image), rect, 96, 'ffffff').url()).rect, '41,26,164,217')
+    assert.deepEqual(croppedDimensions(ICON, crop), { width: 164, height: 217 })
   })
 })

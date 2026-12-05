@@ -1,5 +1,6 @@
 import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
 import {CopyIcon} from '@sanity/icons/Copy'
+import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
 import {LaunchIcon} from '@sanity/icons/Launch'
 import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {createImageUrlBuilder} from '@sanity/image-url'
@@ -9,6 +10,7 @@ import {type ObjectInputProps, type Path, useClient, useFormValue} from 'sanity'
 
 import {API_VERSION} from '../lib/constants'
 import {
+  cropRect,
   documentPath,
   documentSection,
   type ImageFieldValue,
@@ -34,7 +36,7 @@ import {
   type PersonInfo,
   STRUCTURED_DATA_IMAGE_SIZES,
 } from '../lib/structured-data'
-import {useSiteSeo, useStaticPage} from './useSiteSettings'
+import {useSiteFavicon, useSiteSeo, useStaticPage} from './useSiteSettings'
 
 /**
  * Input of the `seo` object: its fields, then a preview of what the page shows search engines and
@@ -154,6 +156,7 @@ function SeoPreviewPanel({path}: {path: Path}) {
   const seo = useFormValue(path) as SeoFieldsValue | undefined
   const client = useClient({apiVersion: API_VERSION})
   const site = useSiteSeo()
+  const favicon = useSiteFavicon()
   const staticPage = useStaticPage(path)
   const type = document?._type
   // Pages in Site settings have no author or technologies.
@@ -174,14 +177,29 @@ function SeoPreviewPanel({path}: {path: Path}) {
     builder.image(image).width(size.width).height(size.height).fit('crop').format('jpg').url()
   const imageUrl = (image: ImageFieldValue) =>
     crop(image, {width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT})
+  // The site's 96x96 favicon PNG (squareIconUrl in sanity/lib/image.ts): the crop, padded to a
+  // square with transparent space. The rect stops @sanity/image-url cropping it to a square first.
+  const faviconRect = favicon && cropRect(favicon)
+  const faviconUrl =
+    favicon && faviconRect
+      ? builder
+          .image(favicon)
+          .rect(faviconRect.left, faviconRect.top, faviconRect.width, faviconRect.height)
+          .width(96)
+          .height(96)
+          .fit('fill')
+          .bg('00000000')
+          .format('png')
+          .url()
+      : undefined
 
   let preview: SeoPreviewValue
   let structuredData: JsonLd | undefined
   if (staticPage) {
-    preview = staticPagePreview(staticPage, seo, {site, imageUrl})
+    preview = staticPagePreview(staticPage, seo, {site, imageUrl, faviconUrl})
   } else if (document && isSeoDocumentType(type)) {
     const authorImage = related.author?.image ?? undefined
-    preview = seoPreview({...document, _type: type}, {site, authorImage, imageUrl})
+    preview = seoPreview({...document, _type: type}, {site, authorImage, imageUrl, faviconUrl})
     structuredData = documentStructuredData({
       document: {...document, _type: type},
       preview,
@@ -411,20 +429,34 @@ function GooglePreview({preview}: {preview: SeoPreviewValue}) {
     <Surface width={640}>
       <div style={{fontFamily: 'Arial, sans-serif', maxWidth: 600}}>
         <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6}}>
+          {/* Google shows the site's favicon in a circle, or a globe when it has none. */}
           <div
             style={{
               width: 28,
               height: 28,
+              flexShrink: 0,
               borderRadius: '50%',
-              background: '#f1f3f4',
+              background: '#ffffff',
+              border: '1px solid #dadce0',
+              boxSizing: 'border-box',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 13,
+              fontSize: 18,
               color: '#4d5156',
             }}
           >
-            {preview.siteName.charAt(0)}
+            {preview.favicon ? (
+              <img
+                src={preview.favicon}
+                alt=""
+                width={18}
+                height={18}
+                style={{display: 'block', objectFit: 'contain'}}
+              />
+            ) : (
+              <EarthGlobeIcon aria-label="No favicon" />
+            )}
           </div>
           <div style={{lineHeight: 1.3}}>
             <div style={{fontSize: 14, color: '#202124'}}>{preview.siteName}</div>

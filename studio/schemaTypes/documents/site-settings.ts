@@ -3,7 +3,15 @@ import {ComposeIcon} from '@sanity/icons/Compose'
 import {DocumentsIcon} from '@sanity/icons/Documents'
 import {defineField, defineType, type Rule} from 'sanity'
 
-import {DESCRIPTION_MAX_LENGTH, STATIC_PAGES, type StaticPage} from '../../lib/seo-defaults'
+import {
+  assetDimensions,
+  DESCRIPTION_MAX_LENGTH,
+  FAVICON_LARGEST_SIZE,
+  STATIC_PAGES,
+  type StaticPage,
+} from '../../lib/seo-defaults'
+import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
+import {privateImageValidation} from '../shared/image-validation'
 
 const GROUPS = {
   site: {name: 'site', title: 'Site', icon: ComposeIcon, default: true},
@@ -31,7 +39,7 @@ function requireTitle(rule: Rule) {
 
 /**
  * The site's own text for search engines and link previews: its name, description, default
- * image and section names, and the SEO of the pages that are not documents. The site reads it on
+ * image, favicon and section names, and the SEO of the pages that are not documents. The site reads it on
  * every page (sanity/lib/siteSettings.ts). A singleton with the fixed `_id` "siteSettings":
  * sanity.config.ts registers it in `document.singletons` and removes its create, duplicate, delete
  * and unpublish actions.
@@ -80,6 +88,29 @@ export const siteSettings = defineType({
         rule.custom((value: {asset?: unknown} | undefined) =>
           value?.asset ? true : 'Upload the default social image',
         ),
+    }),
+    defineField({
+      name: 'favicon',
+      title: 'Favicon',
+      type: 'image',
+      group: GROUPS.site.name,
+      options: PRIVATE_IMAGE_OPTIONS,
+      description: `The site's icon in browser tabs, bookmarks, phone home screens and Google search results (next to the site name). The site makes square PNGs from it: a picture that is not square is padded with transparent space, never cut off. Best square, at least ${FAVICON_LARGEST_SIZE}x${FAVICON_LARGEST_SIZE}, with a transparent background.`,
+      validation: (rule) => [
+        ...privateImageValidation(rule),
+        rule
+          .custom((value: {asset?: {_ref?: string}} | undefined) => {
+            const ref = value?.asset?._ref
+            if (!ref) {
+              return 'Upload a favicon: without one, browsers and Google show a generic icon'
+            }
+            const size = assetDimensions(ref)
+            return size && Math.max(size.width, size.height) < FAVICON_LARGEST_SIZE
+              ? `The favicon is ${size.width}x${size.height}: the ${FAVICON_LARGEST_SIZE}x${FAVICON_LARGEST_SIZE} icon will look blurry. Upload one at least ${FAVICON_LARGEST_SIZE} pixels on its longer side.`
+              : true
+          })
+          .warning(),
+      ],
     }),
     defineField({
       name: 'blogSection',

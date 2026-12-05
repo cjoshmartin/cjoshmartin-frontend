@@ -35,11 +35,16 @@ const inter = IBM_Plex_Mono({
  * tags with `pageMetadata` (lib/seo.ts); there is no canonical URL here, because a page without its
  * own would otherwise point search engines at the home page. The site's name, description and
  * default image are edited in Sanity, in Site settings.
+ *
+ * The icon links (favicon and Apple touch icon) come from the favicon in Site settings, as square
+ * PNGs on the Sanity CDN; there is no app/favicon.ico, and /favicon.ico redirects to the favicon
+ * (app/favicon.ico/route.ts).
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const { site } = await getSiteSettings()
+  const { site, icons } = await getSiteSettings()
   return {
     metadataBase: new URL(SITE_URL),
+    icons,
     title: site.name,
     description: site.description,
     openGraph: {
