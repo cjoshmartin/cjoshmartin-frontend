@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `070babc`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `b540e9e`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `070babc`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `b540e9e`, behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
@@ -34,7 +34,7 @@ running in the background.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`. Deployed 2026-12-05 from `070babc`, with Site settings (including the
+  The code is in `studio/`. Deployed 2026-12-05 from `b540e9e`, with Site settings (including the
   favicon) and the SEO preview, and without the home page's testimonial order field.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
@@ -158,6 +158,10 @@ running in the background.
 - **The caption is hidden on link-preview images** (commit `070babc`, 2026-12-05, at the owner's
   request): the SEO social image and the images in Site settings use `imageWithAlt`, whose caption
   the site never shows there.
+- **The home page is titled with the site name** (commit `b540e9e`, 2026-12-05, at the owner's
+  request): without an SEO title, its `<title>`, link previews and structured data use Site
+  settings' site name instead of the document's title, "Home", which was the only text of its X,
+  LinkedIn and Pinterest previews. The Studio's grey default and SEO preview follow it.
 - **Home drafts identical to the published page** appeared three times in production (2026-12-04
   and 2026-12-05) and were discarded at the owner's request. Each makes production validation
   fail its counts and convergence checks until it is gone.
