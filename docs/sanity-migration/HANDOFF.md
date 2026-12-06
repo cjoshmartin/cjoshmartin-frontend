@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `3bcb8f5`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `b15d0da`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `3bcb8f5`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `b15d0da`, behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
@@ -29,15 +29,16 @@ running in the background.
     Site settings document (`siteSettings`, not from Wagtail; see section 4);
   - 175 assets: 112 images (110 migrated, the default social image and the favicon), 29 MP4s, 29
     stripped video originals, 5 other files.
-- **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on `staging` (last run
-  2026-12-04). It expects the one `siteSettings` document. On `production` it passes 11 of 13 (run
-  2026-12-05): fieldParity and convergence fail only because the owner published the SEO title
-  "Home page" on Home at 08:41 UTC, which the migrated data does not have (see section 4).
+- **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on `staging` and on
+  `production` (last run 2026-12-06). It expects the one `siteSettings` document, and in
+  `production` the SEO title "Home page" that the owner published on Home and kept: it is listed
+  in `migration/wagtail-to-sanity/src/owner-edits.ts` (see section 4).
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
-  The code is in `studio/`. Deployed 2026-12-05 from `3bcb8f5`, with Site settings (including the
-  favicon) and the SEO preview, and without the home page's testimonial order field.
+  The code is in `studio/`. Deployed 2026-12-06 from `b15d0da`, with Site settings (including the
+  favicon), the SEO preview and its best-practice warnings, and without the home page's
+  testimonial order field.
 - **Functions.** Four Sanity Functions are deployed: Blueprint stack `ST-jc4gwa3c4t`, configured in
   `studio/sanity.blueprint.ts`.
   - `testimonial-ascii-art`
@@ -53,6 +54,9 @@ running in the background.
 
 ## 3. What happens next (owner-driven; the details are in `morning-report.md`, "Morning sequence")
 
+The owner's steps, in order, are also a checklist in [`launch-checklist.md`](launch-checklist.md)
+(2026-12-06), which links to the commands.
+
 1. The owner runs the manual tests A–G on the Preview, while logged in to Vercel.
 2. Production env vars, then the merge (the commands are in step 4 of the morning report). Agents
    may add the vars **only when the owner asks**.
@@ -64,11 +68,13 @@ running in the background.
 5. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
    `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
 6. Revoke the Mux token (step 8).
-7. Content the owner may want to fix in the Studio (none blocks the cutover; the SEO preview flags
-   each one):
-   - 6 published SEO titles are over 70 characters and 9 descriptions over 160;
-   - two image alt texts are file names: the author photo ("000078110010 Large") and a project
-     image ("simon-hero").
+7. Content the owner may want to fix in the Studio (none blocks the cutover; each is a warning in
+   the document's validation list, counted on published documents in `production` on 2026-12-06):
+   - 6 page titles are over 70 characters and 9 descriptions over 160;
+   - 57 image alt texts in 27 documents look like file names ("IMG_3241", "Screenshot 2024-…",
+     "simon-hero", the author photo's "000078110010 Large");
+   - 9 link-preview images show less than 60% of the picture (portrait photos without a
+     hotspot; the home page's is the author photo), and 6 are smaller than 1200x630.
 8. Open owner decisions:
    - PDF/STL metadata (finding 25);
    - capture dates in file names (finding 26);
@@ -165,9 +171,27 @@ running in the background.
   settings' site name instead of the document's title, "Home", which was the only text of its X,
   LinkedIn and Pinterest previews. The Studio's grey default and SEO preview follow it.
   - In production the owner then published the SEO title "Home page" on Home (2026-12-05, 08:41
-    UTC), which replaces that default there; `staging` has none. Production validation fails
-    fieldParity and convergence on it until the owner keeps it (and the validation's expectation
-    changes) or clears it.
+    UTC), which replaces that default there; `staging` has none. On 2026-12-06 the owner decided to
+    keep it: the home page's `<title>` is "Home page - Josh Martin's Website" (checked on the
+    Preview), and its link previews say "Home page".
+  - The validation accepts it as an owner's edit: `src/owner-edits.ts` in
+    `migration/wagtail-to-sanity` names the dataset, the document, the field and its exact value.
+    Convergence compares Home with the transformed document plus that edit, so any other change
+    still fails, and so does clearing the title (then remove the entry). Field parity compares Home
+    with Wagtail as the import wrote it. Both list the edit as explained. `production` passes 13 of
+    13 again.
+- **The home page's sections have their alternating colours again** (commit `5404a37`,
+  2026-12-06): the JSON-LD `<script>` added in `c6cf7bf` was the first child of `.body`, whose
+  sections are coloured with `:nth-child(odd/even)`, so each section had the other colour. It now
+  sits outside `.body`.
+- **The SEO checks are warnings in the Studio** (commit `b15d0da`, 2026-12-06, at the owner's
+  request, deployed): each failed check of the SEO preview is a warning on the SEO field that
+  fixes it, so it shows in the document's validation list. New checks: the same title or
+  description as another published page, the site name in the title, a link-preview image of
+  which less than 60% shows (without a hotspot), and alt text that looks like a file name (on
+  every image's alt field too). Image warnings say where the image is set. Checked with
+  `sanity documents validate` on both datasets: 160 warnings each, no errors; production's Home
+  has three, all about the author photo, and none on its "Home page" title.
 - **The Pinterest preview shows a pin's own page** for blog posts and projects (commit `3bcb8f5`,
   2026-12-05, at the owner's request): they have og:type article, so their pins are article Rich
   Pins, whose page also shows the description. X and LinkedIn show no description.

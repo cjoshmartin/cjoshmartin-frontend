@@ -287,10 +287,27 @@ that is the site name is not followed by it again, so the home page without an S
 Under the fields, the SEO preview (`studio/components/SeoPreview.tsx`) shows the page as Google,
 X, Facebook, LinkedIn, Pinterest (a pin in the grid, and for blog posts and projects, which are
 article Rich Pins, the pin's own page with the description) and Slack show it, the tags the site
-outputs, its JSON-LD structured data, best-practice checks (title and description length, a shared
-default description or image, image size and alt text, noindex), and links to the Facebook,
+outputs, its JSON-LD structured data, best-practice checks, and links to the Facebook,
 LinkedIn and Google debuggers for the published page. It follows the form's current values, saved or not, with the
 published Site settings (inside Site settings, its own values as they are edited).
+
+The checks (`seoChecks` in `studio/lib/seo-defaults.ts`) test the values the page will use,
+defaults included:
+
+- title: the full `<title>` over 70 or at most 10 characters; the site name in the title, which
+  the site adds after it; the same full title as another published, indexed page;
+- description: none, or over 160 characters; the site's default (shared with other pages); the
+  same description as another published, indexed page;
+- image: none, or the site's default; smaller than 1200x630; a 1200x630 preview that shows less
+  than 60% of it while it has no hotspot; no alt text, or alt text that looks like a file name;
+- Site settings without a favicon.
+
+Since 2026-12-06 (`b15d0da`) each failed check is also a **warning** on the SEO field that fixes
+it (`studio/schemaTypes/shared/seo-validation.ts`), so it shows in the document's validation
+list. Image warnings say where the image is set: the page's own image, the author's photo or Site
+settings. Pages kept out of search results (unlisted, or noindex in Site settings) are not
+compared with other pages and get no warning for the default image. Warnings never stop
+publishing.
 
 On the site, `pageMetadata` (`lib/seo.ts`) gives every page its own canonical URL (also og:url),
 og:title, og:type, og:image (with width, height and alt), og:description, og:site_name, og:locale and
@@ -805,8 +822,9 @@ Errors:
 - Duplicate `medium` or `technology` title ignoring case.
 - Strong references to documents that don't exist or aren't published (Sanity's own check).
 
-Warnings (reported, never fail `npm run validate`): missing image alt text, testimonial without a
-photo, service link without link text, SEO title over 70 or description over 160 characters,
+Warnings (reported, never fail `npm run validate`): missing image alt text or alt text that looks
+like a file name, testimonial without a photo, service link without link text, the SEO checks
+above (on the SEO fields),
 Sanity's own "File type ... is not accepted" for a non-video `file`, and an image whose location
 and camera data the image-privacy Function has not removed yet: `privacy.status` `pending` or
 `replaced`.
