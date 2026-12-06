@@ -178,8 +178,13 @@ for role in "${BUCKET_ROLES[@]}"; do
     --member="serviceAccount:${SA_EMAIL}" --role="$role"
 done
 if [[ $PRINT_ONLY == false ]]; then
-  granted=$(gcloud storage buckets get-iam-policy "gs://${BUCKET}" --flatten='bindings[].members' \
-    --filter="bindings.members:serviceAccount:${SA_EMAIL}" --format='value(bindings.role)' | sort | tr '\n' ' ')
+  # get-iam-policy is not a list command, so it takes no --filter: pick the roles out of its JSON.
+  granted=$(gcloud storage buckets get-iam-policy "gs://${BUCKET}" --format=json |
+    python3 -c 'import json, sys
+member = sys.argv[1]
+for binding in json.load(sys.stdin).get("bindings", []):
+    if member in binding.get("members", []):
+        print(binding["role"])' "serviceAccount:${SA_EMAIL}" | sort | tr '\n' ' ')
   expected=$(printf '%s\n' "${BUCKET_ROLES[@]}" | sort | tr '\n' ' ')
   if [[ $granted != "$expected" ]]; then
     echo "The service account has these roles on gs://${BUCKET}: ${granted}; expected exactly: ${expected}. Remove the extra roles by hand." >&2
