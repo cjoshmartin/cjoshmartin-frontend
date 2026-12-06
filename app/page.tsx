@@ -91,7 +91,8 @@ export default async function Home() {
     : undefined
 
   return (
-    <div className={styles.body}>
+    <>
+      {/* Outside .body: its sections alternate colours with :nth-child, which counts a <script>. */}
       {seo && (
         <JsonLd
           data={homePageJsonLd(site, {
@@ -104,47 +105,49 @@ export default async function Home() {
           })}
         />
       )}
-      <DesktopIntro
-        author={introAuthor}
-        bio={<PortableTextBody value={bio} />}
-      />
-      <Testimonial
-        title="What People Have To Say,"
-        testimonial={testimonials[0]}
-        all={testimonials}
-      />
+      <div className={styles.body}>
+        <DesktopIntro
+          author={introAuthor}
+          bio={<PortableTextBody value={bio} />}
+        />
+        <Testimonial
+          title="What People Have To Say,"
+          testimonial={testimonials[0]}
+          all={testimonials}
+        />
 
-      {/* <h2
-        style={{
-          backgroundColor: "var(--third-color)",
-          color: "var(--secondary-color)",
-          padding: "1rem",
-          width: "100%",
-        }}
-      >
-        Brands I have worked with
-      </h2> */}
-      <Services services={services ?? []} />
-      <PortfolioPreview project_audience={FocusModes.Developer}/>
-      <PersonalPortfolioPreview project_audience={FocusModes.Developer} />
-      {/* <Meetup /> */}
-      {/* <Esty /> */}
+        {/* <h2
+          style={{
+            backgroundColor: "var(--third-color)",
+            color: "var(--secondary-color)",
+            padding: "1rem",
+            width: "100%",
+          }}
+        >
+          Brands I have worked with
+        </h2> */}
+        <Services services={services ?? []} />
+        <PortfolioPreview project_audience={FocusModes.Developer}/>
+        <PersonalPortfolioPreview project_audience={FocusModes.Developer} />
+        {/* <Meetup /> */}
+        {/* <Esty /> */}
 
-      {/* <h2>Experence</h2>
-     <h2>What do I Do?</h2> */}
-      {/* <h2>
-        <a href="https://storage.googleapis.com/images-for-cms/documents/Josh_Martin_-_Resume.pdf">
-          [ contact@cjoshmartin.com ]
-        </a>
-      </h2>
-      <a
-        href="https://storage.googleapis.com/images-for-cms/documents/Josh_Martin_-_Resume.pdf"
-        target="_blank"
-      >
-        <h2>[ Download Resume ]</h2>
-      </a> */}
-      <ResumeSection />
-      {/*<CTASection />*/}
-    </div>
+        {/* <h2>Experence</h2>
+       <h2>What do I Do?</h2> */}
+        {/* <h2>
+          <a href="https://storage.googleapis.com/images-for-cms/documents/Josh_Martin_-_Resume.pdf">
+            [ contact@cjoshmartin.com ]
+          </a>
+        </h2>
+        <a
+          href="https://storage.googleapis.com/images-for-cms/documents/Josh_Martin_-_Resume.pdf"
+          target="_blank"
+        >
+          <h2>[ Download Resume ]</h2>
+        </a> */}
+        <ResumeSection />
+        {/*<CTASection />*/}
+      </div>
+    </>
   );
 }
