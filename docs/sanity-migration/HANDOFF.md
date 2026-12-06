@@ -17,11 +17,11 @@ the owner tests and approves.
 **All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
 running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `b15d0da`). **Draft
+- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `71bdf59`). **Draft
   PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
   The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
   that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `b15d0da`, behind Vercel Authentication. The Preview env
+- **Vercel.** The Preview is Ready for `65fe8d7` (which includes `71bdf59`), behind Vercel Authentication. The Preview env
   vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
   identical in content:
