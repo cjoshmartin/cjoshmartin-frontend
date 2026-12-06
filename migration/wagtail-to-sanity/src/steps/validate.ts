@@ -16,7 +16,7 @@
  *   textParity       normalized plain text of every Wagtail rich text vs the Portable Text, plus
  *                    block, embed, link and code structure (any non-whitespace difference fails)
  *   fieldParity      titles, slugs, dates, intros, flags, codes, authors, tags, ordered
- *                    references, images and SEO of every page and snippet
+ *                    references, images and SEO of every page and snippet, as the import wrote them
  *   videos           every video block follows video contract v2: `file` is the video/mp4 asset
  *                    with source video-to-mp4 made from `original` (the Wagtail upload), conversion
  *                    is ready with the current settings version, nothing needs conversion, each
@@ -30,7 +30,8 @@
  *                    metadata.location or personal metadata.exif keys, no unstripped upload is left,
  *                    and every stripped copy carries its `privacy` field
  *   asciiArt         testimonial art equals the live site's and was made from the current photo
- *   convergence      the dataset holds exactly the transformed documents, unchanged
+ *   convergence      the dataset holds exactly the transformed documents, unchanged except for
+ *                    the owner's Studio edits that src/owner-edits.ts lists
  *   studioValidation `sanity documents validate --workspace <dataset> --level error`
  *
  * Writes reports/validation-<dataset>.json and reports/validation-<dataset>.md and fails
@@ -62,6 +63,7 @@ import {compareMediaPackets} from '../privacy/video'
 import {mapLimit} from '../sanity'
 import {describeFindings, personalMetadataExifKeys} from './privacy'
 import {linkHrefFix} from '../content-fixes'
+import {describeOwnerEdit, OWNER_EDITS, ownerEdits, withOwnerEdits, withoutOwnerEdits} from '../owner-edits'
 import {KNOWN_DISCREPANCIES, sha1Matches} from '../discrepancies'
 import {migratedRevisions} from '../references'
 import {sanityClient} from '../sanity'
@@ -647,16 +649,23 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
   // --- field parity ---------------------------------------------------------------------
   {
     const check = new Check('fieldParity')
+    // The documents as the import wrote them: an owner's edit (src/owner-edits.ts) is compared
+    // with Wagtail as if it had not been made, and checked by convergence instead.
+    const transformedById = new Map(transformed.map((d) => [d._id, d as Doc]))
+    const imported = new Map([...byId].map(([id, doc]) => [id, withoutOwnerEdits(dataset, doc, transformedById.get(id))]))
+    for (const edit of OWNER_EDITS) {
+      if (edit.dataset === dataset) check.explained.push(`${describeOwnerEdit(edit)}. Compared here as the import wrote it; convergence checks the edit`)
+    }
     const eq = (where: string, actual: unknown, expected: unknown) =>
       check.expect(stableStringify(actual ?? null) === stableStringify(expected ?? null), `${where}: ${JSON.stringify(actual)} != ${JSON.stringify(expected)}`)
     const blank = (v: string | null | undefined) => (v === null || v === undefined || v.trim() === '' ? undefined : v)
     const imageRef = (id: number | null | undefined) => (id == null ? undefined : assetMap.images[String(id)])
     const refIds = (value: unknown) => ((value as {_ref: string}[] | undefined) ?? []).map((r) => r._ref)
-    const tagTitle = (id: string) => String(byId.get(id)?.title ?? `missing ${id}`).toLowerCase()
+    const tagTitle = (id: string) => String(imported.get(id)?.title ?? `missing ${id}`).toLowerCase()
     const norm = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
     let fields = 0
     for (const {doc: docId, page, revision} of pageRevisions) {
-      const doc = byId.get(docId)
+      const doc = imported.get(docId)
       if (!doc) continue
       const f = revision.fields
       const where = docId
@@ -710,7 +719,7 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
         if (!live) {
           check.fail(`${where}: no live API snapshot of page ${page.id}`)
         } else {
-          const exactTitle = (id: string) => String(byId.get(id)?.title ?? `missing ${id}`)
+          const exactTitle = (id: string) => String(imported.get(id)?.title ?? `missing ${id}`)
           eq(`${where}.mediums (live API order)`, refIds(doc.mediums).map(exactTitle), live.medium ?? [])
           eq(`${where}.technologies (live API order)`, refIds(doc.technologies).map(exactTitle), live.technologies ?? [])
           fields += 2
@@ -718,7 +727,7 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
       }
     }
     for (const a of data.snippets['home.Author']) {
-      const doc = byId.get(`person-${a.id}`)
+      const doc = imported.get(`person-${a.id}`)
       if (!doc) continue
       const where = doc._id
       eq(`${where}.firstName`, doc.firstName, a.first_name)
@@ -732,7 +741,7 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
       fields += 8
     }
     for (const t of data.snippets['home.Testimonial']) {
-      const doc = byId.get(`testimonial-${t.id}`)
+      const doc = imported.get(`testimonial-${t.id}`)
       if (!doc) continue
       const where = doc._id
       eq(`${where}.firstName`, doc.firstName, t.first_name)
@@ -745,7 +754,7 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
       fields += 7
     }
     for (const s of data.snippets['home.Service']) {
-      const doc = byId.get(`service-${s.id}`)
+      const doc = imported.get(`service-${s.id}`)
       if (!doc) continue
       const where = doc._id
       eq(`${where}.title`, doc.title, s.title)
@@ -760,8 +769,8 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
       // Only a redirect to a live page (or to a link) may be served by the site.
       const expectedId = `${target && !target.live ? 'drafts.' : ''}redirect-${r.id}`
       const unexpectedId = expectedId.startsWith('drafts.') ? `redirect-${r.id}` : `drafts.redirect-${r.id}`
-      check.expect(!byId.has(unexpectedId), `${unexpectedId}: should not exist (expected only ${expectedId})`)
-      const doc = byId.get(expectedId)
+      check.expect(!imported.has(unexpectedId), `${unexpectedId}: should not exist (expected only ${expectedId})`)
+      const doc = imported.get(expectedId)
       if (!doc) {
         check.fail(`${expectedId}: missing`)
         continue
@@ -1017,8 +1026,16 @@ export async function validateDataset(paths: DataPaths, dataset: Dataset, secret
     const wanted = new Map(transformed.map((d) => [d._id, d]))
     for (const [id, doc] of wanted) {
       const actual = byId.get(id)
+      const edits = ownerEdits(dataset, id)
       if (!actual) check.fail(`${id}: missing from the dataset`)
-      else check.expect(stableStringify(stripSystem(actual)) === stableStringify(doc), `${id}: differs from the transformed document`)
+      else if (stableStringify(stripSystem(actual)) !== stableStringify(withOwnerEdits(dataset, doc))) {
+        check.fail(`${id}: differs from the transformed document${edits.length ? ` with the owner's edits (src/owner-edits.ts: ${edits.map((e) => e.field).join(', ')})` : ''}`)
+      } else {
+        for (const edit of edits) check.explained.push(describeOwnerEdit(edit))
+      }
+    }
+    for (const edit of OWNER_EDITS) {
+      if (edit.dataset === dataset && !wanted.has(edit.docId)) check.fail(`src/owner-edits.ts: ${edit.docId} is not a transformed document of ${dataset}`)
     }
     const migratedTypes = new Set(transformed.map((d) => d._type))
     for (const doc of content) {
