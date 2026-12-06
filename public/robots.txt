@@ -1,12 +1,10 @@
+# All rules in one group: some crawlers read only the first group that names their user agent.
 # Block all crawlers for /accounts
 User-agent: *
 Disallow: /admin
-
-User-agent: *
 Disallow: /ascii
-
+Disallow: /api/
 # Allow all crawlers
-User-agent: *
 Allow: /
 
 Sitemap: https://cjoshmartin.com/sitemap.xml

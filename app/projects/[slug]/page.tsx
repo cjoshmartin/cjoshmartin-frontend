@@ -1,116 +1,161 @@
 import styles from './projectPage.module.css';
-import HtmlGenerator from '@/app/components/HtmlGenerator/HtmlGenerator';
 import Testimonial from "@/app/components/Testimonial";
 import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
-import { Metadata, ResolvingMetadata } from "next";
-import { getFromSlug, getPreviewContent } from "@/app/components/api/pages";
-import seo from '@/app/components/SEO'
+import { Metadata } from "next";
+import { notFound } from 'next/navigation';
+import { stegaClean } from '@sanity/client/stega';
 import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
 import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner';
-
-async function getPage(slug: string, searchParams: any){
-  if(slug === 'preview'){
-    return await getPreviewContent(searchParams)
-  }
-
-
-    return await getFromSlug(slug);
-}
+import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody';
+import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
+import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
+import { sanityFetch } from '@/sanity/lib/live';
+import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
+import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image';
+import { documentPath, documentSection, documentTitle, pageMetadata, text } from '@/lib/seo';
+import { articleJsonLd, personName } from '@/lib/structuredData';
+import { getSiteSettings } from '@/sanity/lib/siteSettings';
+import JsonLd from '@/app/components/JsonLd';
 
 type Props = {
-  params: any 
-  searchParams: any 
+  params: Promise<{ slug: string }>
 }
 
-export async function generateMetadata(props: Props, parent: ResolvingMetadata): Promise<Metadata> {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
-
-  const content = await getPage(params.slug, searchParams);
-  const {meta} = content
-  let title =  content.title;
-  if (meta?.seo_title && meta?.seo_title.length > 0){
-    title = meta?.seo_title;
-  }
-  const fullTitle = `${title} - Projects - ${seo.sitename}`;
-
-  let description = content.intro;
-  if (meta.seo_title && meta.seo_title.length > 0) {
-    description = meta.seo_title
+/** The project's SEO fields and what they fall back to, without Visual Editing markers. */
+async function getProjectSeo(slug: string) {
+  const [{ data: content }, { site, owner }] = await Promise.all([
+    sanityFetch({
+      query: PROJECT_SEO_QUERY,
+      params: { slug },
+      stega: false,
+    }),
+    getSiteSettings(),
+  ]);
+  if (!content) {
+    return null;
   }
 
   return {
-    description,
-    title: fullTitle,
-    authors: [{ name: "Josh Martin" }],
-    publisher: "cjoshmartin.com",
-    keywords: content.technologies,
-    alternates: {
-      canonical: `https://cjoshmartin.com/projects/${params.slug}`,
-    },
-    openGraph: {
-      title,
-      siteName: seo.sitename,
-      description: description,
-      type: "article",
-      publishedTime: content.date,
-      images:
-        content.content_image?.url ||
-        content.preview_image?.url ||
-        seo.defaultImg,
-    },
+    site,
+    content,
+    title: text(content.seo?.title) ?? text(content.title) ?? '',
+    // The SEO description, falling back to the intro (never the SEO title).
+    description: text(content.seo?.description) ?? content.intro,
+    // The SEO image, then the content image, then the preview image (else the site's default).
+    image: [content.seo?.image, content.contentImage, content.previewImage].find(hasAsset),
+    technologies: tagTitles(content.technologies),
+    // The project's author, else the home page's author.
+    author: content.author ?? owner,
   };
 }
 
-export default async function Page(
-  props: {
-    params: Promise<{ slug: string }>;
-    searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
-  }
-) {
-  const searchParams = await props.searchParams;
+export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
+  const seo = await getProjectSeo(params.slug);
+
+  if (!seo) {
+    notFound();
+  }
+
+  const { site, content, title, description, image, technologies, author } = seo;
+  const authorName = personName(author);
+
+  return {
+    ...pageMetadata(site, {
+      path: documentPath('project', params.slug),
+      title: documentTitle(site, 'project', title),
+      shareTitle: title,
+      description,
+      image: image ? ogImage(image) : undefined,
+      type: 'article',
+      publishedTime: content.date,
+      modifiedTime: content._updatedAt,
+      section: documentSection(site, 'project'),
+      tags: technologies,
+      // Unlisted projects stay reachable by their URL but out of search results.
+      noIndex: content.isUnlisted === true,
+    }),
+    authors: authorName ? [{ name: authorName }] : undefined,
+    publisher: "cjoshmartin.com",
+    keywords: technologies,
+  };
+}
+
+export default async function Page(props: Props) {
+  const params = await props.params;
+  const [{ data: project }, seo] = await Promise.all([
+    sanityFetch({
+      query: PROJECT_QUERY,
+      params: { slug: params.slug },
+    }),
+    getProjectSeo(params.slug),
+  ]);
+
+  if (!project) {
+    notFound();
+  }
+
   const {
+    _id,
     title,
     body,
-    content_visuals,
-    content_image,
+    heroMedia,
+    contentImage,
     client,
-    medium,
-    technologies,
-    testimonials,
-    author,
-    id,
-    is_unlisted
-  } = await getPage(params.slug, searchParams);
+    legacyId,
+    isUnlisted,
+  } = project;
+  const medium = tagTitles(project.mediums);
+  const technologies = tagTitles(project.technologies);
+  const testimonials = toTestimonialViews(project.testimonials);
 
   return (
     <div className={styles.container}>
-      {(is_unlisted || params.slug === 'preview') && <UnlistedBanner />}
+      {seo && (
+        <JsonLd
+          data={articleJsonLd(seo.site, {
+            type: 'Article',
+            path: documentPath('project', params.slug),
+            headline: seo.title,
+            description: seo.description,
+            images: seo.image ? structuredDataImageUrls(seo.image) : [],
+            datePublished: seo.content.date,
+            dateModified: seo.content._updatedAt,
+            section: documentSection(seo.site, 'project'),
+            keywords: seo.technologies,
+            author: seo.author,
+          })}
+        />
+      )}
+      {isUnlisted && <UnlistedBanner />}
       <GoBackLink href={"/projects"} />
       <HeaderGenerator
         className={styles.headerImage}
-        content_visuals={content_visuals}
-        content_image={content_image}
+        heroMedia={heroMedia}
+        contentImage={contentImage}
       />
       <div className={styles.projectInfo}>
-        <h2>{title}</h2>
+        <h1 className={styles.title}>{title}</h1>
         {client && <h3 style={{ fontWeight: "400" }}>Client: {client}</h3>}
-        <h4>Medium: {medium?.join(", and ")}</h4>
+        <h4>Medium: {medium.join(", and ")}</h4>
         <h5>Technologies: {technologies.join(", ")}</h5>
       </div>
       <div className={styles.testimonials}>
-        {testimonials.map(({ testimonial }: any, i: number) => (
-          <Testimonial testimonial={testimonial} key={i} />
+        {testimonials.map((testimonial) => (
+          <Testimonial testimonial={testimonial} key={testimonial.key} />
         ))}
       </div>
       <div className={styles.contentArea}>
-        <HtmlGenerator body={body} />
+        <PortableTextBody value={body} />
       </div>
       {/* <AuthorInfo {...author} /> */}
-      <Comments slug={params.slug} id={id} title={title} />
+      <Comments
+        slug={params.slug}
+        identifier={legacyId != null ? String(legacyId) : _id}
+        title={stegaClean(title) ?? ''}
+      />
     </div>
   );
 }

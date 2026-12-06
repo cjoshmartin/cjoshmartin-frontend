@@ -13,6 +13,12 @@ import { config } from "@fortawesome/fontawesome-svg-core";
 import AnimationContainer from './components/layout/AnimationContainer';
 import LoaderContainer from './components/Loader/LoaderContainer';
 import LazyAsciiFluid from './components/layout/LazyAsciiFluid';
+import { draftMode } from 'next/headers';
+import { VisualEditing } from 'next-sanity/visual-editing';
+import { SanityLive } from '@/sanity/lib/live';
+import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
+import { LOCALE, SITE_URL } from '@/lib/seo';
+import { getSiteSettings } from '@/sanity/lib/siteSettings';
 
 config.autoAddCss = false;
 
@@ -24,13 +30,35 @@ const inter = IBM_Plex_Mono({
 });
 
 
-export const metadata: Metadata = {
-  title: 'Home - Josh Martin\'s Website',
-  description: 'This website showcase the work of Josh Martin.\
-  A Chicago based (freelance) programmer who can create your next mobile app, web application or embedded project',
-  alternates: {
-    canonical: "https://cjoshmartin.com",
-  },
+/*
+ * Defaults for every page. Pages set their own title, description, canonical URL and link-preview
+ * tags with `pageMetadata` (lib/seo.ts); there is no canonical URL here, because a page without its
+ * own would otherwise point search engines at the home page. The site's name, description and
+ * default image are edited in Sanity, in Site settings.
+ *
+ * The icon links (favicon and Apple touch icon) come from the favicon in Site settings, as square
+ * PNGs on the Sanity CDN; there is no app/favicon.ico, and /favicon.ico redirects to the favicon
+ * (app/favicon.ico/route.ts).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { site, icons } = await getSiteSettings()
+  return {
+    metadataBase: new URL(SITE_URL),
+    icons,
+    title: site.name,
+    description: site.description,
+    openGraph: {
+      type: 'website',
+      siteName: site.name,
+      locale: LOCALE,
+      title: site.name,
+      description: site.description,
+      images: site.defaultImage ? [site.defaultImage] : [],
+    },
+    twitter: {
+      card: site.defaultImage ? 'summary_large_image' : 'summary',
+    },
+  }
 }
 
 export default async function RootLayout({
@@ -38,6 +66,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const { isEnabled: isDraftMode } = await draftMode();
+
   return (
     <html lang="en">
       <body className={inter.className}>
@@ -65,6 +95,14 @@ export default async function RootLayout({
             </div>
         </PlausibleProvider>
         <GoogleAnalytics gaId="G-P8XH0GSQTV" />
+        {/* Live Content API: published edits appear without a redeploy; in Draft Mode it also streams draft changes. */}
+        <SanityLive />
+        {isDraftMode && (
+          <>
+            <VisualEditing />
+            <DisableDraftMode />
+          </>
+        )}
       </body>
     </html>
   );
