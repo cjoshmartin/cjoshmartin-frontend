@@ -14,6 +14,30 @@ export function validateSlugFormat(slug: {current?: string} | undefined): true |
     : 'Use lowercase letters, numbers and single hyphens only (for example "my-first-post")'
 }
 
+/**
+ * True when alternative text looks like the image's file name instead of a description of it: it
+ * ends in an image extension ("hero.jpg") or in a download's copy number ("Chicago react native
+ * (1)"), starts like a camera or screenshot name ("IMG_1234", "DSC01234", "Screen_Shot_2022…"),
+ * has six digits or more in a row ("000078110010 Large"), or is one word with underscores
+ * ("Squid_Game_promotional_poster"), with hyphens ("simon-hero"), or with a number ("badge1").
+ * A single plain word ("gun") cannot be told from a short description, so it passes.
+ */
+export function looksLikeFileName(alt: string): boolean {
+  const value = alt.trim()
+  if (!value) return false
+  const oneWord = !/\s/.test(value)
+  return (
+    /\.(?:avif|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i.test(value) ||
+    / \(\d+\)$/.test(value) ||
+    /^(?:img|dsc[fn]?|dcim|pxl|mvimg|screen[\s_-]?shot|untitled)[\s_-]*\d/i.test(value) ||
+    /\d{6,}/.test(value) ||
+    (oneWord &&
+      (value.includes('_') ||
+        /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+$/u.test(value) ||
+        /^[a-z]+\d+$/.test(value)))
+  )
+}
+
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',

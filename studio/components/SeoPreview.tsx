@@ -6,7 +6,7 @@ import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {createImageUrlBuilder} from '@sanity/image-url'
 import {Box, Button, Card, Flex, Stack, Tab, TabList, TabPanel, Text} from '@sanity/ui'
 import {type CSSProperties, type ReactNode, useEffect, useMemo, useState} from 'react'
-import {type ObjectInputProps, type Path, useClient, useFormValue} from 'sanity'
+import {getPublishedId, type ObjectInputProps, type Path, useClient, useFormValue} from 'sanity'
 
 import {API_VERSION} from '../lib/constants'
 import {
@@ -17,6 +17,7 @@ import {
   isSeoDocumentType,
   metaTagsHtml,
   OG_IMAGE_HEIGHT,
+  type OtherPage,
   OG_IMAGE_WIDTH,
   seoChecks,
   type SeoFieldsValue,
@@ -36,6 +37,12 @@ import {
   type PersonInfo,
   STRUCTURED_DATA_IMAGE_SIZES,
 } from '../lib/structured-data'
+import {
+  otherPages,
+  type PublishedPage,
+  SEO_DOCUMENT_TYPES,
+  SEO_PAGES_QUERY,
+} from '../schemaTypes/shared/seo-validation'
 import {useSiteFavicon, useSiteSeo, useStaticPage} from './useSiteSettings'
 
 /**
@@ -125,6 +132,40 @@ function useRelatedValues(
   return values
 }
 
+/**
+ * The other published pages, which the checks compare this page's title and description with, as
+ * its warnings do (schemaTypes/shared/seo-validation.ts). Undefined until they are loaded, and for
+ * a page in Site settings.
+ */
+function useOtherPages(
+  enabled: boolean,
+  documentId: string | undefined,
+  site: SiteSeo,
+): OtherPage[] | undefined {
+  const client = useClient({apiVersion: API_VERSION})
+  const [pages, setPages] = useState<PublishedPage[]>()
+  useEffect(() => {
+    if (!enabled) return
+    let cancelled = false
+    client
+      .fetch<PublishedPage[]>(
+        SEO_PAGES_QUERY,
+        {types: SEO_DOCUMENT_TYPES},
+        {tag: 'seo-preview.pages', perspective: 'published'},
+      )
+      .then((result) => {
+        if (!cancelled) setPages(result)
+      })
+      .catch((error: unknown) => console.error('SEO preview other pages', error))
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, client])
+  return enabled && pages && documentId
+    ? otherPages(pages, getPublishedId(documentId), site)
+    : undefined
+}
+
 function hasAsset(image: ImageFieldValue | null | undefined): image is ImageFieldValue {
   return typeof image?.asset?._ref === 'string'
 }
@@ -146,6 +187,7 @@ const PLATFORMS = [
 type Platform = (typeof PLATFORMS)[number]
 
 type PreviewDocument = SeoPreviewSource & {
+  _id?: string
   _updatedAt?: string
   author?: {_ref?: string}
   technologies?: {_ref?: string}[]
@@ -167,6 +209,7 @@ function SeoPreviewPanel({path}: {path: Path}) {
       ? (document?.technologies ?? []).flatMap((t) => (t._ref ? [t._ref] : []))
       : [],
   )
+  const others = useOtherPages(isSeoDocumentType(type), document?._id, site)
   const [platform, setPlatform] = useState<Platform>('Google')
 
   const builder = useMemo(() => {
@@ -222,10 +265,11 @@ function SeoPreviewPanel({path}: {path: Path}) {
           <Text size={1} muted>
             What this page shows in search results and link previews, from the values in this form
             (saved or not) and the published Site settings. Empty SEO fields use the defaults shown
-            in grey above.
+            in grey above. Each check that fails is also a warning on its field; warnings never stop
+            publishing.
           </Text>
         </Stack>
-        <Checks preview={preview} />
+        <Checks preview={preview} others={staticPage ? undefined : others} />
         <TabList gap={1}>
           {PLATFORMS.map((name) => (
             <Tab
@@ -310,10 +354,11 @@ function documentStructuredData({
   }
 }
 
-function Checks({preview}: {preview: SeoPreviewValue}) {
+/** The best-practice checks; each that fails is also a warning on its SEO field. */
+function Checks({preview, others}: {preview: SeoPreviewValue; others?: OtherPage[]}) {
   return (
     <Stack gap={2}>
-      {seoChecks(preview).map((check) => (
+      {seoChecks(preview, others).map((check) => (
         <Card key={check.text} padding={2} radius={2} tone={check.ok ? 'positive' : 'caution'}>
           <Flex gap={2} align="flex-start">
             <Text size={1}>{check.ok ? <CheckmarkCircleIcon /> : <WarningOutlineIcon />}</Text>

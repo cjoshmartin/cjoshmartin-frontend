@@ -22,7 +22,11 @@ import {
   isStaticPage,
   LOCALE,
   metaTagsHtml,
+  MIN_PREVIEW_IMAGE_SHARE,
+  type OtherPage,
+  otherPage,
   pageTitle,
+  previewImageShare,
   SITE_URL,
   seoChecks,
   seoDefaults,
@@ -36,6 +40,8 @@ import {
   TITLE_MAX_LENGTH,
   TITLE_MIN_LENGTH,
 } from '../lib/seo-defaults'
+import {otherPages} from '../schemaTypes/shared/seo-validation'
+import {looksLikeFileName} from '../schemaTypes/shared/validation'
 
 const TYPES: SeoDocumentType[] = ['homePage', 'blogPost', 'project', 'flexPage']
 const imageUrl = (image: ImageFieldValue) => `https://cdn.example/${image.asset?._ref}.jpg`
@@ -218,7 +224,10 @@ describe('SEO preview', () => {
       height: 630,
       alt: 'A whiteboard',
       isDefault: false,
+      origin: 'page',
       original: {width: 1600, height: 900},
+      cropped: {width: 1600, height: 900},
+      hasHotspot: false,
     })
     assert.deepEqual(
       seoChecks(preview).map((check) => check.ok),
@@ -400,10 +409,176 @@ describe('pages in Site settings', () => {
     assert.equal(ascii.noIndex, true)
     assert.equal(ascii.image?.isDefault, false)
     assert.equal(ascii.image?.alt, 'Art')
+    assert.equal(ascii.image?.origin, 'seo')
+    // A noindex page may use the site's default image without a warning.
+    const screen = staticPagePreview('screenPage', {title: 'Screen saver'}, options)
+    assert.equal(screen.image?.origin, 'default')
+    assert.ok(!seoChecks(screen).some((check) => /default image/.test(check.text)))
     // A noindex page's shared description is not flagged.
     assert.equal(
       seoChecks(ascii).some((check) => /site's default, which other pages share/.test(check.text)),
       false,
     )
+  })
+})
+
+/** The checks that fail, as [field, text]. */
+function failed(checks: ReturnType<typeof seoChecks>): [string | undefined, string][] {
+  return checks.filter((check) => !check.ok).map((check) => [check.field, check.text])
+}
+
+describe('best-practice warnings', () => {
+  const post = (title: string, intro: string, extra: Record<string, unknown> = {}) =>
+    seoPreview(
+      {
+        _type: 'blogPost',
+        title,
+        intro,
+        slug: {current: 's'},
+        heroMedia: [image('image-bbbb-1600x900-jpg', 'A whiteboard')],
+        ...extra,
+      },
+      options,
+    )
+
+  it('name the SEO field that fixes each check, and none for the favicon', () => {
+    const preview = seoPreview(
+      {_type: 'blogPost', title: 'x'.repeat(80), intro: 'y'.repeat(200), slug: {current: 's'}},
+      {site: {...SITE, defaultImage: undefined}, imageUrl},
+    )
+    assert.deepEqual(
+      failed(seoChecks(preview)).map(([field]) => field),
+      ['title', 'description', 'image', undefined],
+    )
+  })
+
+  it('flag a title that repeats the site name, which the site adds after it', () => {
+    const preview = post(`Interview Practice - ${SITE_NAME}`, 'Practice for technical interviews.')
+    const titleWarnings = failed(seoChecks(preview)).filter(([field]) => field === 'title')
+    assert.equal(titleWarnings.length, 2)
+    assert.match(titleWarnings[1]![1], /contains the site name.*names it twice/)
+    // The home page titled with the site name alone is not.
+    const home = seoPreview({_type: 'homePage', title: 'Home'}, options)
+    assert.ok(!seoChecks(home).some((check) => /contains the site name/.test(check.text)))
+  })
+
+  it('compare the title and description with the other published, indexed pages', () => {
+    const others: OtherPage[] = [
+      {id: 'blogPost-1', label: 'blog post "Interview Practice"', title: "Interview Practice - Blog - Josh Martin's Website", description: 'Practice for technical interviews.'},
+      {id: 'blogPost-2', label: 'blog post "Other"', title: "Other - Blog - Josh Martin's Website", description: '  practice for   TECHNICAL interviews. '},
+    ]
+    const warnings = failed(seoChecks(post('Interview Practice', 'Practice for technical interviews.'), others))
+    assert.deepEqual(
+      warnings.map(([field]) => field),
+      ['title', 'description'],
+    )
+    assert.match(warnings[0]![1], /^Blog post "Interview Practice" has the same page title\./)
+    assert.match(
+      warnings[1]![1],
+      /^Blog post "Interview Practice" and blog post "Other" have the same description\./,
+    )
+    // Without the other pages (not loaded yet), or on a noindex page, nothing is compared.
+    assert.deepEqual(failed(seoChecks(post('Interview Practice', 'Practice for technical interviews.'))), [])
+    const unlisted = post('Interview Practice', 'Practice for technical interviews.', {isUnlisted: true})
+    assert.deepEqual(failed(seoChecks(unlisted, others)), [])
+  })
+
+  it("leave out unlisted pages and the site's default description from the comparison", () => {
+    const flex = {_id: 'flexPage-1', _type: 'flexPage' as const, title: 'Portfolio', slug: {current: 'portfolio'}}
+    assert.deepEqual(otherPage(flex, SITE), {
+      id: 'flexPage-1',
+      label: 'flex page "Portfolio"',
+      title: "Portfolio - Josh Martin's Website",
+      description: undefined,
+    })
+    assert.equal(otherPage({...flex, _type: 'blogPost', isUnlisted: true}, SITE), undefined)
+    assert.equal(otherPage({_id: 'homePage', _type: 'homePage', title: 'Home'}, SITE)?.label, 'the home page')
+    // The page being edited is not compared with itself.
+    assert.deepEqual(
+      otherPages([flex, {...flex, _id: 'flexPage-2'}], 'flexPage-1', SITE).map((page) => page.id),
+      ['flexPage-2'],
+    )
+    // The home page has the site description by design, and the flex pages that share it get
+    // their own warning: the home page is not told it has their description.
+    const home = seoPreview({_type: 'homePage', title: 'Home', seo: {title: 'Home page'}}, options)
+    const homeOthers = otherPages([flex], 'homePage', SITE)
+    assert.ok(!seoChecks(home, homeOthers).some((check) => /same description/.test(check.text)))
+  })
+
+  it('flag an image of which a 1200x630 preview shows little, unless it has a hotspot', () => {
+    assert.equal(Math.round(previewImageShare({width: 1200, height: 630}) * 100), 100)
+    assert.equal(Math.round(previewImageShare({width: 1000, height: 1000}) * 100), 53)
+    assert.equal(Math.round(previewImageShare({width: 937, height: 1280}) * 100), 38)
+    assert.ok(previewImageShare({width: 4000, height: 3000}) > MIN_PREVIEW_IMAGE_SHARE)
+
+    const photo = image('image-ffff-937x1280-jpg', 'Josh Martin')
+    const home = seoPreview({_type: 'homePage', title: 'Home'}, {...options, authorImage: photo})
+    const warning = failed(seoChecks(home)).find(([, text]) => /hotspot/.test(text))
+    assert.equal(warning?.[0], 'image')
+    assert.match(warning![1], /show only 38% of this 937x1280 image/)
+    assert.match(warning![1], /It is the author's photo: change it in their Person document/)
+
+    const withHotspot = {...photo, hotspot: {x: 0.5, y: 0.3, width: 0.5, height: 0.4}}
+    const chosen = seoPreview({_type: 'homePage', title: 'Home'}, {...options, authorImage: withHotspot})
+    assert.ok(!seoChecks(chosen).some((check) => /hotspot/.test(check.text)))
+
+    // A crop to a wide part is what the preview shows.
+    const cropped = {...photo, crop: {top: 0.3, bottom: 0.3, left: 0, right: 0}}
+    const wide = seoPreview({_type: 'homePage', title: 'Home'}, {...options, authorImage: cropped})
+    assert.deepEqual(wide.image?.cropped, {width: 937, height: 512})
+    assert.ok(!seoChecks(wide).some((check) => /hotspot/.test(check.text)))
+  })
+
+  it('flag alternative text that is a file name', () => {
+    const named = post('Interview Practice', 'Practice for technical interviews.', {
+      heroMedia: [image('image-bbbb-1600x900-jpg', 'simon-hero')],
+    })
+    assert.deepEqual(failed(seoChecks(named)), [
+      [
+        'image',
+        'The image\'s alternative text, "simon-hero", looks like a file name. Describe what the image shows. It is the page\'s own image: change it where it is set, or add an SEO image.',
+      ],
+    ])
+  })
+})
+
+describe('alternative text that looks like a file name', () => {
+  it('is caught in the shapes cameras, screenshots and uploads give it', () => {
+    for (const alt of [
+      '000078110010 Large',
+      'simon-hero',
+      'my_photo_2',
+      'IMG_1234',
+      'DSC01234',
+      'PXL_20240101_123456789',
+      'Screenshot 2024-01-05 at 10.00.00',
+      'hero.JPG',
+      'diagram.png',
+      'Screen_Shot_2022-05-10_at_6.46.27_AM.width-800',
+      '614kZSQiNgL._AC_UF894,1000_QL80_',
+      'Chicago react native (1)',
+      'badge1',
+      'Squid_Game_promotional_poster',
+    ]) {
+      assert.equal(looksLikeFileName(alt), true, alt)
+    }
+  })
+
+  it('leaves descriptions alone', () => {
+    for (const alt of [
+      'Josh Martin',
+      'A whiteboard with a binary tree',
+      'Code on a laptop screen',
+      'The Squid Game nerf gun, 3D printed in pink',
+      'Arduino',
+      'Front and back of the 2024 badge',
+      'Node.js',
+      'R2D2',
+      'Screenshot of Youtube robot.txt file',
+      'gun',
+      '',
+    ]) {
+      assert.equal(looksLikeFileName(alt), false, alt)
+    }
   })
 })

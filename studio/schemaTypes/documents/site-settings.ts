@@ -12,6 +12,7 @@ import {
 } from '../../lib/seo-defaults'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {seoWarnings} from '../shared/seo-validation'
 
 const GROUPS = {
   site: {name: 'site', title: 'Site', icon: ComposeIcon, default: true},
@@ -139,7 +140,8 @@ export const siteSettings = defineType({
         description: STATIC_PAGES[name].noIndex
           ? 'A utility page, kept out of search results (noindex).'
           : undefined,
-        validation: requireTitle,
+        // Replaces the seo type's validation, so its warnings are added back.
+        validation: (rule) => [requireTitle(rule), rule.custom(seoWarnings).warning()],
       }),
     ),
   ],
