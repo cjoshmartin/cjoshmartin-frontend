@@ -275,9 +275,19 @@ test('--latest picks the newest marker of the source dataset; --snapshot needs a
   await assert.rejects(resolveSnapshot(storage, {}), /--snapshot <ts> or --latest/)
 })
 
+/**
+ * The environment restore.mjs runs with in these tests: a developer's machine, where its errors go
+ * to stderr. In GitHub Actions (GITHUB_ACTIONS=true) they are ::error:: annotations on stdout.
+ */
+function localEnv(extra = {}) {
+  const env = {...process.env, ...extra}
+  delete env.GITHUB_ACTIONS
+  return env
+}
+
 test('restore.mjs never takes another dataset\'s snapshot unless --from-dataset names it', async (t) => {
   const {dir, result} = await backedUp(t, {dataset: 'staging'})
-  const env = {...process.env}
+  const env = localEnv()
   delete env.SANITY_WRITE_TOKEN
   const restore = async (...args) =>
     spawnSync(
@@ -430,14 +440,14 @@ test('restore.mjs refuses --exact against production without --i-understand-prod
     '--dataset', 'production',
     '--project', 'abc123',
     '--exact',
-  ], {encoding: 'utf8', env: {...process.env, SANITY_WRITE_TOKEN: 'not-used'}})
+  ], {encoding: 'utf8', env: localEnv({SANITY_WRITE_TOKEN: 'not-used'})})
   assert.equal(run.status, 1)
   assert.match(run.stderr, /Refusing to run it against "production" without --i-understand-production/)
 })
 
 test('restore.mjs refuses --replace without SANITY_WRITE_TOKEN', async (t) => {
   const dir = await makeTempDir(t)
-  const env = {...process.env}
+  const env = localEnv()
   delete env.SANITY_WRITE_TOKEN
   const run = spawnSync(process.execPath, [
     path.join(here, '..', 'restore.mjs'),
@@ -486,7 +496,7 @@ test('deletes and asset metadata patches go to the Mutate API in batches', async
 test('restore.mjs --build-only writes a tarball from a local backup without touching Sanity', async (t) => {
   const {dir, result} = await backedUp(t)
   const out = path.join(await makeTempDir(t), 'restore.tar.gz')
-  const env = {...process.env}
+  const env = localEnv()
   delete env.SANITY_WRITE_TOKEN
   const run = spawnSync(process.execPath, [
     path.join(here, '..', 'restore.mjs'),
