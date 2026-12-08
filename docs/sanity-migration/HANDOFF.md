@@ -89,8 +89,7 @@ The manual tests A–I (1–41) are ticked in the PR #6 description (2026-12-08)
 is destroyed) cannot be checked, because the server no longer answers.
 
 1. Search Console: [#12](https://github.com/cjoshmartin/cjoshmartin-frontend/issues/12).
-2. The link-preview refresh (section 3 of the launch checklist).
-3. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
+2. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
    image is smaller than 1200×630 (the Studio warns on each).
 
 ## 4. Changes after the morning report was written

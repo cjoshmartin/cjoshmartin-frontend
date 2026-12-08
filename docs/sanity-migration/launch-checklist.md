@@ -96,14 +96,9 @@ Google and the social sites keep their old copy of the site until they read it a
 
 - **Google Search Console** (request indexing, submit the sitemap) is its own ticket now:
   [#12](https://github.com/cjoshmartin/cjoshmartin-frontend/issues/12).
-- [ ] **Refresh the link previews** of the home page, and of each page you are about to share:
-  - Facebook: [Sharing Debugger](https://developers.facebook.com/tools/debug/), then "Scrape Again".
-  - LinkedIn: [Post Inspector](https://www.linkedin.com/post-inspector/).
-  - X has no tool for this. If an old preview stays, add a query string to the link, such as
-    `?v=2`.
-
-  The SEO tab of each document in the Studio has links to the Facebook, LinkedIn and Google tools
-  for that page.
+- **Refreshing the link previews** on Facebook and LinkedIn was dropped (2026-12-08): the owner
+  doesn't post links there. If that changes, the SEO tab of each document in the Studio has links
+  to the Facebook, LinkedIn and Google tools for that page.
 
 ## 4. Later (not necessary for the launch)
 
