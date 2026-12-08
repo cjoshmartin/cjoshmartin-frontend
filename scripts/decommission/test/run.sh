@@ -287,6 +287,18 @@ check "01 conflict uploaded nothing" no_mutating_calls
 check "01 conflict is explained" log_has "already exists with different content"
 cp "$T/dump-saved" "$DUMP"
 
+# Without a Postgres dump (the database is gone): the export, dumpdata.json and the file list only.
+run "01 refuses a dump path together with --without-pg-dump" 1 "$SCRIPTS/01-archive-to-backup-bucket.sh" --without-pg-dump "$DUMP"
+check "01 explains the conflicting arguments" log_has "give either PG_DUMP_PATH or --without-pg-dump, not both"
+run "01 refuses no dump path without --without-pg-dump" 1 "$SCRIPTS/01-archive-to-backup-bucket.sh" --date 2026-11-28
+calls_mark
+run "01 --execute --without-pg-dump on a new date" 0 "$SCRIPTS/01-archive-to-backup-bucket.sh" --execute --without-pg-dump --date 2026-11-28
+NODUMP="$FAKE_ROOT/gcs/cjoshmartin-sanity-backups/objects/archive/2026-11-28"
+check "01 without a dump skipped the dump check" log_has "no Postgres dump (--without-pg-dump)"
+check "01 without a dump uploaded only SHA256SUMS" test "$(find "$NODUMP" -type f ! -name '*.gen' -exec basename {} \;)" = SHA256SUMS
+check "01 without a dump wrote SHA256SUMS listing 3 objects" test "$(wc -l <"$NODUMP/SHA256SUMS" | tr -d ' ')" = 3
+check "01 without a dump lists no .dump in SHA256SUMS" sh -c "! grep -q '\.dump\$' '$NODUMP/SHA256SUMS'"
+
 # ---------------------------------------------------------------- 02 push
 echo "# 02 push"
 REMOTE="$FAKE_ROOT/gh/cjoshmartin-com__cjoshmartin-backend-archive.git"

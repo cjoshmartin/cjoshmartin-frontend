@@ -52,7 +52,7 @@ If something goes wrong after the merge, see the
   in [section 7.3 of the plan](../sanity-migration-plan.md#73-bug-fixes-each-has-a-manual-test-in-12)
   and in the "Bug fixes" section of the PR #6 description.
 
-- [ ] **Optional: fix the content that the Studio warns about.** None of this stops the launch.
+- [x] **Optional: fix the content that the Studio warns about.** None of this stops the launch.
       Each item is a warning in the document's validation list (the warning sign at the top of
       the document) and on its field. Counts are for published documents in `production` on
       2026-12-06.
@@ -62,6 +62,13 @@ If something goes wrong after the merge, see the
   - 9 link-preview images show less than 60% of the picture, and 6 are smaller than 1200×630.
     The home page's is the author photo, which is portrait (937×1280): set its hotspot in the
     Person document, or add a 1200×630 image in the SEO tab of Home.
+
+  Done on 2026-12-08 with the owner's approval: 6 SEO titles, 10 SEO descriptions (the 9 long
+  ones and Portfolio's, which was the site default), 58 alt texts in 28 documents, and hotspots
+  on the 9 preview images, the author photo's included. The Studio's rules now find none of
+  those warnings. Still open, because each needs a new image: 13 pages without a preview image
+  of their own, and 6 preview images smaller than 1200×630. The "Blog" flex page keeps the
+  site's default description, but nobody can reach it, because `/blog` serves the blog index.
 
 ## 2. Go live
 
@@ -110,15 +117,31 @@ Google and the social sites keep their old copy of the site until they read it a
 - [ ] **Turn off the old site, only when you are ready:** lock down the old bucket, archive and
       destroy the Wagtail app, delete the `backend` DNS record, then tests I (37–41):
       [step 7 of the morning sequence](morning-report.md#7-security-lockdown-and-teardown-only-after-your-go-ahead).
-      Each script does a dry run first. Until then, the old bucket still serves the original photos,
-      11 of them with a location.
+      Each script does a dry run first. Done on 2026-12-08 except the DNS record
+      ([the run](../../scripts/decommission/README.md#the-run-of-2026-12-08)):
+  - [x] The old bucket is private and both leaked keys are deleted. The original photos are no
+        longer public.
+  - [x] The scrubbed backend repo is published, private and archived, and the old repo is
+        archived.
+  - [x] The Wagtail app was already gone, so there is no final Postgres dump. The archive holds
+        the Wagtail export with Django's `dumpdata.json`.
+  - [ ] Delete the `backend` A record at GoDaddy, then run
+        `scripts/decommission/05-verify.sh --without-pg-dump` for test 37.
 - [ ] **Mux:** revoke the token, which nothing uses now:
       [step 8 of the morning sequence](morning-report.md#8-mux-revoke-the-token).
-- [ ] **Vercel:** after the old site is off, remove the `API_URL` Production variable. The new site
-      does not read it (finding 18 in the morning report).
-- [ ] **Open decisions** about privacy and the old accounts:
+- [x] **Vercel:** after the old site is off, remove the `API_URL` Production variable. The new site
+      does not read it (finding 18 in the morning report). Removed from Production and Preview on
+      2026-12-08.
+- [x] **Open decisions** about privacy and the old accounts:
       [step 9](morning-report.md#9-privacy-decisions-any-time),
       [step 10](morning-report.md#10-other-decisions-any-time), and the
-      [unresolved findings](morning-report.md#unresolved-findings).
-- [ ] **Local clean-up** of the migration's scratch data on this Mac:
+      [unresolved findings](morning-report.md#unresolved-findings). Decided on 2026-12-08: the
+      bucket grants and both keys are gone (findings 1 and 3), the old repo is archived (2), and
+      findings 5, 23, 25 and 26 are accepted as they are. For finding 30, `main` never held the
+      full sha1s (PR #6 was squash-merged); only GitHub Support can remove PR #6's old commits
+      (section 4 of the [handoff](HANDOFF.md)).
+- [x] **Local clean-up** of the migration's scratch data on this Mac:
       [step 11 of the morning sequence](morning-report.md#11-clean-up-local-scratch-data-outside-git-any-time).
+      Done on 2026-12-08: all of `tmp/`, the test backups, the dataset exports and the recreate
+      evidence, and the backend repo's stashes. The Mux lines in `secrets.env` go once the token
+      is revoked.

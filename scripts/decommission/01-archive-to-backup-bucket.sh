@@ -3,7 +3,9 @@
 #   gs://cjoshmartin-sanity-backups/archive/<date>/
 #     wagtail-export.zip    the "Export for Sanity" zip
 #     dumpdata.json         the Django dumpdata from inside that zip (checked against its manifest)
-#     <final pg dump>       the final Postgres dump from 03-dokku-teardown.sh export
+#     <final pg dump>       the final Postgres dump from 03-dokku-teardown.sh export (left out
+#                           with --without-pg-dump, when the database is gone: dumpdata.json
+#                           is then the only copy of it)
 #     gcs-file-list.txt     `gsutil ls -l -r gs://images-for-cms`
 #     SHA256SUMS            sha256 of each file and the object it was archived as
 #
@@ -23,10 +25,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat >&2 <<EOF
-Usage: $(basename "$0") [--execute | --offline] [--date YYYY-MM-DD] [--bucket NAME] PG_DUMP_PATH
+Usage: $(basename "$0") [--execute | --offline] [--date YYYY-MM-DD] [--bucket NAME] (PG_DUMP_PATH | --without-pg-dump)
 
-  PG_DUMP_PATH   the final Postgres dump, normally
-                 $DECOM_MIGRATION_DIR/final/wagtail-final.dump
+  PG_DUMP_PATH       the final Postgres dump, normally
+                     $DECOM_MIGRATION_DIR/final/wagtail-final.dump
+  --without-pg-dump  archive without a Postgres dump, when the database is gone. The export's
+                     dumpdata.json (every row, as Django dumpdata) is then the only copy.
   --date         archive folder date (default: today, UTC)
   --bucket       backup bucket (default: cjoshmartin-sanity-backups)
   --execute      upload and verify (default is a dry-run that changes nothing)
@@ -39,6 +43,7 @@ EOF
 BUCKET="cjoshmartin-sanity-backups"
 ARCHIVE_DATE="$(date -u +%Y-%m-%d)"
 PG_DUMP=""
+WITHOUT_PG_DUMP=0
 while [ $# -gt 0 ]; do
   if decom_parse_common_flag "$1"; then
     shift
@@ -54,6 +59,10 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || decom_die "--bucket needs a value"
       BUCKET="$2"
       shift 2
+      ;;
+    --without-pg-dump)
+      WITHOUT_PG_DUMP=1
+      shift
       ;;
     -h | --help)
       usage
@@ -71,9 +80,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 decom_validate_mode
-if [ -z "$PG_DUMP" ]; then
+if [ "$WITHOUT_PG_DUMP" -eq 1 ] && [ -n "$PG_DUMP" ]; then
+  decom_die "give either PG_DUMP_PATH or --without-pg-dump, not both"
+fi
+if [ -z "$PG_DUMP" ] && [ "$WITHOUT_PG_DUMP" -eq 0 ]; then
   usage
-  decom_die "PG_DUMP_PATH is required"
+  decom_die "PG_DUMP_PATH is required (or --without-pg-dump, when the database is gone)"
 fi
 case "$PG_DUMP$DECOM_MIGRATION_DIR" in
   *[[:space:]]*) decom_die "paths with whitespace are not supported (PG_DUMP_PATH and MIGRATION_DIR)" ;;
@@ -89,7 +101,11 @@ GCS_LIST="$DECOM_MIGRATION_DIR/final/gcs-file-list.txt"
 SUMS_LOCAL="$DECOM_MIGRATION_DIR/final/archive-SHA256SUMS"
 DEST="gs://$BUCKET/archive/$ARCHIVE_DATE"
 
-decom_banner "01: archive the Wagtail export, dumpdata, final Postgres dump and GCS file list to $DEST/"
+if [ "$WITHOUT_PG_DUMP" -eq 1 ]; then
+  decom_banner "01: archive the Wagtail export, dumpdata and GCS file list (no Postgres dump) to $DEST/"
+else
+  decom_banner "01: archive the Wagtail export, dumpdata, final Postgres dump and GCS file list to $DEST/"
+fi
 
 # ---------------------------------------------------------------- prerequisites
 decom_section "Prerequisites"
@@ -120,7 +136,11 @@ else
   decom_skip "$DUMPDATA does not exist yet; it will be extracted from the zip and checked against manifest.json"
 fi
 decom_check "$GCS_LIST exists and ends with gsutil's TOTAL line" gcs_list_complete
-decom_check "$PG_DUMP is a non-empty pg_dump custom-format file (PGDMP header)" decom_is_pg_custom_dump "$PG_DUMP"
+if [ "$WITHOUT_PG_DUMP" -eq 1 ]; then
+  decom_skip "no Postgres dump (--without-pg-dump): dumpdata.json in the export is the only copy of the database"
+else
+  decom_check "$PG_DUMP is a non-empty pg_dump custom-format file (PGDMP header)" decom_is_pg_custom_dump "$PG_DUMP"
+fi
 
 decom_show_gcloud_account
 BUCKET_INFO=""
@@ -159,8 +179,10 @@ fi
 # ---------------------------------------------------------------- plan
 decom_section "Plan"
 FILES="$EXPORT_ZIP
-$DUMPDATA
-$PG_DUMP
+$DUMPDATA"
+[ "$WITHOUT_PG_DUMP" -eq 1 ] || FILES="$FILES
+$PG_DUMP"
+FILES="$FILES
 $GCS_LIST"
 
 # PLAN holds one line per file: <action> <local path> <object url> <md5> <size>
