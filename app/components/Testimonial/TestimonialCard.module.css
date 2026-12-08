@@ -72,27 +72,32 @@
     max-width: 450px;
 }
 
+/*
+  The `responsive` layout (the site) stacks the card on narrow screens. The `desktop` layout (the
+  Studio's preview, scaled down to the form column) leaves out `.responsive`, so it always keeps
+  the row layout above.
+*/
 @media only screen and (max-width: 1200px){
-    .container {
+    .responsive.container {
         flex-direction: column;
         align-items: center;
         gap: 1rem;
         padding-top: 1rem;
     }
-    .imageWrapper {
+    .responsive .imageWrapper {
         margin: inherit;
     }
-    .contentContainer {
+    .responsive .contentContainer {
         margin: inherit;
         align-items: center;
         padding: 0 1rem;
         max-width: 600px;
     }
-    .infoContainer {
+    .responsive .infoContainer {
         padding: 0 1rem;
     }
 
-    .testimonialText {
+    .responsive .testimonialText {
         width: auto;
     }
 }

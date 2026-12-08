@@ -1,14 +1,11 @@
 import {CommentIcon} from '@sanity/icons/Comment'
-import {TerminalIcon} from '@sanity/icons/Terminal'
 import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
 import {GROUPS, legacyField} from '../shared/fields'
-import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
+import {TestimonialImageInput} from '../../components/TestimonialImageInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
-
-const ASCII_ART_GROUP = {name: 'asciiArt', title: 'ASCII art', icon: TerminalIcon}
 
 /** Testimonial shown on the home page, on projects and on /screen (Wagtail `home.Testimonial`). */
 export const testimonial = defineType({
@@ -16,7 +13,7 @@ export const testimonial = defineType({
   title: 'Testimonial',
   type: 'document',
   icon: CommentIcon,
-  groups: [GROUPS.content, ASCII_ART_GROUP, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.migration],
   fields: [
     defineField({
       name: 'firstName',
@@ -36,7 +33,8 @@ export const testimonial = defineType({
       group: GROUPS.content.name,
       description: 'Photo. The ASCII art is generated from it automatically.',
       options: PRIVATE_IMAGE_OPTIONS,
-      components: {input: ImagePrivacyInput},
+      // The image input with its privacy status, and the home page card under it.
+      components: {input: TestimonialImageInput},
       fields: [altField()],
       validation: (rule) => [
         rule
@@ -62,13 +60,15 @@ export const testimonial = defineType({
       validation: (rule) => rule.uri({scheme: ['http', 'https']}),
     }),
     defineField({name: 'body', type: 'blockContent', group: GROUPS.content.name}),
+    // The Function's output: hidden from editors, who see the art in the card under the photo.
+    // Both fields stay in the schema, because the Function reads and writes them.
     defineField({
       name: 'asciiArt',
       title: 'ASCII art',
       type: 'text',
-      group: ASCII_ART_GROUP.name,
       rows: 12,
       readOnly: true,
+      hidden: true,
       description:
         'Generated from the photo by the testimonial-ascii-art Sanity Function: HTML of colored <span> characters and <br> line breaks. Do not edit; change the photo instead.',
     }),
@@ -76,8 +76,8 @@ export const testimonial = defineType({
       name: 'asciiArtSource',
       title: 'ASCII art source',
       type: 'string',
-      group: ASCII_ART_GROUP.name,
       readOnly: true,
+      hidden: true,
       description:
         'Image asset _id the ASCII art was generated from. When it differs from the current photo, the art is regenerated.',
     }),

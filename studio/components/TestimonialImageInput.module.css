@@ -1,0 +1,51 @@
+/*
+  The page around the testimonial card on the site, which the card's own styles rely on: the color
+  tokens it reads (app/globals.css), IBM Plex Mono at 14px with Tailwind's line height
+  (app/layout.tsx, globals.css), the CSS reset, the browser's heading sizes and the link colors.
+  The element rules use :where() so they are exactly as weak as the site's, and the card's own
+  classes win over them as they do on the site.
+*/
+.site {
+    --secondary-color: black;
+    --third-color: white;
+    color: black;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-align: start;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+:where(.site) *,
+:where(.site) *::before,
+:where(.site) *::after {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+:where(.site) h3 {
+    font: inherit;
+    font-size: 1.17em;
+    font-weight: bold;
+}
+
+:where(.site) a {
+    color: #27f661;
+    text-decoration: none;
+}
+
+:where(.site) a:visited {
+    color: green;
+}
+
+/* ScaledToWidth: the card keeps its desktop layout and is scaled down from its top left corner. */
+.scaled {
+    overflow: hidden;
+}
+
+.scaledContent {
+    transform-origin: top left;
+}

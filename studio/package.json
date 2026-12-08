@@ -21,7 +21,7 @@
     "validate:staging": "sanity documents validate --workspace staging --level error --yes",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --import ./test/support/css-modules.mjs --test test/*.test.ts",
     "test:ffmpeg": "tsx --test test/video-to-mp4-ffmpeg.integration.ts"
   },
   "keywords": [
@@ -30,6 +30,8 @@
   "dependencies": {
     "@codemirror/language": "^6.13.1",
     "@codemirror/legacy-modes": "^6.5.5",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@portabletext/toolkit": "^6.1.0",
     "@sanity/code-input": "^7.3.16",
     "@sanity/icons": "^5.4.0",
     "@sanity/image-url": "^2.2.0",
