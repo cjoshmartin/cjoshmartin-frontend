@@ -80,21 +80,21 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
 The production env vars, the merge (step 4 of the morning report), the revalidation webhook (step
 5) and the backups (step 6) are done; see section 4. What is left:
 
-1. The manual tests that are not ticked in the PR #6 description, among them tests 16 (Disqus), 28
-   (Presentation) and 31 (a published change shows at once), on the live site. Test 31's webhook
-   delivery has been seen working (section 2).
-2. Search Console and the link-preview refresh (section 3 of the launch checklist).
-3. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
+The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08); tests I (37–41)
+check the teardown and stay open until it is done.
+
+1. Search Console and the link-preview refresh (section 3 of the launch checklist).
+2. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
    `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
-4. Revoke the Mux token (step 8).
-5. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
+3. Revoke the Mux token (step 8).
+4. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
    the document's validation list, counted on published documents in `production` on 2026-12-06):
    - 6 page titles are over 70 characters and 9 descriptions over 160;
    - 57 image alt texts in 27 documents look like file names ("IMG_3241", "Screenshot 2024-…",
      "simon-hero", the author photo's "000078110010 Large");
    - 9 link-preview images show less than 60% of the picture (portrait photos without a
      hotspot; the home page's is the author photo), and 6 are smaller than 1200x630.
-6. Open owner decisions:
+5. Open owner decisions:
    - PDF/STL metadata (finding 25);
    - capture dates in file names (finding 26);
    - History API exposure for API-client uploads (finding 23);

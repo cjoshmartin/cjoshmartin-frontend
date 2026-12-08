@@ -27,8 +27,9 @@ If something goes wrong after the merge, see the
 - [x] **Run the migration validation on both datasets.** Both passed 13 of 13 on 2026-12-06.
       **No longer needed:** the migration is finished and the content changes freely
       (2026-12-08), so the validation, which compares the datasets with Wagtail, is retired.
-- [ ] **Run the manual tests A–G.** They are the checkboxes under "Manual test checklist (plan
-      §12)" in the PR #6 description, and also in
+- [x] **Run the manual tests A–G.** Ticked in the PR #6 description on 2026-12-08, with tests H
+      (32–36). They are the checkboxes under "Manual test checklist (plan §12)" in the PR #6
+      description, and also in
       [section 12 of the plan](../sanity-migration-plan.md#12-manual-ui-tests-for-you-in-the-morning-on-the-vercel-preview-url-unless-noted).
       A failed test stops the merge. Run them on the Preview, with these exceptions:
   - Tests 16 (Disqus) and 28 (Presentation): if the Preview blocks them, do them right after the
@@ -70,7 +71,7 @@ If something goes wrong after the merge, see the
       An agent adds them only when you ask.
 - [x] **Mark PR #6 ready and merge it.** The `gh pr ready` command is in the same step 4. Then
       merge the pull request on GitHub. Merged on 2026-12-06 at 14:35 UTC.
-- [ ] **When the production deployment is live, run tests 16, 28 and 31** on
+- [x] **When the production deployment is live, run tests 16, 28 and 31** on
       <https://cjoshmartin.com>. Test 31 makes sure that a published change shows on the site in
       seconds. (Your edit of 2026-12-08 at 04:38 UTC, testimonial 1's alt text, reached the
       webhook a second later and was on the live site.)
