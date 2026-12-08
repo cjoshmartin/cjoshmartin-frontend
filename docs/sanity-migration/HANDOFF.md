@@ -23,11 +23,18 @@ is left is the owner's (section 3). Nothing is running in the background.
     `sanity-migration`) was merged on 2026-12-06 at 14:35 UTC as `4414996`.
   - [PR #7](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/7) (three backup fixes, see
     section 4) was merged at 15:09 UTC as `3d0c468`.
+  - On 2026-12-08: [PR #8](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/8) (the
+    launch, the webhook and the backups) as `b1598fa`,
+    [PR #9](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/9) (no checks on the content)
+    as `86c4cd0`, and [PR #11](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/11) (the
+    launch checklist's close-out) as `a80ade7`. PR #10 was closed unmerged, because #11 included
+    its commit.
   - Work happens on branches off `main`, through PRs. `docs/sanity-migration/HANDOFF.md.save` is
     an untracked file that is not the agents'; leave it alone.
 - **Vercel.** Production deploys from `main`. The Production env vars are set, including
   `SANITY_REVALIDATE_SECRET` (section 4). `API_URL` was removed from Production and Preview on
-  2026-12-08; nothing read it.
+  2026-12-08; nothing read it. Preview has the four Sanity variables for every branch since
+  2026-12-08 (finding 17, section 4), so pull-request previews build again.
 - **Domain.** `cjoshmartin.com` serves the site. `www.cjoshmartin.com` and `http://` answer 308 to
   `https://cjoshmartin.com`, keeping the path and query (since 2026-12-06, section 4).
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`:
@@ -310,6 +317,18 @@ is destroyed) cannot be checked, because the server no longer answers.
   - **Vercel:** `API_URL` removed from Production and Preview.
   - **Mux:** the owner revoked the token. The Mux API now answers 401 to it, and the
     `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` lines were deleted from `secrets.env`.
+- **Vercel Preview variables for every branch** (2026-12-08, at the owner's request; finding 17).
+  The four Sanity variables in Preview applied only to the `sanity-migration` branch, so every
+  later pull request's preview failed with `Missing environment variable:
+  NEXT_PUBLIC_SANITY_PROJECT_ID`.
+  - They were added for all Preview branches with the commands of morning-report step 4, with
+    `preview` in place of `production`: `NEXT_PUBLIC_SANITY_PROJECT_ID`,
+    `NEXT_PUBLIC_SANITY_DATASET` (`production`) and `NEXT_PUBLIC_SANITY_STUDIO_URL` as readable
+    values, and `SANITY_API_READ_TOKEN` (the viewer token, `SANITY_READ_TOKEN` in `secrets.env`)
+    as sensitive. Preview has no `SANITY_REVALIDATE_SECRET`.
+  - The `sanity-migration` copies were removed afterwards
+    (`vercel env rm <name> preview sanity-migration`).
+  - A rebuild of PR #11's failed preview was Ready in 2 minutes.
   - **Local clean-up:** all of `~/cjoshmartin-migration/tmp/`, the test backups, the dataset
     exports and the recreate evidence (about 15 GB), and the 4 stashes in
     `~/code/cjoshmartin.com/cjoshmartin-backend`.
