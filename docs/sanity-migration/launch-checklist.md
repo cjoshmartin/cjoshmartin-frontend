@@ -6,8 +6,8 @@ It does not repeat the commands: each step links to the place that has them, mos
 
 - **Preview of the new site** (log in to Vercel first, because Vercel Authentication protects it):
   <https://cjoshmartin-frontend-git-a08979-josh-martins-projects-0186b4e9.vercel.app>
-- **Pull request:** [PR #6](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6), still a
-  draft. Merging it puts the new site live.
+- **Pull request:** [PR #6](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6), merged on
+  2026-12-06. The new site is live at <https://cjoshmartin.com>.
 - **Studio:** <https://cjoshmartin.sanity.studio>, workspaces `production` and `staging`.
 
 If something goes wrong after the merge, see the
@@ -65,19 +65,23 @@ If something goes wrong after the merge, see the
 
 ## 2. Go live
 
-- [ ] **Add the Production environment variables in Vercel.** Do this before the merge: without
+- [x] **Add the Production environment variables in Vercel.** Do this before the merge: without
       them the production build fails, and Vercel keeps the old site. The commands are in
       [step 4 of the morning sequence](morning-report.md#4-approve-add-the-production-env-vars-and-merge).
       An agent adds them only when you ask.
-- [ ] **Mark PR #6 ready and merge it.** The `gh pr ready` command is in the same step 4. Then
-      merge the pull request on GitHub.
+- [x] **Mark PR #6 ready and merge it.** The `gh pr ready` command is in the same step 4. Then
+      merge the pull request on GitHub. Merged on 2026-12-06 at 14:35 UTC.
 - [ ] **When the production deployment is live, run tests 16, 28 and 31** on
       <https://cjoshmartin.com>. Test 31 makes sure that a published change shows on the site in
-      seconds.
-- [ ] **Set up the revalidation webhook.** Without it, a change that is published while nobody has
+      seconds. (Your edit of 2026-12-08 at 04:38 UTC, testimonial 1's alt text, reached the
+      webhook a second later and was on the live site.)
+- [x] **Set up the revalidation webhook.** Without it, a change that is published while nobody has
       the site open does not show until the next deploy. Make a secret, add it to Vercel, add the
       webhook in Sanity (Manage, API, Webhooks), and redeploy:
       [step 5 of the morning sequence](morning-report.md#5-revalidation-webhook-after-the-merge).
+      Done on 2026-12-06 (section 4 of the [handoff](HANDOFF.md)).
+- [x] **Serve the site from `cjoshmartin.com`.** `www.cjoshmartin.com` now redirects to it, like
+      the site's own links and its sitemap (2026-12-06).
 
 ## 3. After the launch: search engines and link previews
 
@@ -99,9 +103,10 @@ Google and the social sites keep their old copy of the site until they read it a
 
 ## 4. Later (not necessary for the launch)
 
-- [ ] **Backups:** run `! gcloud auth login`, then `setup-gcp.sh`, then tests H (32–36). The
+- [x] **Backups:** run `! gcloud auth login`, then `setup-gcp.sh`, then tests H (32–36). The
       backup workflow only works from `main`, so do this after the merge:
-      [step 6 of the morning sequence](morning-report.md#6-backups).
+      [step 6 of the morning sequence](morning-report.md#6-backups). Done on 2026-12-06: tests
+      32–36 pass, and `production` is backed up every Sunday at 09:00 UTC.
 - [ ] **Turn off the old site, only when you are ready:** lock down the old bucket, archive and
       destroy the Wagtail app, delete the `backend` DNS record, then tests I (37–41):
       [step 7 of the morning sequence](morning-report.md#7-security-lockdown-and-teardown-only-after-your-go-ahead).

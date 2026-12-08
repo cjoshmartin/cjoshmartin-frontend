@@ -1,7 +1,8 @@
 # Handoff: Wagtail → Sanity migration (for the next agent)
 
 Written 2026-11-27, when the session that did the migration was closed; updated 2026-12-04 for the
-SEO work, structured data and the Site settings document (section 4). Read this first, then
+SEO work, structured data and the Site settings document (section 4), and 2026-12-08 for the launch,
+the domain, the revalidation webhook and the backups (sections 2–6). Read this first, then
 [`morning-report.md`](morning-report.md) (current state, findings, the owner's runbook) and
 [`../sanity-migration-plan.md`](../sanity-migration-plan.md) (decisions D1–D18, model, tests).
 
@@ -14,25 +15,44 @@ the owner tests and approves.
 
 ## 2. Where it stands
 
-**All the build work is done, pushed and verified. It is waiting on the owner.** Nothing is
-running in the background.
+**The new site is live at <https://cjoshmartin.com>, served from Sanity.** The backups run. What
+is left is the owner's (section 3). Nothing is running in the background.
 
-- **Branch and PR.** `sanity-migration` is pushed to origin (last code commit `71bdf59`). **Draft
-  PR #6**: <https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6>. `main` is untouched.
-  The working tree is clean except `docs/sanity-migration/HANDOFF.md.save`, an untracked file
-  that is not the agents'; leave it alone.
-- **Vercel.** The Preview is Ready for `65fe8d7` (which includes `71bdf59`), behind Vercel Authentication. The Preview env
-  vars are scoped to the `sanity-migration` branch. Production env vars are **not** set yet.
-- **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`,
-  identical in content:
+- **Branch and PRs.**
+  - [PR #6](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/6) (the migration, branch
+    `sanity-migration`) was merged on 2026-12-06 at 14:35 UTC as `4414996`.
+  - [PR #7](https://github.com/cjoshmartin/cjoshmartin-frontend/pull/7) (three backup fixes, see
+    section 4) was merged at 15:09 UTC as `3d0c468`.
+  - Work happens on branches off `main`, through PRs. `docs/sanity-migration/HANDOFF.md.save` is
+    an untracked file that is not the agents'; leave it alone.
+- **Vercel.** Production deploys from `main`. The Production env vars are set, including
+  `SANITY_REVALIDATE_SECRET` (section 4).
+- **Domain.** `cjoshmartin.com` serves the site. `www.cjoshmartin.com` and `http://` answer 308 to
+  `https://cjoshmartin.com`, keeping the path and query (since 2026-12-06, section 4).
+- **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`:
   - 97 documents: the 96 migrated content documents (76 published, 20 drafts) and the published
     Site settings document (`siteSettings`, not from Wagtail; see section 4);
   - 175 assets: 112 images (110 migrated, the default social image and the favicon), 29 MP4s, 29
     stripped video originals, 5 other files.
-- **Validation.** `npm run migrate -- --steps validate` passes 13 of 13 on `staging` and on
-  `production` (last run 2026-12-06). It expects the one `siteSettings` document, and in
-  `production` the SEO title "Home page" that the owner published on Home and kept: it is listed
-  in `migration/wagtail-to-sanity/src/owner-edits.ts` (see section 4).
+  - `staging` is the restore of `production`'s backup of 2026-12-06 15:09 UTC (backup test 35),
+    so it has the owner's edits up to then. The owner has edited `production` since.
+- **Validation.** `npm run migrate -- --steps validate` (last run 2026-12-08 04:45 UTC):
+  - `staging` passes 13 of 13;
+  - `production` passes 12 of 13. Convergence fails on `testimonial-1`, because the owner
+    published a new alt text for its photo, "Austin_Akers" (it was "austin"), at 04:38 UTC. It
+    passes again once the edit is listed in `migration/wagtail-to-sanity/src/owner-edits.ts`, if
+    the owner keeps it, or is undone.
+
+  Both expect the one `siteSettings` document. `src/owner-edits.ts` lists the SEO title "Home
+  page" that the owner published on Home in `production` and kept, and its copy in `staging`
+  (section 4).
+- **Backups.** "Sanity backup" (`.github/workflows/sanity-backup.yml`) backs up `production` to
+  `gs://cjoshmartin-sanity-backups` every Sunday at 09:00 UTC, and either dataset on demand.
+  Manual tests 32–36 pass (2026-12-06; section 4).
+- **Revalidation webhook.** "Revalidate cjoshmartin.com" in Sanity calls
+  <https://cjoshmartin.com/api/revalidate> on every published change in `production`. Its first
+  real delivery, for the owner's edit at 04:38:28 UTC on 2026-12-08, got 200 a second later, and
+  the live site showed the change.
 - **History.** Both datasets were deleted and re-imported on 2026-11-26 (D18), so their public
   edit history starts at the import.
 - **Studio.** <https://cjoshmartin.sanity.studio>, with workspaces `/production` and `/staging`.
@@ -47,7 +67,8 @@ running in the background.
     unstripped upload once it is replaced
 - **Mux.** Fully removed: 0 assets in the account. The token still authenticates; the owner
   revokes it.
-- **Old site.** Still live and still served by Wagtail. **Content freeze: nobody edits Wagtail.**
+- **Old site.** Wagtail (`backend.cjoshmartin.com`) still runs, but the site no longer reads it.
+  **Nobody edits Wagtail**: an edit there never reaches the site. Teardown removes it.
 - **Old bucket.** `images-for-cms` is still public. It still holds the unstripped originals, 11 of
   them with GPS, and grants `allAuthenticatedUsers` storage admin. The owner chose to fix this at
   teardown.
@@ -57,25 +78,26 @@ running in the background.
 The owner's steps, in order, are also a checklist in [`launch-checklist.md`](launch-checklist.md)
 (2026-12-06), which links to the commands.
 
-1. The owner runs the manual tests A–G on the Preview, while logged in to Vercel.
-2. Production env vars, then the merge (the commands are in step 4 of the morning report). Agents
-   may add the vars **only when the owner asks**.
-3. The revalidation webhook (step 5).
-4. Backups:
-   - the owner runs `! gcloud auth login` as the `com-cjoshmartin` owner;
-   - then `scripts/backup/setup-gcp.sh` (step 6);
-   - the workflow only authenticates from `main`.
-5. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
+The production env vars, the merge (step 4 of the morning report), the revalidation webhook (step
+5) and the backups (step 6) are done; see section 4. What is left:
+
+1. The manual tests that are not ticked in the PR #6 description, among them tests 16 (Disqus), 28
+   (Presentation) and 31 (a published change shows at once), on the live site. Test 31's webhook
+   delivery has been seen working (section 2).
+2. Search Console and the link-preview refresh (section 3 of the launch checklist).
+3. Decide whether to keep the alt text "Austin_Akers" on `testimonial-1` (section 2,
+   "Validation"). The Studio warns that it looks like a file name; "Austin Akers" would not.
+4. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
    `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
-6. Revoke the Mux token (step 8).
-7. Content the owner may want to fix in the Studio (none blocks the cutover; each is a warning in
+5. Revoke the Mux token (step 8).
+6. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
    the document's validation list, counted on published documents in `production` on 2026-12-06):
    - 6 page titles are over 70 characters and 9 descriptions over 160;
    - 57 image alt texts in 27 documents look like file names ("IMG_3241", "Screenshot 2024-…",
      "simon-hero", the author photo's "000078110010 Large");
    - 9 link-preview images show less than 60% of the picture (portrait photos without a
      hotspot; the home page's is the author photo), and 6 are smaller than 1200x630.
-8. Open owner decisions:
+7. Open owner decisions:
    - PDF/STL metadata (finding 25);
    - capture dates in file names (finding 26);
    - History API exposure for API-client uploads (finding 23);
@@ -210,18 +232,75 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
   - **The owner said to leave it.**
   - It is included in the scrubbed archive copy at `~/cjoshmartin-migration/backend-archive/`,
     which `02-push-backend-archive.sh` publishes at teardown.
+- **The site went live** on 2026-12-06: the owner merged PR #6 at 14:35 UTC. All 24 sitemap URLs
+  answer 200 on <https://cjoshmartin.com>, and a missing page 404.
+- **The apex domain is canonical** (2026-12-06, at the owner's request). Vercel redirected
+  `cjoshmartin.com` to `www.cjoshmartin.com`, while the canonical URLs, the sitemap and og:url all
+  say `https://cjoshmartin.com`. In the Vercel project's domain settings (`vercel api`,
+  `PATCH /v9/projects/<id>/domains/<domain>`), the apex's redirect was removed first, then `www`
+  was set to redirect to the apex with 308. Checked: the apex answers 200; `www` and `http://`
+  answer 308 to it, keeping the path and query.
+- **The revalidation webhook** (2026-12-06, at the owner's request; morning report step 5):
+  - The secret was made with `openssl rand -hex 32`. It is in `secrets.env` as
+    `SANITY_REVALIDATE_SECRET` and in Vercel Production as a sensitive variable. Production was
+    redeployed to read it.
+  - The webhook "Revalidate cjoshmartin.com" was created through Sanity's webhooks API with the
+    CLI's owner login. It sends POST to <https://cjoshmartin.com/api/revalidate> on create, update
+    and delete in `production`, with projection `{_id, _type}`, API version `v2026-11-01`, drafts
+    and versions off, and the secret.
+  - Checked: an unsigned request gets 401, a signed one 200
+    (`{"revalidated":"sanity-content",…}`), and the first real delivery 200 (section 2).
+    `npx sanity hook logs "Revalidate cjoshmartin.com"`, from `studio/`, lists the deliveries.
+- **The backups are set up** (2026-12-06, morning report step 6):
+  - After the owner's `gcloud auth login` and go-ahead, `setup-gcp.sh` made the bucket
+    `gs://cjoshmartin-sanity-backups` (project `com-cjoshmartin`, us-central1, Standard, uniform
+    access, public access prevention enforced), the service account `sanity-backup` (object
+    creator and viewer on the bucket only), and the Workload Identity pool `github-actions` with
+    the provider `cjoshmartin-frontend` (this repository, its id and `refs/heads/main` only). The
+    GitHub variables and the `SANITY_BACKUP_TOKEN` secret are set.
+  - PR #7 fixed three things the first runs found:
+    - `setup-gcp.sh` stopped at its bucket role check, because gcloud 584's
+      `buckets get-iam-policy` takes no `--filter`. It now reads the policy as JSON.
+    - `npm ci` failed in Actions with "Missing: @types/react … from lock file". The lock file was
+      written with `legacy-peer-deps=true` from the owner's `~/.npmrc`, which the runner does not
+      have. `scripts/backup/.npmrc` now sets it.
+    - A restore test failed only in Actions, where the scripts write errors as `::error::` lines
+      on stdout. The tests that start `restore.mjs` now remove `GITHUB_ACTIONS`.
+  - Manual tests 32–36 pass:
+    - 32: run `47665160754` made snapshot `20261206T150937Z` of `production`: 288 documents and
+      175 asset files, 466 MiB.
+    - 33: run `47665349477` reported "No changes since snapshot 20261206T150937Z; nothing written".
+    - 34, on `staging`: after a baseline (`20261206T151215Z`), a test draft page was added to
+      `staging`. Run `47665709297` made snapshot `20261206T151455Z`: exactly 3 new objects (181 to
+      184), no asset stored again.
+    - 35: `restore.mjs --latest --from-dataset production --dataset staging --exact --verify`, at
+      21:44 UTC. The verification found 0 missing, 0 changed, 0 extra. `--exact` deleted only the
+      test draft. The counts match `production`: 77 published documents with the same counts per
+      type, 20 drafts, 112 image and 63 file assets. Of the Functions, `testimonial-ascii-art`
+      wrote the same art back to 3 testimonials and `upload-privacy` logged "nothing to do" (the
+      backups README now says so). The restore also copied the 4 `sanity.previewUrlSecret` drafts
+      (Presentation's preview secrets, not readable anonymously).
+    - 36: public access prevention is enforced, there is no `allUsers` or
+      `allAuthenticatedUsers` grant, and an anonymous listing gets 401.
+  - There is no application-default login on this Mac, so test 35 restored from a copy of the
+    bucket (`gcloud storage rsync`, then `--source local --local-dir`). The copy was deleted
+    afterwards.
+- **`staging` keeps the "Home page" SEO title** (2026-12-08, the owner's decision): the restore in
+  test 35 copied it from `production`, and `src/owner-edits.ts` now lists it for `staging` too, with
+  the time the restore wrote it. `staging` passes 13 of 13 again.
 
 ## 5. Where things are
 
 | What | Where |
 |---|---|
-| Secrets (Sanity editor/viewer tokens, project id, privacy link key, Mux token) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
+| Secrets (Sanity editor/viewer tokens, project id, privacy link key, revalidation secret, Mux token) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
 | Wagtail export (the source of truth), local bucket mirror, migration state, privacy evidence | `~/cjoshmartin-migration/` (`wagtail-export.zip`, `gcs/`, `state/`, `privacy/`, `reports/`, `dataset-exports/`) |
 | Migration pipeline | `migration/wagtail-to-sanity/` (`npm run migrate -- --dataset <ds> [--confirm-production] --steps <…>`, `npm run recreate -- <cmd>`) |
 | Old-vs-new parity tooling | `migration/verify/` |
 | Studio, schema, Functions | `studio/` (schema contract: `docs/sanity-migration/schema-contract.md`) |
 | SEO, structured data, Site settings | Site: `lib/seo-rules.ts`, `lib/seo.ts`, `lib/structuredData.ts`, `sanity/lib/siteSettings.ts`. Studio copies, checked by tests against the site's: `studio/lib/seo-defaults.ts`, `studio/lib/structured-data.ts`. Preview: `studio/components/SeoPreview.tsx`. Seed: `studio/scripts/seed-site-settings.ts` |
-| Backups (weekly GitHub Action, GCS) | `scripts/backup/`, `.github/workflows/sanity-backup.yml` |
+| Backups (weekly GitHub Action, GCS) | `scripts/backup/`, `.github/workflows/sanity-backup.yml`; bucket `gs://cjoshmartin-sanity-backups` in GCP project `com-cjoshmartin` |
+| Revalidation | `app/api/revalidate/route.ts`; the webhook "Revalidate cjoshmartin.com" (sanity.io/manage, API, Webhooks) |
 | Teardown | `scripts/decommission/` (with its README) |
 | Package reports and evidence | `docs/sanity-migration/reports/` |
 
@@ -279,9 +358,23 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
   `https://cjoshmartin.sanity.studio/static/<file>.js`, with the name from `studio/dist/static/`.
 - **Anonymous queries do not see drafts** (the API's default perspective is `published`). Count
   drafts with the CLI or a token.
+- **The owner's `~/.npmrc` sets `legacy-peer-deps=true`**, and GitHub's runners do not. To check
+  `npm ci` the way Actions runs it, use a clean copy of the folder and `HOME` without an `.npmrc`
+  (or `--userconfig=/dev/null`).
+- **A long `gcloud storage rsync` can hang without an error.** The first copy of the backup bucket
+  stopped at 380 of 466 MiB overnight. Copying the rest again with
+  `CLOUDSDK_STORAGE_SLICED_OBJECT_DOWNLOAD_THRESHOLD=0` (no sliced downloads) finished, at
+  11.7 MiB/s. Watch a long copy's size, and check the files afterwards (an asset's name is its
+  SHA-1).
+- **`vercel api`** (CLI 54, beta) prints a banner line before the JSON: send stderr to
+  `/dev/null` before parsing.
+- **The `python3` on PATH** (PlatformIO's) has no CA certificates, so HTTPS from it fails with
+  `CERTIFICATE_VERIFY_FAILED`. Use Node's `fetch`.
 
 ## 7. Rollback
 
 - **Before teardown step 4** (the Dokku destroy): Vercel Instant Rollback, or revert the merge. The
   old frontend reads Wagtail again at once.
 - **After it:** restore the archived Postgres dump into a new Dokku app and re-point DNS (slow).
+- **Lost or broken content in Sanity:** restore a snapshot from the backup bucket
+  (`scripts/backup/README.md`, "Restore"). Rehearse into `staging` first.
