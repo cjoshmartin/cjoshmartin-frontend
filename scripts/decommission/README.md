@@ -5,7 +5,7 @@ Scripts for the teardown in the migration plan (`docs/sanity-migration-plan.md`,
 | Script | What it does | Who runs it |
 |---|---|---|
 | `03-dokku-teardown.sh export` | Finds the app's Postgres service and saves `postgres:export` to `~/cjoshmartin-migration/final/wagtail-final.dump`. Checks that the dump is non-empty and readable by `pg_restore --list`, and that it contains the Wagtail tables. | **Josh** (SSH key) |
-| `01-archive-to-backup-bucket.sh` | Uploads the export zip, `dumpdata.json`, the final dump, the `images-for-cms` file list and a `SHA256SUMS` file to `gs://cjoshmartin-sanity-backups/archive/<date>/`. Uploads are create-only, and each object's MD5 and size are checked. | Claude, after Josh's `gcloud auth login` |
+| `01-archive-to-backup-bucket.sh` | Uploads the export zip, `dumpdata.json`, the final dump, the `images-for-cms` file list and a `SHA256SUMS` file to `gs://cjoshmartin-sanity-backups/archive/<date>/`. With `--without-pg-dump` instead of a dump path, it leaves the dump out, for when the database is gone. Uploads are create-only, and each object's MD5 and size are checked. | Claude, after Josh's `gcloud auth login` |
 | `02-push-backend-archive.sh` | Creates the private repo `cjoshmartin-com/cjoshmartin-backend-archive`, pushes the scrubbed clone, checks a fresh mirror clone (no `secrets.json` anywhere, gitleaks clean), then archives the repo. | Claude |
 | `03-dokku-teardown.sh destroy` | Asks Josh to type the app name, then runs `apps:destroy` and `postgres:destroy`, and checks both are gone. It refuses until the dump is in the bucket and the live site no longer uses the backend. | **Josh**, or Claude with permission |
 | GoDaddy | Deletes the `backend` A record ([steps below](#step-5-josh-delete-the-backend-dns-record-in-godaddy)). | **Josh** |
@@ -90,6 +90,8 @@ DONE. All steps completed and verified.
 ```
 
 The objects are created with `--if-generation-match=0`, so an existing object is never replaced. A file that is already archived under any date, with the same name and MD5, is not uploaded again.
+
+If the database is already gone, so that step 1 cannot run, give `--without-pg-dump` instead of the dump path. The archive then holds four objects, and the export's `dumpdata.json` (every row, as Django `dumpdata`) is the only copy of the database. Pass the same flag to `05-verify.sh`, so that test 41 does not ask for a `.dump`.
 
 ### Step 3 (Claude): publish the scrubbed backend repo
 
@@ -190,7 +192,7 @@ After the keys are deleted, remove this Mac's stale local credential for that se
 scripts/decommission/05-verify.sh --ssh
 ```
 
-Expected after the teardown: every row is `PASS`, and the script exits 0. A `WARN` row is informational. Before the teardown, every teardown row is `FAIL` ("not done yet"); see the report for tonight's run. Checks:
+Add `--without-pg-dump` if step 2 ran with it. Expected after the teardown: every row is `PASS`, and the script exits 0. A `WARN` row is informational. Before the teardown, every teardown row is `FAIL` ("not done yet"); see the report for tonight's run. Checks:
 
 | Row | Check |
 |---|---|
@@ -200,25 +202,36 @@ Expected after the teardown: every row is `PASS`, and the script exits 0. A `WAR
 | D11a, D11b | no `allUsers`/`allAuthenticatedUsers` bindings; public access prevention enforced |
 | 39 | `file-upload-2024@` has no user-managed keys (39-legacy is a WARN row for `fileuploads@`) |
 | 40a, 40b | the archive repo is private and archived; a fresh clone has no `secrets.json` in any commit |
-| 41 | `archive/` holds `wagtail-export.zip`, `dumpdata.json`, `gcs-file-list.txt`, `SHA256SUMS` and the `.dump` |
+| 41 | `archive/` holds `wagtail-export.zip`, `dumpdata.json`, `gcs-file-list.txt`, `SHA256SUMS` and the `.dump` (not the `.dump` with `--without-pg-dump`) |
 | D10 | (`--ssh`) `apps:exists cjoshmartin-django` fails |
 | site | `/`, `/blog`, `/projects` load and reference neither the old backend nor the old bucket |
 
 Also check test 40 by hand once: `gh repo clone cjoshmartin-com/cjoshmartin-backend-archive /tmp/a && git -C /tmp/a log --all -- secrets.json` prints nothing.
+
+## The run of 2026-12-08
+
+- **Steps 1 and 4 could not run.** The Dokku server (`159.203.93.178`) answered no ping, SSH, HTTP or HTTPS, while other hosts did. Josh confirmed it was already destroyed. There is no final Postgres dump.
+- **Step 2** ran with `--without-pg-dump`: `archive/2026-12-08/` holds `wagtail-export.zip`, `dumpdata.json`, `gcs-file-list.txt` and `SHA256SUMS`, each verified.
+- **Step 3** created `cjoshmartin-com/cjoshmartin-backend-archive`, checked a fresh mirror clone (no `secrets.json`, gitleaks clean, the same files) and archived it.
+- **Step 5:** Josh deleted the `backend` record at GoDaddy later the same day.
+- **Step 6** ran with `--include-legacy-sa`: no public grants, public access prevention enforced, an old image URL answers 403, and both service accounts have no user-managed keys.
+- **Step 7:** after step 5, `05-verify.sh --without-pg-dump` passed every row, 37 included, except D10, which needs `--ssh` and a server that answers. Public resolvers (1.1.1.1, 8.8.8.8) no longer had the record either.
 
 ## Decisions for Josh (found while preparing; not in the approved plan)
 
 1. **`images-for-cms` grants `allAuthenticatedUsers` the `roles/storage.admin` role** (and `roles/storage.objectUser`). Any Google account can change the bucket's IAM, or delete or replace objects, today. You can remove only those bindings now without breaking the live site, because `allUsers` read access stays:
    `scripts/decommission/04-gcs-lockdown.sh --authenticated-users-only --execute`.
    One caveat: if Wagtail's service account writes only through that binding, new image renditions on the old backend stop being created. That's acceptable during the content freeze.
-2. **A second leaked key.** History also contains a key for `fileuploads@com-cjoshmartin` (committed 2024-02 to 2025-07). D11 covers only `file-upload-2024@`. To revoke the other key too, add `--include-legacy-sa` in step 6. `05-verify.sh` reports it as `39-legacy`.
-3. **There is already a private GitHub repo with the unscrubbed history:** `cjoshmartin-com/backend.cjoshmartin.com` (the original repo's `origin`). `secrets.json` is even present at its `main` HEAD. The plan assumed there was no GitHub copy. Once the archive repo is verified, decide whether to delete it in GitHub settings, or at least archive it. Revoking the keys in step 6 makes the leaked keys useless either way. `05-verify.sh` reports it as `40-old`.
-4. **Local stashes** in `~/code/cjoshmartin.com/cjoshmartin-backend` (`git stash list`, 4 entries) include `secrets.json` and a second JSON key file for `file-upload-2024@`. They are not part of any clone or the archive. Step 6 deletes that key on the GCP side. Drop the stashes (`git stash clear`) when you no longer need them.
+   **Done:** Josh removed those bindings on 2026-12-08, and step 6 removed `allUsers` the same day.
+2. **A second leaked key.** History also contains a key for `fileuploads@com-cjoshmartin` (committed 2024-02 to 2025-07). D11 covers only `file-upload-2024@`. To revoke the other key too, add `--include-legacy-sa` in step 6. `05-verify.sh` reports it as `39-legacy`. **Done:** deleted in step 6 on 2026-12-08.
+3. **There is already a private GitHub repo with the unscrubbed history:** `cjoshmartin-com/backend.cjoshmartin.com` (the original repo's `origin`). `secrets.json` is even present at its `main` HEAD. The plan assumed there was no GitHub copy. Once the archive repo is verified, decide whether to delete it in GitHub settings, or at least archive it. Revoking the keys in step 6 makes the leaked keys useless either way. `05-verify.sh` reports it as `40-old`. **Done:** Josh chose to archive it; it was archived on 2026-12-08 and stays private.
+4. **Local stashes** in `~/code/cjoshmartin.com/cjoshmartin-backend` (`git stash list`, 4 entries) include `secrets.json` and a second JSON key file for `file-upload-2024@`. They are not part of any clone or the archive. Step 6 deletes that key on the GCP side. Drop the stashes (`git stash clear`) when you no longer need them. **Done:** cleared on 2026-12-08.
 
 ## Rollback
 
 - Before step 4, nothing is lost: the app, the database and DNS are untouched.
 - After step 4, restore the archived dump into a new Postgres service, create a new Dokku app from the archive repo, re-add the DNS record, and re-grant `allUsers` read on the bucket. This is slow but possible, because `archive/` and the repo hold everything.
+- Without a dump (the 2026-12-08 run): build a new Wagtail app from the archive repo, run its migrations, and load `archive/<date>/dumpdata.json` with `manage.py loaddata`. The images are still in `images-for-cms`, which is private now.
 
 ## Tests
 

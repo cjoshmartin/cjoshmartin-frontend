@@ -19,6 +19,9 @@ usage() {
 Usage: $(basename "$0") [--ssh] [--host USER@HOST] [--app NAME]
 
   --ssh        also check over SSH that the Dokku app is gone (needs the owner's SSH key)
+  --without-pg-dump
+               the archive was made without a Postgres dump (01 --without-pg-dump), so test 41
+               does not require one
   --host       Dokku SSH target (default: dokku@159.203.93.178)
   --app        Dokku app (default: cjoshmartin-django)
 
@@ -28,6 +31,7 @@ EOF
 }
 
 USE_SSH=0
+WITHOUT_PG_DUMP=0
 HOST="dokku@159.203.93.178"
 APP="cjoshmartin-django"
 SERVER_IP="159.203.93.178"
@@ -46,6 +50,10 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --ssh)
       USE_SSH=1
+      shift
+      ;;
+    --without-pg-dump)
+      WITHOUT_PG_DUMP=1
       shift
       ;;
     --host | --app)
@@ -261,7 +269,7 @@ if NAMES="$(gcloud storage objects list "gs://$BACKUP_BUCKET/archive/**" --forma
   for want in wagtail-export.zip dumpdata.json gcs-file-list.txt SHA256SUMS; do
     printf '%s\n' "$NAMES" | awk -F/ -v w="$want" '$NF == w { f = 1 } END { exit !f }' || missing="$missing $want"
   done
-  printf '%s\n' "$NAMES" | grep -q '\.dump$' || missing="$missing <final .dump>"
+  [ "$WITHOUT_PG_DUMP" -eq 1 ] || printf '%s\n' "$NAMES" | grep -q '\.dump$' || missing="$missing <final .dump>"
   if [ -z "$missing" ]; then
     record PASS 41 "archive folder complete" "$(printf '%s\n' "$NAMES" | awk 'NF' | wc -l | tr -d ' ') objects under archive/"
   else

@@ -26,7 +26,8 @@ is left is the owner's (section 3). Nothing is running in the background.
   - Work happens on branches off `main`, through PRs. `docs/sanity-migration/HANDOFF.md.save` is
     an untracked file that is not the agents'; leave it alone.
 - **Vercel.** Production deploys from `main`. The Production env vars are set, including
-  `SANITY_REVALIDATE_SECRET` (section 4).
+  `SANITY_REVALIDATE_SECRET` (section 4). `API_URL` was removed from Production and Preview on
+  2026-12-08; nothing read it.
 - **Domain.** `cjoshmartin.com` serves the site. `www.cjoshmartin.com` and `http://` answer 308 to
   `https://cjoshmartin.com`, keeping the path and query (since 2026-12-06, section 4).
 - **Sanity.** Project `j3vdh6ti`, Free plan, two **public** datasets, `production` and `staging`:
@@ -63,14 +64,17 @@ is left is the owner's (section 3). Nothing is running in the background.
   - `video-to-mp4`: converts every uploaded video to an H.264 MP4 and keeps the stripped original
   - `image-privacy` and `upload-privacy`: strip personal metadata from every upload and delete the
     unstripped upload once it is replaced
-- **Mux.** Fully removed: 0 assets in the account. The token still authenticates; the owner
-  revokes it.
-- **Old site.** Wagtail (`backend.cjoshmartin.com`) still runs, but the site no longer reads it.
-  **Nobody edits Wagtail**: an edit there never reaches the site. Teardown removes it.
-- **Old bucket.** `images-for-cms` is still public: anyone can read and list it. It still holds
-  the unstripped originals, 11 of them with GPS; the owner chose to fix this at teardown. On
-  2026-12-08 the owner removed its `allAuthenticatedUsers` grants (storage admin and object
-  user), so a Google account outside the project can no longer change it (finding 1).
+- **Mux.** Fully removed: 0 assets in the account. The owner revoked the token on 2026-12-08 (the
+  API now answers 401), and its lines are gone from `secrets.env`.
+- **Old site.** Gone. By 2026-12-08 the Dokku server (`159.203.93.178`) answered nothing, and the
+  owner confirmed it was destroyed, so there is no final Postgres dump. The owner deleted the
+  `backend` DNS record the same day. The scrubbed backend code is in the
+  private, archived repo `cjoshmartin-com/cjoshmartin-backend-archive`. The old private repo
+  `cjoshmartin-com/backend.cjoshmartin.com` (unscrubbed history) is archived.
+- **Old bucket.** `images-for-cms` has been private since 2026-12-08 (teardown step 6): no public
+  grants, public access prevention enforced, and an anonymous request gets 403. It still holds the
+  unstripped originals, now readable only inside the project. Both user-managed service-account
+  keys (`file-upload-2024@` and `fileuploads@`) are deleted (findings 1 and 3).
 
 ## 3. What happens next (owner-driven; the details are in `morning-report.md`, "Morning sequence")
 
@@ -78,30 +82,15 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
 (2026-12-06), which links to the commands.
 
 The production env vars, the merge (step 4 of the morning report), the revalidation webhook (step
-5) and the backups (step 6) are done; see section 4. What is left:
+5), the backups (step 6), the teardown (step 7), the content fixes, the open decisions, the local
+clean-up and the Mux token are done; see section 4. What is left is the owner's:
 
-1. The manual tests that are not ticked in the PR #6 description, among them tests 16 (Disqus), 28
-   (Presentation) and 31 (a published change shows at once), on the live site. Test 31's webhook
-   delivery has been seen working (section 2).
-2. Search Console and the link-preview refresh (section 3 of the launch checklist).
-3. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
-   `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
-4. Revoke the Mux token (step 8).
-5. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
-   the document's validation list, counted on published documents in `production` on 2026-12-06):
-   - 6 page titles are over 70 characters and 9 descriptions over 160;
-   - 57 image alt texts in 27 documents look like file names ("IMG_3241", "Screenshot 2024-…",
-     "simon-hero", the author photo's "000078110010 Large");
-   - 9 link-preview images show less than 60% of the picture (portrait photos without a
-     hotspot; the home page's is the author photo), and 6 are smaller than 1200x630.
-6. Open owner decisions:
-   - PDF/STL metadata (finding 25);
-   - capture dates in file names (finding 26);
-   - History API exposure for API-client uploads (finding 23);
-   - the unscrubbed private repo `cjoshmartin-com/backend.cjoshmartin.com` (finding 2);
-   - the second leaked key for `fileuploads@` (finding 3);
-   - optionally, rewriting the pushed history that still holds 14 full sha1s of deleted assets
-     (finding 30). The owner has not asked for a force push.
+The manual tests A–I (1–41) are ticked in the PR #6 description (2026-12-08). D10 (the Dokku app
+is destroyed) cannot be checked, because the server no longer answers.
+
+1. Search Console: [#12](https://github.com/cjoshmartin/cjoshmartin-frontend/issues/12).
+2. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
+   image is smaller than 1200×630 (the Studio warns on each).
 
 ## 4. Changes after the morning report was written
 
@@ -295,13 +284,42 @@ The production env vars, the merge (step 4 of the morning report), the revalidat
     `images-for-cms`.
   - The automated tests (site, Studio, Functions, migration, backups, teardown) all run on
     fixtures or local fakes, never on the datasets.
+- **Close-out of the launch checklist** (2026-12-08, with the owner's go-ahead for each step).
+  - **Teardown** (`scripts/decommission/README.md`, "The run of 2026-12-08"). The Dokku server
+    no longer answered, so the export and destroy steps could not run. `01` gained
+    `--without-pg-dump` (and `05` the same flag for test 41), and archived the Wagtail export,
+    `dumpdata.json` and the GCS file list to `gs://cjoshmartin-sanity-backups/archive/2026-12-08/`.
+    `02` published and archived the scrubbed backend repo. `04 --include-legacy-sa` made
+    `images-for-cms` private and deleted both user-managed keys. After the owner deleted the
+    `backend` DNS record, `05-verify.sh` passes every row except D10, which needs SSH to a server
+    that is gone.
+    The teardown tests pass (95).
+  - **Content fixes** in `production`, approved by the owner: 6 SEO titles, 10 SEO descriptions,
+    58 alt texts and 9 preview hotspots, in one transaction across 32 published documents (none
+    had a draft), each applied only if the value was still the one the proposal was written
+    against. The Studio's rules now find no long titles or descriptions, no file-name alt texts
+    and no preview below 60% coverage. The webhook updated the live site.
+  - **Decisions.** Findings 1 and 3: done in step 6. Finding 2: the old repo is archived, not
+    deleted. Findings 5, 23, 25 and 26: accepted, no change. Finding 30: no branch or tag on
+    GitHub holds any of the full sha1s, because PR #6 was squash-merged and its branch deleted,
+    and the repo has no forks. They remain only in PR #6's old commits, under the read-only
+    `refs/pull/6/head`, which no push can change. GitHub Support can dereference the pull request
+    (keeping its conversation) and purge the cached views; the owner decided not to ask for now
+    (2026-12-08). What the
+    sha1s pointed to is no longer public: the CDN paths answered 404, and the bucket is private.
+  - **Vercel:** `API_URL` removed from Production and Preview.
+  - **Mux:** the owner revoked the token. The Mux API now answers 401 to it, and the
+    `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` lines were deleted from `secrets.env`.
+  - **Local clean-up:** all of `~/cjoshmartin-migration/tmp/`, the test backups, the dataset
+    exports and the recreate evidence (about 15 GB), and the 4 stashes in
+    `~/code/cjoshmartin.com/cjoshmartin-backend`.
 
 ## 5. Where things are
 
 | What | Where |
 |---|---|
-| Secrets (Sanity editor/viewer tokens, project id, privacy link key, revalidation secret, Mux token) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
-| Wagtail export (the source of truth), local bucket mirror, migration state, privacy evidence | `~/cjoshmartin-migration/` (`wagtail-export.zip`, `gcs/`, `state/`, `privacy/`, `reports/`, `dataset-exports/`) |
+| Secrets (Sanity editor/viewer tokens, project id, privacy link key, revalidation secret) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
+| Wagtail export (the source of truth), local bucket mirror, migration state, privacy evidence | `~/cjoshmartin-migration/` (`wagtail-export.zip`, `gcs/`, `state/`, `privacy/`, `reports/`); the archived copy is in `gs://cjoshmartin-sanity-backups/archive/2026-12-08/` |
 | Migration pipeline | `migration/wagtail-to-sanity/` (`npm run migrate -- --dataset <ds> [--confirm-production] --steps <…>`, `npm run recreate -- <cmd>`) |
 | Old-vs-new parity tooling | `migration/verify/` |
 | Studio, schema, Functions | `studio/` (schema contract: `docs/sanity-migration/schema-contract.md`) |
@@ -380,8 +398,8 @@ The production env vars, the merge (step 4 of the morning report), the revalidat
 
 ## 7. Rollback
 
-- **Before teardown step 4** (the Dokku destroy): Vercel Instant Rollback, or revert the merge. The
-  old frontend reads Wagtail again at once.
-- **After it:** restore the archived Postgres dump into a new Dokku app and re-point DNS (slow).
+- **The old site** is gone, and there is no Postgres dump. To bring it back, build a new Wagtail
+  app from `cjoshmartin-com/cjoshmartin-backend-archive`, load the archived `dumpdata.json` with
+  `manage.py loaddata`, and re-point DNS (slow; `scripts/decommission/README.md`, "Rollback").
 - **Lost or broken content in Sanity:** restore a snapshot from the backup bucket
   (`scripts/backup/README.md`, "Restore"). Rehearse into `staging` first.
