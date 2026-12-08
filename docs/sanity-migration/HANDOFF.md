@@ -64,8 +64,8 @@ is left is the owner's (section 3). Nothing is running in the background.
   - `video-to-mp4`: converts every uploaded video to an H.264 MP4 and keeps the stripped original
   - `image-privacy` and `upload-privacy`: strip personal metadata from every upload and delete the
     unstripped upload once it is replaced
-- **Mux.** Fully removed: 0 assets in the account. The token still authenticates; the owner
-  revokes it.
+- **Mux.** Fully removed: 0 assets in the account. The owner revoked the token on 2026-12-08 (the
+  API now answers 401), and its lines are gone from `secrets.env`.
 - **Old site.** Gone. By 2026-12-08 the Dokku server (`159.203.93.178`) answered nothing, and the
   owner confirmed it was destroyed, so there is no final Postgres dump. The `backend` DNS record
   still points at it until the owner deletes it at GoDaddy. The scrubbed backend code is in the
@@ -83,7 +83,8 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
 
 The production env vars, the merge (step 4 of the morning report), the revalidation webhook (step
 5), the backups (step 6), the teardown except the DNS record (step 7), the content fixes, the
-open decisions and the local clean-up are done; see section 4. What is left is the owner's:
+open decisions, the local clean-up and the Mux token are done; see section 4. What is left is the
+owner's:
 
 The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08), and so are tests
 38–41. Test 37 waits for the DNS record.
@@ -91,10 +92,8 @@ The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08)
 1. Delete the `backend` A record at GoDaddy (teardown step 5), then run
    `scripts/decommission/05-verify.sh --without-pg-dump` for test 37.
 2. Search Console and the link-preview refresh (section 3 of the launch checklist).
-3. Revoke the Mux token (step 8). An agent then deletes the `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`
-   lines from `secrets.env`.
-4. Optional: ask GitHub Support to dereference PR #6 (finding 30, section 4).
-5. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
+3. Optional: ask GitHub Support to dereference PR #6 (finding 30, section 4).
+4. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
    image is smaller than 1200×630 (the Studio warns on each).
 
 ## 4. Changes after the morning report was written
@@ -311,6 +310,8 @@ The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08)
     (keeping its conversation) and purge the cached views; the owner sends that request. What the
     sha1s pointed to is no longer public: the CDN paths answered 404, and the bucket is private.
   - **Vercel:** `API_URL` removed from Production and Preview.
+  - **Mux:** the owner revoked the token. The Mux API now answers 401 to it, and the
+    `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET` lines were deleted from `secrets.env`.
   - **Local clean-up:** all of `~/cjoshmartin-migration/tmp/`, the test backups, the dataset
     exports and the recreate evidence (about 15 GB), and the 4 stashes in
     `~/code/cjoshmartin.com/cjoshmartin-backend`.
@@ -319,7 +320,7 @@ The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08)
 
 | What | Where |
 |---|---|
-| Secrets (Sanity editor/viewer tokens, project id, privacy link key, revalidation secret, Mux token) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
+| Secrets (Sanity editor/viewer tokens, project id, privacy link key, revalidation secret) | `~/cjoshmartin-migration/secrets.env`, mode 600. Load with `set -a; . ~/cjoshmartin-migration/secrets.env; set +a`. **Never print or commit values.** |
 | Wagtail export (the source of truth), local bucket mirror, migration state, privacy evidence | `~/cjoshmartin-migration/` (`wagtail-export.zip`, `gcs/`, `state/`, `privacy/`, `reports/`); the archived copy is in `gs://cjoshmartin-sanity-backups/archive/2026-12-08/` |
 | Migration pipeline | `migration/wagtail-to-sanity/` (`npm run migrate -- --dataset <ds> [--confirm-production] --steps <…>`, `npm run recreate -- <cmd>`) |
 | Old-vs-new parity tooling | `migration/verify/` |

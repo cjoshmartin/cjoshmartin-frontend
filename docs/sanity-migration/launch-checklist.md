@@ -127,8 +127,9 @@ Google and the social sites keep their old copy of the site until they read it a
         the Wagtail export with Django's `dumpdata.json`.
   - [ ] Delete the `backend` A record at GoDaddy, then run
         `scripts/decommission/05-verify.sh --without-pg-dump` for test 37.
-- [ ] **Mux:** revoke the token, which nothing uses now:
-      [step 8 of the morning sequence](morning-report.md#8-mux-revoke-the-token).
+- [x] **Mux:** revoke the token, which nothing uses now:
+      [step 8 of the morning sequence](morning-report.md#8-mux-revoke-the-token). Revoked on
+      2026-12-08 (the Mux API answers 401), and its lines are gone from `secrets.env`.
 - [x] **Vercel:** after the old site is off, remove the `API_URL` Production variable. The new site
       does not read it (finding 18 in the morning report). Removed from Production and Preview on
       2026-12-08.
@@ -143,5 +144,4 @@ Google and the social sites keep their old copy of the site until they read it a
 - [x] **Local clean-up** of the migration's scratch data on this Mac:
       [step 11 of the morning sequence](morning-report.md#11-clean-up-local-scratch-data-outside-git-any-time).
       Done on 2026-12-08: all of `tmp/`, the test backups, the dataset exports and the recreate
-      evidence, and the backend repo's stashes. The Mux lines in `secrets.env` go once the token
-      is revoked.
+      evidence, the backend repo's stashes, and the Mux lines in `secrets.env`.
