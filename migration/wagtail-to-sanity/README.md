@@ -7,6 +7,11 @@ Sanity file assets (video contract v2); nothing uses Mux any more. It is plan §
 [`docs/sanity-migration/schema-contract.md`](../../docs/sanity-migration/schema-contract.md), and the
 latest run is described in [`docs/sanity-migration/reports/wp3-migration.md`](../../docs/sanity-migration/reports/wp3-migration.md).
 
+**The migration is finished** (2026-12-08). The content in both datasets now changes freely in the
+Studio, so nothing here is run any more. The `validate` step compares the datasets with the
+Wagtail export: it only holds right after an import, and is retired. `src/owner-edits.ts` is no
+longer kept up to date.
+
 ## Run it
 
 ```sh

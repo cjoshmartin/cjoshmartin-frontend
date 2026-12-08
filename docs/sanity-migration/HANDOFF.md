@@ -36,15 +36,13 @@ is left is the owner's (section 3). Nothing is running in the background.
     stripped video originals, 5 other files.
   - `staging` is the restore of `production`'s backup of 2026-12-06 15:09 UTC (backup test 35),
     so it has the owner's edits up to then. The owner has edited `production` since.
-- **Validation.** `npm run migrate -- --steps validate` (last run 2026-12-08 04:45 UTC):
-  - `staging` passes 13 of 13;
-  - `production` passes 12 of 13. Convergence fails on `testimonial-1`, because the owner
-    published a new alt text for its photo, "Austin_Akers" (it was "austin"), at 04:38 UTC. It
-    passes again once the edit is listed in `migration/wagtail-to-sanity/src/owner-edits.ts`, if
-    the owner keeps it, or is undone.
-
-  Both expect the one `siteSettings` document. `src/owner-edits.ts` lists the SEO title "Home
-  page" that the owner published on Home in `production` and kept, and its copy in `staging`
+- **The migration is finished** (2026-12-08, the owner's decision). The content in both datasets
+  changes freely, and **no test or check may depend on it**. The migration validation (`npm run
+  migrate -- --steps validate`), which compares the datasets with the Wagtail export, is retired:
+  it only held right after an import, and fails on any edit. Its last run (2026-12-08 04:45 UTC)
+  passed 13 of 13 on `staging` and 12 of 13 on `production`, where the owner's first edits had
+  begun. `migration/wagtail-to-sanity/src/owner-edits.ts` is no longer kept up to date. The
+  teardown scripts check the live site only for references to the old backend and bucket
   (section 4).
 - **Backups.** "Sanity backup" (`.github/workflows/sanity-backup.yml`) backs up `production` to
   `gs://cjoshmartin-sanity-backups` every Sunday at 09:00 UTC, and either dataset on demand.
@@ -69,9 +67,10 @@ is left is the owner's (section 3). Nothing is running in the background.
   revokes it.
 - **Old site.** Wagtail (`backend.cjoshmartin.com`) still runs, but the site no longer reads it.
   **Nobody edits Wagtail**: an edit there never reaches the site. Teardown removes it.
-- **Old bucket.** `images-for-cms` is still public. It still holds the unstripped originals, 11 of
-  them with GPS, and grants `allAuthenticatedUsers` storage admin. The owner chose to fix this at
-  teardown.
+- **Old bucket.** `images-for-cms` is still public: anyone can read and list it. It still holds
+  the unstripped originals, 11 of them with GPS; the owner chose to fix this at teardown. On
+  2026-12-08 the owner removed its `allAuthenticatedUsers` grants (storage admin and object
+  user), so a Google account outside the project can no longer change it (finding 1).
 
 ## 3. What happens next (owner-driven; the details are in `morning-report.md`, "Morning sequence")
 
@@ -85,24 +84,20 @@ The production env vars, the merge (step 4 of the morning report), the revalidat
    (Presentation) and 31 (a published change shows at once), on the live site. Test 31's webhook
    delivery has been seen working (section 2).
 2. Search Console and the link-preview refresh (section 3 of the launch checklist).
-3. Decide whether to keep the alt text "Austin_Akers" on `testimonial-1` (section 2,
-   "Validation"). The Studio warns that it looks like a file name; "Austin Akers" would not.
-4. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
+3. Teardown, **only after the owner's explicit go-ahead**, with the scripts in
    `scripts/decommission/` (step 7). Each one is a dry-run by default and needs `--execute`.
-5. Revoke the Mux token (step 8).
-6. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
+4. Revoke the Mux token (step 8).
+5. Content the owner may want to fix in the Studio (none blocks anything; each is a warning in
    the document's validation list, counted on published documents in `production` on 2026-12-06):
    - 6 page titles are over 70 characters and 9 descriptions over 160;
    - 57 image alt texts in 27 documents look like file names ("IMG_3241", "Screenshot 2024-…",
      "simon-hero", the author photo's "000078110010 Large");
    - 9 link-preview images show less than 60% of the picture (portrait photos without a
      hotspot; the home page's is the author photo), and 6 are smaller than 1200x630.
-7. Open owner decisions:
+6. Open owner decisions:
    - PDF/STL metadata (finding 25);
    - capture dates in file names (finding 26);
    - History API exposure for API-client uploads (finding 23);
-   - the `images-for-cms` IAM grant, which can go now with
-     `04-gcs-lockdown.sh --authenticated-users-only` (finding 1);
    - the unscrubbed private repo `cjoshmartin-com/backend.cjoshmartin.com` (finding 2);
    - the second leaked key for `fileuploads@` (finding 3);
    - optionally, rewriting the pushed history that still holds 14 full sha1s of deleted assets
@@ -288,6 +283,18 @@ The production env vars, the merge (step 4 of the morning report), the revalidat
 - **`staging` keeps the "Home page" SEO title** (2026-12-08, the owner's decision): the restore in
   test 35 copied it from `production`, and `src/owner-edits.ts` now lists it for `staging` too, with
   the time the restore wrote it. `staging` passes 13 of 13 again.
+- **Nothing depends on the content any more** (2026-12-08, the owner's decision: the migration is
+  finished and everything is subject to change).
+  - The migration validation is retired (section 2).
+  - `04-gcs-lockdown.sh` no longer checks that every Wagtail video original is in `production`.
+    Every video has been a file asset in Sanity since 2026-11-26, so none can depend on the old
+    bucket.
+  - The teardown's site check (`decom_site_cut_over` in `scripts/decommission/lib.sh`, used by
+    `03`, `04` and `05`) no longer requires a `cdn.sanity.io` link on `/`, `/blog` and
+    `/projects`. It fails only when a page does not load or still references the old backend or
+    `images-for-cms`.
+  - The automated tests (site, Studio, Functions, migration, backups, teardown) all run on
+    fixtures or local fakes, never on the datasets.
 
 ## 5. Where things are
 

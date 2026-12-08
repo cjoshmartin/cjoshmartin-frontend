@@ -24,9 +24,9 @@ If something goes wrong after the merge, see the
       previews say "Home page". The migration validation now expects it
       (`migration/wagtail-to-sanity/src/owner-edits.ts`). If you change or clear that SEO title
       before the merge, the validation fails on Home until that file is changed too.
-- [ ] **Run the migration validation on both datasets.** Each must pass 13 of 13. The commands are
-      in [step 2 of the morning sequence](morning-report.md#2-manual-tests-ag-on-the-preview). Both
-      passed on 2026-12-06; run them again after the tests, as that step says.
+- [x] **Run the migration validation on both datasets.** Both passed 13 of 13 on 2026-12-06.
+      **No longer needed:** the migration is finished and the content changes freely
+      (2026-12-08), so the validation, which compares the datasets with Wagtail, is retired.
 - [ ] **Run the manual tests A–G.** They are the checkboxes under "Manual test checklist (plan
       §12)" in the PR #6 description, and also in
       [section 12 of the plan](../sanity-migration-plan.md#12-manual-ui-tests-for-you-in-the-morning-on-the-vercel-preview-url-unless-noted).
@@ -34,8 +34,7 @@ If something goes wrong after the merge, see the
   - Tests 16 (Disqus) and 28 (Presentation): if the Preview blocks them, do them right after the
     merge (section 2).
   - Tests 30 and 30a: in the `staging` workspace of the Studio, with a photo and a video from a
-    phone that has location services on. Then delete the test post and its files, and run the
-    `staging` validation again.
+    phone that has location services on. Then delete the test post and its files.
   - Test 31: on the live site after the merge (section 2).
 
   | Group | Tests |

@@ -494,7 +494,8 @@ changes.
 
 Prerequisites (from `scripts/decommission/README.md`): tests A–H pass, the site serves from Sanity,
 backups work, `gcloud` is logged in as the owner and `gh` as an admin of `cjoshmartin-com`, and for
-step 6 every video is stored in Sanity (`04` checks this itself).
+step 6 every video is stored in Sanity (true since 2026-11-26; since 2026-12-08 `04` checks only
+that the live site no longer references `images-for-cms`, not the content).
 
 Run each script as a dry-run first, read it, then repeat it with `--execute`.
 
