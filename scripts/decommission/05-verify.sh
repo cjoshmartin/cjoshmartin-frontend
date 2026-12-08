@@ -292,9 +292,9 @@ else
 fi
 
 # ---------------------------------------------------------------- site
-decom_section "Site serves from Sanity only"
+decom_section "Site no longer uses the old backend or bucket"
 if decom_site_cut_over; then
-  record PASS site "site no longer uses the backend or images-for-cms" "$DECOM_SITE_PATHS reference cdn.sanity.io only"
+  record PASS site "site no longer uses the backend or images-for-cms" "$DECOM_SITE_PATHS reference neither"
 else
   record FAIL site "site no longer uses the backend or images-for-cms" "$DECOM_SITE_REASON"
 fi

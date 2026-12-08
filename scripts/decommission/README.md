@@ -9,7 +9,7 @@ Scripts for the teardown in the migration plan (`docs/sanity-migration-plan.md`,
 | `02-push-backend-archive.sh` | Creates the private repo `cjoshmartin-com/cjoshmartin-backend-archive`, pushes the scrubbed clone, checks a fresh mirror clone (no `secrets.json` anywhere, gitleaks clean), then archives the repo. | Claude |
 | `03-dokku-teardown.sh destroy` | Asks Josh to type the app name, then runs `apps:destroy` and `postgres:destroy`, and checks both are gone. It refuses until the dump is in the bucket and the live site no longer uses the backend. | **Josh**, or Claude with permission |
 | GoDaddy | Deletes the `backend` A record ([steps below](#step-5-josh-delete-the-backend-dns-record-in-godaddy)). | **Josh** |
-| `04-gcs-lockdown.sh` | Removes the `allUsers` and `allAuthenticatedUsers` bindings from `gs://images-for-cms`, enforces public access prevention, and deletes the USER_MANAGED keys of `file-upload-2024@`. Nothing is deleted from the bucket. It refuses while any published video block does not play a converted MP4 or any Wagtail video original is missing from production. | Claude, after Josh's `gcloud auth login` |
+| `04-gcs-lockdown.sh` | Removes the `allUsers` and `allAuthenticatedUsers` bindings from `gs://images-for-cms`, enforces public access prevention, and deletes the USER_MANAGED keys of `file-upload-2024@`. Nothing is deleted from the bucket. It refuses while the live site still references the bucket. | Claude, after Josh's `gcloud auth login` |
 | `05-verify.sh` | Runs the §12.I checks (tests 37–41, plus D10 and D11) and prints PASS or FAIL for each. It is read-only. | Josh (with `--ssh`), or Claude |
 
 ## How every script behaves
@@ -31,14 +31,7 @@ All of these must be true:
 2. Backups work. `scripts/backup/setup-gcp.sh` has run, which creates `gs://cjoshmartin-sanity-backups` with public access prevention enforced, and tests H (32–36) pass.
 3. Josh is logged in to gcloud as the `com-cjoshmartin` owner: `! gcloud auth login`, then `gcloud config set account <owner account>`. The account active tonight cannot list service-account keys. `01`, `04` and `05` print the active account.
 4. `gh auth status` shows an account that is an admin of `cjoshmartin-com`.
-5. **Every video is stored in Sanity** (only for step 6). Mux was dropped on 2026-11-26: every video is an MP4 file asset in the dataset, converted with `studio/functions/video-to-mp4/settings.ts`, and the original upload is kept next to it. The migration has copied all 29 Wagtail originals into both datasets, so no video depends on the public `images-for-cms` URLs any more. A rerun of the migration after the lockdown reads the local bucket mirror (`~/cjoshmartin-migration/gcs/`) instead of syncing it:
-
-   ```sh
-   cd migration/wagtail-to-sanity
-   npm run migrate -- --dataset production --confirm-production --no-gcs-sync
-   ```
-
-   `04-gcs-lockdown.sh` checks this itself: every video block of a published document in production must play a converted MP4 (`file` is a `video/mp4` asset, `conversion.status` is `ready` and `conversion.outputAssetId` is that file) with its `original` kept, and production must hold the original of every media item in the Wagtail export (a file asset with source `wagtail`, id `media-<id>`). On 2026-11-26 it passed: 29 published video blocks, 29 originals.
+5. **The live site no longer references `images-for-cms`** (only for step 6). Every video has been an MP4 file asset in Sanity since 2026-11-26, with its original upload kept next to it, so no video depends on the bucket's public URLs. `04-gcs-lockdown.sh` checks the site itself. It does not look at what Sanity holds: the migration finished on 2026-12-08, and the content changes freely since.
 
 ## Morning order (§13 step 5)
 
@@ -130,7 +123,7 @@ Before it asks anything, it checks four things:
 
 - the local dump is still valid
 - the same dump (name, MD5, size) is in `gs://cjoshmartin-sanity-backups/archive/`
-- `https://cjoshmartin.com/`, `/blog` and `/projects` reference `cdn.sanity.io`, and no longer reference `images-for-cms` or `backend.cjoshmartin.com`
+- `https://cjoshmartin.com/`, `/blog` and `/projects` load and no longer reference `images-for-cms` or `backend.cjoshmartin.com`
 - the service is linked to no app other than `cjoshmartin-django`
 
 Then it asks you to type the app name:
@@ -171,7 +164,7 @@ scripts/decommission/04-gcs-lockdown.sh
 scripts/decommission/04-gcs-lockdown.sh --execute            # add --include-legacy-sa if Josh agrees (see below)
 ```
 
-It refuses to run until the live site no longer references `images-for-cms`, because afterwards every old image URL returns 403. It also refuses until every video is stored in Sanity (prerequisite 5 above). Expected:
+It refuses to run until the live site no longer references `images-for-cms`, because afterwards every old image URL returns 403. Expected:
 
 ```
 + gcloud storage buckets remove-iam-policy-binding gs://images-for-cms --member=allAuthenticatedUsers --role=roles/storage.admin --all
@@ -179,7 +172,7 @@ It refuses to run until the live site no longer references `images-for-cms`, bec
 + gcloud storage buckets remove-iam-policy-binding gs://images-for-cms --member=allUsers --role=roles/storage.objectViewer --all
 + gcloud storage buckets update gs://images-for-cms --public-access-prevention
 + gcloud iam service-accounts keys delete <key id> --iam-account file-upload-2024@com-cjoshmartin.iam.gserviceaccount.com --project com-cjoshmartin --quiet
-  [PASS] every video is stored in Sanity (published video blocks play converted MP4s with their originals kept, and every Wagtail original is in production)
+  [PASS] https://cjoshmartin.com no longer references images-for-cms or the backend
   …
   [PASS] no IAM bindings for allUsers allAuthenticatedUsers
   [PASS] public access prevention is enforced
@@ -209,7 +202,7 @@ Expected after the teardown: every row is `PASS`, and the script exits 0. A `WAR
 | 40a, 40b | the archive repo is private and archived; a fresh clone has no `secrets.json` in any commit |
 | 41 | `archive/` holds `wagtail-export.zip`, `dumpdata.json`, `gcs-file-list.txt`, `SHA256SUMS` and the `.dump` |
 | D10 | (`--ssh`) `apps:exists cjoshmartin-django` fails |
-| site | `/`, `/blog`, `/projects` reference `cdn.sanity.io` and not the old backend or bucket |
+| site | `/`, `/blog`, `/projects` load and reference neither the old backend nor the old bucket |
 
 Also check test 40 by hand once: `gh repo clone cjoshmartin-com/cjoshmartin-backend-archive /tmp/a && git -C /tmp/a log --all -- secrets.json` prints nothing.
 

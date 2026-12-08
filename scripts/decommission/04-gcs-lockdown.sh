@@ -10,10 +10,7 @@
 #
 # Nothing is deleted from the bucket. Re-running is safe: bindings and keys that are already
 # gone are skipped. Removing allUsers makes every old image URL return 403, so this refuses
-# to run until https://cjoshmartin.com no longer references images-for-cms. It also refuses
-# until every video is stored in Sanity: every published video block plays a converted MP4 and
-# keeps its original, and production holds the original of every Wagtail video, so no video still
-# depends on the bucket's public URLs.
+# to run until https://cjoshmartin.com no longer references images-for-cms.
 #
 # --authenticated-users-only removes just the allAuthenticatedUsers bindings (which today
 # include roles/storage.admin, i.e. any Google account can administer the bucket). It keeps
@@ -131,8 +128,7 @@ decom_show_gcloud_account
 if [ "$AUTH_USERS_ONLY" -eq 1 ]; then
   decom_skip "cutover check (not needed: allUsers read access is kept)"
 else
-  decom_check_online "$DECOM_SITE_URL is served from Sanity and no longer references images-for-cms or the backend" decom_site_cut_over
-  decom_check_online "every video is stored in Sanity (published video blocks play converted MP4s with their originals kept, and every Wagtail original is in production)" decom_videos_complete
+  decom_check_online "$DECOM_SITE_URL no longer references images-for-cms or the backend" decom_site_cut_over
 fi
 
 POLICY=""

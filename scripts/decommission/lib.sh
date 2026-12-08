@@ -205,8 +205,9 @@ decom_is_pg_custom_dump() {
   [ -s "$1" ] && [ "$(head -c 5 "$1")" = "PGDMP" ]
 }
 
-# Succeeds when the production site serves content from Sanity and no longer references the
-# old backend or the old bucket. Used as a safety interlock before teardown steps. On failure
+# Succeeds when the production site's pages load and no longer reference the old backend or the
+# old bucket. Used as a safety interlock before teardown steps. It never depends on what the pages
+# show: the content in Sanity changes freely since the migration finished (2026-12-08). On failure
 # the reason is printed and left in DECOM_SITE_REASON.
 DECOM_SITE_REASON=""
 decom_site_cut_over() {
@@ -221,10 +222,6 @@ decom_site_cut_over() {
         *images-for-cms* | *backend.cjoshmartin.com*)
           DECOM_SITE_REASON="$DECOM_SITE_URL$path still references images-for-cms or backend.cjoshmartin.com"
           ;;
-        *cdn.sanity.io*) ;;
-        *)
-          DECOM_SITE_REASON="$DECOM_SITE_URL$path has no cdn.sanity.io reference"
-          ;;
       esac
     fi
     if [ -n "$DECOM_SITE_REASON" ]; then
@@ -232,61 +229,6 @@ decom_site_cut_over() {
       return 1
     fi
   done
-  return 0
-}
-
-# The public (published) query endpoint of the production dataset.
-DECOM_SANITY_QUERY_URL="https://j3vdh6ti.api.sanity.io/v2025-02-19/data/query/production"
-
-# Succeeds when every video is stored in Sanity (video contract v2, Mux is gone): every video block
-# of a published document in production plays a converted MP4 (`file` is a `video/mp4` asset,
-# `conversion.status` is "ready" and `conversion.outputAssetId` is that file) and keeps its original
-# upload (`original` resolves to an asset), and production holds the original of every media item
-# of the Wagtail export as a file asset (source wagtail, id media-<id>). Once that holds, no video
-# depends on the public images-for-cms URLs any more. On failure the reason is printed and left in
-# DECOM_VIDEOS_REASON.
-DECOM_VIDEOS_REASON=""
-decom_videos_complete() {
-  local export_json="$DECOM_MIGRATION_DIR/extracted/export.json" media_ids query url body verdict
-  DECOM_VIDEOS_REASON=""
-  if [ ! -s "$export_json" ]; then
-    DECOM_VIDEOS_REASON="$export_json is missing; it lists the Wagtail videos"
-  elif ! media_ids="$(python3 -I -c 'import json, sys; print(" ".join(str(m["id"]) for m in json.load(open(sys.argv[1]))["media"]))' "$export_json")"; then
-    DECOM_VIDEOS_REASON="cannot read the media list from $export_json"
-  else
-    query='{"blocks": math::sum(*[_type in ["blogPost", "project", "flexPage", "testimonial", "homePage", "person", "service"]]{"n": count((coalesce(body, []) + coalesce(bio, []) + coalesce(description, []))[_type == "video"])}.n), "notReady": math::sum(*[_type in ["blogPost", "project", "flexPage", "testimonial", "homePage", "person", "service"]]{"n": count((coalesce(body, []) + coalesce(bio, []) + coalesce(description, []))[_type == "video" && !(file.asset->mimeType == "video/mp4" && conversion.status == "ready" && file.asset._ref == conversion.outputAssetId && defined(original.asset->_id))])}.n), "originals": *[_type == "sanity.fileAsset" && source.name == "wagtail" && source.id match "media-*"].source.id}'
-    url="$DECOM_SANITY_QUERY_URL?query=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$query")&perspective=published"
-    printf '    + [read-only] %s\n' "$(decom_quote curl -fsS "$url")" >&2
-    if ! body="$(curl -fsS --max-time 30 "$url")"; then
-      DECOM_VIDEOS_REASON="could not query the production dataset"
-    elif ! verdict="$(printf '%s' "$body" | python3 -I -c '
-import json, sys
-expected = ["media-%s" % i for i in sys.argv[1].split()]
-r = json.load(sys.stdin)["result"]
-blocks, not_ready = r["blocks"] or 0, r["notReady"] or 0
-missing = [m for m in expected if m not in set(r["originals"] or [])]
-problems = []
-if not_ready:
-    problems.append("%d of %d published video blocks do not play a converted MP4 with its original kept" % (not_ready, blocks))
-if missing:
-    problems.append("%d of %d Wagtail video originals are not in production (%s)" % (len(missing), len(expected), ", ".join(missing)))
-if problems:
-    print("; ".join(problems) + ". Finish the videos first (migration/wagtail-to-sanity: npm run migrate -- --dataset production --confirm-production)")
-else:
-    print("ok %d published video blocks play converted MP4s; the %d Wagtail originals are in production" % (blocks, len(expected)))
-' "$media_ids")"; then
-      DECOM_VIDEOS_REASON="could not parse the production query result"
-    else
-      case "$verdict" in
-        ok\ *) decom_say "    $verdict" ;;
-        *) DECOM_VIDEOS_REASON="$verdict" ;;
-      esac
-    fi
-  fi
-  if [ -n "$DECOM_VIDEOS_REASON" ]; then
-    decom_say "    $DECOM_VIDEOS_REASON"
-    return 1
-  fi
   return 0
 }
 

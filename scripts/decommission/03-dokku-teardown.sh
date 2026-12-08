@@ -338,7 +338,7 @@ if [ -s "$DUMP" ]; then
 else
   decom_skip "the dump is in gs://$BUCKET/archive/ (no local dump to compare; already failed above)"
 fi
-decom_check_online "$DECOM_SITE_URL is served from Sanity and no longer references the backend or images-for-cms" decom_site_cut_over
+decom_check_online "$DECOM_SITE_URL no longer references the backend or images-for-cms" decom_site_cut_over
 
 only_app_linked() {
   local other

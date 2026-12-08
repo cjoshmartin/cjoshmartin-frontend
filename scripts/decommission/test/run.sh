@@ -199,11 +199,13 @@ cat >"$FAKE_ROOT/iam/$SA_LEGACY.json" <<JSON
 [{"name": "projects/com-cjoshmartin/serviceAccounts/$SA_LEGACY/keys/legacyuser", "keyType": "USER_MANAGED"},
  {"name": "projects/com-cjoshmartin/serviceAccounts/$SA_LEGACY/keys/legacysystem", "keyType": "SYSTEM_MANAGED"}]
 JSON
-site() { # old|new
+site() { # old|new|text (text: a page with no images at all)
   local p body
   for p in index blog projects; do
     if [ "$1" = old ]; then
       body="<img src=\"https://storage.googleapis.com/images-for-cms/original_images/photo.jpeg\">"
+    elif [ "$1" = text ]; then
+      body="<p>Only text, nothing from cdn.sanity.io</p>"
     else
       body="<img src=\"/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fj3vdh6ti%2Fproduction%2Fabc.jpg\">"
     fi
@@ -211,16 +213,6 @@ site() { # old|new
   done
 }
 site old
-# videos BLOCKS NOT_READY ORIGINALS: what the production dataset reports about its video blocks
-# (contract v2) and which Wagtail originals (source ids, comma-separated) it holds.
-mkdir -p "$FAKE_ROOT/sanity" "$MIGRATION_DIR/extracted"
-printf '{"format_version": 1, "media": [{"id": 1}, {"id": 2}, {"id": 3}]}\n' >"$MIGRATION_DIR/extracted/export.json"
-videos() {
-  local originals
-  originals="$(printf '%s' "$3" | python3 -I -c 'import json, sys; print(json.dumps([x for x in sys.stdin.read().split(",") if x]))')"
-  printf '{"result": {"blocks": %s, "notReady": %s, "originals": %s}}\n' "$1" "$2" "$originals" >"$FAKE_ROOT/sanity/production.json"
-}
-videos 3 1 media-1,media-2
 touch "$FAKE_ROOT/dokku/apps/cjoshmartin-django" "$FAKE_ROOT/dokku/apps/other-app"
 echo "postgres:16.1" >"$FAKE_ROOT/dokku/services/cjoshmartin-db/image"
 echo "cjoshmartin-django" >"$FAKE_ROOT/dokku/services/cjoshmartin-db/links"
@@ -288,7 +280,7 @@ run "01 --execute on a later date" 0 "$SCRIPTS/01-archive-to-backup-bucket.sh" -
 check "01 later date reuses the earlier archive (no uploads)" no_mutating_calls
 
 cp "$DUMP" "$T/dump-saved"
-cp "$T/dump15.dump" "$DUMP"
+cp "$T/dump15-missing-table.dump" "$DUMP"
 calls_mark
 run "01 --execute refuses to replace a different file on the same date" 1 "$SCRIPTS/01-archive-to-backup-bucket.sh" --execute --date 2026-11-26 "$DUMP"
 check "01 conflict uploaded nothing" no_mutating_calls
@@ -377,28 +369,16 @@ check "04 kept allUsers read access" grep -q allUsers "$FAKE_ROOT/gcs/images-for
 check "04 left public access prevention alone" grep -q '"inherited"' "$FAKE_ROOT/gcs/images-for-cms/meta.json"
 check "04 deleted no keys" no_key_deletes
 
+# The site check never depends on the content: a page with no image from Sanity passes too.
+site text
+calls_mark
+run "04 dry-run passes the site check on pages without images" 0 "$SCRIPTS/04-gcs-lockdown.sh" --include-legacy-sa
+check "04 site check passed without cdn.sanity.io" log_has '\[PASS\] https://cjoshmartin.com no longer references images-for-cms or the backend'
+check "04 dry-run changed nothing" no_mutating_calls
 site new
-calls_mark
-run "04 --execute refuses while a video is not in Sanity" 1 "$SCRIPTS/04-gcs-lockdown.sh" --execute --include-legacy-sa
-check "04 names the unconverted blocks and the missing originals" log_has "1 of 3 published video blocks do not play a converted MP4 with its original kept; 1 of 3 Wagtail video originals are not in production (media-3)"
-check "04 refused before changing anything (videos)" no_mutating_calls
-videos 3 0 media-1,media-2
-calls_mark
-run "04 --execute refuses while a Wagtail original is missing" 1 "$SCRIPTS/04-gcs-lockdown.sh" --execute --include-legacy-sa
-check "04 names the missing original" log_has "1 of 3 Wagtail video originals are not in production (media-3)"
-check "04 refused before changing anything (originals)" no_mutating_calls
-videos 3 1 media-1,media-2,media-3
-calls_mark
-run "04 --execute refuses while a video block is not converted" 1 "$SCRIPTS/04-gcs-lockdown.sh" --execute --include-legacy-sa
-check "04 refused before changing anything (video blocks)" no_mutating_calls
-rm "$FAKE_ROOT/sanity/production.json"
-run "04 --execute refuses when the dataset cannot be queried" 1 "$SCRIPTS/04-gcs-lockdown.sh" --execute --include-legacy-sa
-check "04 reports the failed query" log_has "could not query the production dataset"
-videos 3 0 media-1,media-2,media-3
 export FAKE_IGNORE_MANAGED_BY=1
 calls_mark
 run "04 --execute --include-legacy-sa" 0 "$SCRIPTS/04-gcs-lockdown.sh" --execute --include-legacy-sa
-check "04 checked the videos first" log_has "ok 3 published video blocks play converted MP4s; the 3 Wagtail originals are in production"
 unset FAKE_IGNORE_MANAGED_BY
 check "04 no public bindings left" sh -c "! grep -q -E 'allUsers|allAuthenticatedUsers' '$FAKE_ROOT/gcs/images-for-cms/iam.json'"
 check "04 kept project bindings" grep -q projectOwner "$FAKE_ROOT/gcs/images-for-cms/iam.json"
