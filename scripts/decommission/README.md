@@ -213,9 +213,9 @@ Also check test 40 by hand once: `gh repo clone cjoshmartin-com/cjoshmartin-back
 - **Steps 1 and 4 could not run.** The Dokku server (`159.203.93.178`) answered no ping, SSH, HTTP or HTTPS, while other hosts did. Josh confirmed it was already destroyed. There is no final Postgres dump.
 - **Step 2** ran with `--without-pg-dump`: `archive/2026-12-08/` holds `wagtail-export.zip`, `dumpdata.json`, `gcs-file-list.txt` and `SHA256SUMS`, each verified.
 - **Step 3** created `cjoshmartin-com/cjoshmartin-backend-archive`, checked a fresh mirror clone (no `secrets.json`, gitleaks clean, the same files) and archived it.
-- **Step 5** (the GoDaddy record) is Josh's and was still open: the name servers still answered `159.203.93.178`.
+- **Step 5:** Josh deleted the `backend` record at GoDaddy later the same day.
 - **Step 6** ran with `--include-legacy-sa`: no public grants, public access prevention enforced, an old image URL answers 403, and both service accounts have no user-managed keys.
-- **Step 7:** `05-verify.sh --without-pg-dump` passed every row except 37 (the DNS record) and D10, which needs `--ssh` and a server that answers.
+- **Step 7:** after step 5, `05-verify.sh --without-pg-dump` passed every row, 37 included, except D10, which needs `--ssh` and a server that answers. Public resolvers (1.1.1.1, 8.8.8.8) no longer had the record either.
 
 ## Decisions for Josh (found while preparing; not in the approved plan)
 

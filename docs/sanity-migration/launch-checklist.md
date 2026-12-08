@@ -94,11 +94,8 @@ If something goes wrong after the merge, see the
 
 Google and the social sites keep their old copy of the site until they read it again.
 
-- [ ] **Google Search Console.** If the site is not in Search Console yet, add it first. Then:
-  - Use URL Inspection on `https://cjoshmartin.com/` and click "Request indexing". Google then reads
-    the new favicon and the new title sooner. The favicon can still take days to weeks to show in
-    the results.
-  - Submit `https://cjoshmartin.com/sitemap.xml` in the Sitemaps report.
+- **Google Search Console** (request indexing, submit the sitemap) is its own ticket now:
+  [#12](https://github.com/cjoshmartin/cjoshmartin-frontend/issues/12).
 - [ ] **Refresh the link previews** of the home page, and of each page you are about to share:
   - Facebook: [Sharing Debugger](https://developers.facebook.com/tools/debug/), then "Scrape Again".
   - LinkedIn: [Post Inspector](https://www.linkedin.com/post-inspector/).
@@ -114,10 +111,10 @@ Google and the social sites keep their old copy of the site until they read it a
       backup workflow only works from `main`, so do this after the merge:
       [step 6 of the morning sequence](morning-report.md#6-backups). Done on 2026-12-06: tests
       32–36 pass, and `production` is backed up every Sunday at 09:00 UTC.
-- [ ] **Turn off the old site, only when you are ready:** lock down the old bucket, archive and
+- [x] **Turn off the old site, only when you are ready:** lock down the old bucket, archive and
       destroy the Wagtail app, delete the `backend` DNS record, then tests I (37–41):
       [step 7 of the morning sequence](morning-report.md#7-security-lockdown-and-teardown-only-after-your-go-ahead).
-      Each script does a dry run first. Done on 2026-12-08 except the DNS record
+      Each script does a dry run first. Done on 2026-12-08
       ([the run](../../scripts/decommission/README.md#the-run-of-2026-12-08)):
   - [x] The old bucket is private and both leaked keys are deleted. The original photos are no
         longer public.
@@ -125,8 +122,8 @@ Google and the social sites keep their old copy of the site until they read it a
         archived.
   - [x] The Wagtail app was already gone, so there is no final Postgres dump. The archive holds
         the Wagtail export with Django's `dumpdata.json`.
-  - [ ] Delete the `backend` A record at GoDaddy, then run
-        `scripts/decommission/05-verify.sh --without-pg-dump` for test 37.
+  - [x] The owner deleted the `backend` A record at GoDaddy, and
+        `scripts/decommission/05-verify.sh --without-pg-dump` passes test 37.
 - [x] **Mux:** revoke the token, which nothing uses now:
       [step 8 of the morning sequence](morning-report.md#8-mux-revoke-the-token). Revoked on
       2026-12-08 (the Mux API answers 401), and its lines are gone from `secrets.env`.
@@ -139,8 +136,8 @@ Google and the social sites keep their old copy of the site until they read it a
       [unresolved findings](morning-report.md#unresolved-findings). Decided on 2026-12-08: the
       bucket grants and both keys are gone (findings 1 and 3), the old repo is archived (2), and
       findings 5, 23, 25 and 26 are accepted as they are. For finding 30, `main` never held the
-      full sha1s (PR #6 was squash-merged); only GitHub Support can remove PR #6's old commits
-      (section 4 of the [handoff](HANDOFF.md)).
+      full sha1s (PR #6 was squash-merged); only GitHub Support can remove PR #6's old commits,
+      and the owner decided not to ask for now (section 4 of the [handoff](HANDOFF.md)).
 - [x] **Local clean-up** of the migration's scratch data on this Mac:
       [step 11 of the morning sequence](morning-report.md#11-clean-up-local-scratch-data-outside-git-any-time).
       Done on 2026-12-08: all of `tmp/`, the test backups, the dataset exports and the recreate

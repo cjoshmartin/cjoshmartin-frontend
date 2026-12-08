@@ -67,8 +67,8 @@ is left is the owner's (section 3). Nothing is running in the background.
 - **Mux.** Fully removed: 0 assets in the account. The owner revoked the token on 2026-12-08 (the
   API now answers 401), and its lines are gone from `secrets.env`.
 - **Old site.** Gone. By 2026-12-08 the Dokku server (`159.203.93.178`) answered nothing, and the
-  owner confirmed it was destroyed, so there is no final Postgres dump. The `backend` DNS record
-  still points at it until the owner deletes it at GoDaddy. The scrubbed backend code is in the
+  owner confirmed it was destroyed, so there is no final Postgres dump. The owner deleted the
+  `backend` DNS record the same day. The scrubbed backend code is in the
   private, archived repo `cjoshmartin-com/cjoshmartin-backend-archive`. The old private repo
   `cjoshmartin-com/backend.cjoshmartin.com` (unscrubbed history) is archived.
 - **Old bucket.** `images-for-cms` has been private since 2026-12-08 (teardown step 6): no public
@@ -82,18 +82,15 @@ The owner's steps, in order, are also a checklist in [`launch-checklist.md`](lau
 (2026-12-06), which links to the commands.
 
 The production env vars, the merge (step 4 of the morning report), the revalidation webhook (step
-5), the backups (step 6), the teardown except the DNS record (step 7), the content fixes, the
-open decisions, the local clean-up and the Mux token are done; see section 4. What is left is the
-owner's:
+5), the backups (step 6), the teardown (step 7), the content fixes, the open decisions, the local
+clean-up and the Mux token are done; see section 4. What is left is the owner's:
 
-The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08), and so are tests
-38–41. Test 37 waits for the DNS record.
+The manual tests A–I (1–41) are ticked in the PR #6 description (2026-12-08). D10 (the Dokku app
+is destroyed) cannot be checked, because the server no longer answers.
 
-1. Delete the `backend` A record at GoDaddy (teardown step 5), then run
-   `scripts/decommission/05-verify.sh --without-pg-dump` for test 37.
-2. Search Console and the link-preview refresh (section 3 of the launch checklist).
-3. Optional: ask GitHub Support to dereference PR #6 (finding 30, section 4).
-4. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
+1. Search Console: [#12](https://github.com/cjoshmartin/cjoshmartin-frontend/issues/12).
+2. The link-preview refresh (section 3 of the launch checklist).
+3. Optional: new preview images for the 13 pages that have none of their own and for the 6 whose
    image is smaller than 1200×630 (the Studio warns on each).
 
 ## 4. Changes after the morning report was written
@@ -294,8 +291,9 @@ The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08)
     `--without-pg-dump` (and `05` the same flag for test 41), and archived the Wagtail export,
     `dumpdata.json` and the GCS file list to `gs://cjoshmartin-sanity-backups/archive/2026-12-08/`.
     `02` published and archived the scrubbed backend repo. `04 --include-legacy-sa` made
-    `images-for-cms` private and deleted both user-managed keys. `05-verify.sh` passes every row
-    except 37 (the DNS record is still there) and D10 (it needs SSH to a server that is gone).
+    `images-for-cms` private and deleted both user-managed keys. After the owner deleted the
+    `backend` DNS record, `05-verify.sh` passes every row except D10, which needs SSH to a server
+    that is gone.
     The teardown tests pass (95).
   - **Content fixes** in `production`, approved by the owner: 6 SEO titles, 10 SEO descriptions,
     58 alt texts and 9 preview hotspots, in one transaction across 32 published documents (none
@@ -307,7 +305,8 @@ The manual tests A–H (1–36) are ticked in the PR #6 description (2026-12-08)
     GitHub holds any of the full sha1s, because PR #6 was squash-merged and its branch deleted,
     and the repo has no forks. They remain only in PR #6's old commits, under the read-only
     `refs/pull/6/head`, which no push can change. GitHub Support can dereference the pull request
-    (keeping its conversation) and purge the cached views; the owner sends that request. What the
+    (keeping its conversation) and purge the cached views; the owner decided not to ask for now
+    (2026-12-08). What the
     sha1s pointed to is no longer public: the CDN paths answered 404, and the bucket is private.
   - **Vercel:** `API_URL` removed from Production and Preview.
   - **Mux:** the owner revoked the token. The Mux API now answers 401 to it, and the
