@@ -30,9 +30,22 @@ You run in Claude Code on Josh's machine, with his environment files and Sanity 
 * Never move a ticket to Done, and never move other tickets.
 * When the PR is open, comment its link on the ticket.
 
-## Branch
+## Worktree
 
-Branch from the latest `main`. Use the branch name Linear gives the ticket (for example `joshmartin/rep-231-sitemap-leave-out-maker-projects`).
+Several agents can run at once, so each works in its own git worktree next to the main checkout. Never edit files in the main checkout or in another agent's worktree.
+
+* Run `git fetch origin`. Then create the worktree from the latest `origin/main`, on the branch name Linear gives the ticket, in `../cjoshmartin-frontend-worktrees/<ticket id in lower case>`. For example: `git worktree add ../cjoshmartin-frontend-worktrees/rep-231 -b joshmartin/rep-231-sitemap-leave-out-maker-projects origin/main`.
+* If that worktree already exists, continue in it. If only the branch exists, add the worktree on that branch without `-b`.
+* Env files aren't in git. Copy every `.env*` file from the main checkout's root and `studio/` into the same places in your worktree.
+* Install dependencies in the worktree: `npm ci` in the root, and `npm ci` in `studio/` when you change or run anything there (including `npm run typegen`).
+* Do all work, checks and commits inside your worktree.
+* Don't remove your worktree when you finish. Josh removes it after merging.
+
+## Running at the same time as other agents
+
+* Dev servers: don't use ports 3000 or 3333. Pick free ports (check with `lsof -i :<port>`). Start the site with `npm run dev -- -p <site port>`. Start the Studio from `studio/` with `SANITY_STUDIO_PREVIEW_URL=http://localhost:<site port> npm run dev -- --port <studio port>`. If Sanity refuses the Studio's port (a CORS error), tell Josh. Don't change the project's CORS settings.
+* Staging test documents: start the title of every document you create in `staging` with your ticket ID, for example `<TICKET-ID> test post`. Delete only documents with your own ticket ID.
+* Before you open the PR, rebase on the latest `origin/main` (`git fetch origin && git rebase origin/main`). Fix conflicts, re-run `npm run typegen` if a query or the schema changed, and run all the checks again.
 
 ## Questions
 
