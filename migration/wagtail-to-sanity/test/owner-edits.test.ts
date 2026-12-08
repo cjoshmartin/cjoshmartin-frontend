@@ -51,4 +51,10 @@ describe('owner edits', () => {
     assert.match(describeOwnerEdit(home!), /^homePage\.seo is \{"_type":"seo","title":"Home page"\} \(owner's edit published 2026-12-05T08:41:59Z: /)
     assert.ok(OWNER_EDITS.every((edit) => !edit.field.startsWith('_')), 'system and type fields are never owner edits')
   })
+
+  it('list the staging copy of the home page SEO title that the restore rehearsal made', () => {
+    const [home] = ownerEdits('staging', 'homePage')
+    assert.deepEqual(home?.value, ownerEdits('production', 'homePage')[0]?.value)
+    assert.match(describeOwnerEdit(home!), /^homePage\.seo is \{"_type":"seo","title":"Home page"\} \(owner's edit published 2026-12-06T21:44:04Z: /)
+  })
 })

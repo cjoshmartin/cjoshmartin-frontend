@@ -1,6 +1,7 @@
 /**
- * Changes the owner made in the Studio after the import and decided to keep. Validation accepts
- * exactly these; everything else in a migrated document must still be what the transform made.
+ * Changes the owner made in the Studio after the import and decided to keep, and copies of them
+ * that a restore of one dataset's backup into the other made. Validation accepts exactly these;
+ * everything else in a migrated document must still be what the transform made.
  *
  * Each edit names the dataset, the document, a top-level field and that field's whole value in
  * the dataset, so it can never accept anything else:
@@ -22,7 +23,7 @@ export interface OwnerEdit {
   field: string
   /** The field's whole value in the dataset after the edit. */
   value: unknown
-  /** When the owner published it: the document's _updatedAt then. */
+  /** When the owner published it (or a restore wrote it): the document's _updatedAt then. */
   publishedAt: string
   /** What the owner changed, and the decision to keep it (no final full stop: the report puts it in parentheses). */
   reason: string
@@ -38,6 +39,16 @@ export const OWNER_EDITS: readonly OwnerEdit[] = [
     reason:
       'The owner set the SEO title of Home to "Home page" in the Studio (Wagtail had none) and decided on ' +
       '2026-12-06 to keep it: the home page\'s <title> is "Home page - Josh Martin\'s Website"',
+  },
+  {
+    dataset: 'staging',
+    docId: 'homePage',
+    field: 'seo',
+    value: {_type: 'seo', title: 'Home page'},
+    publishedAt: '2026-12-06T21:44:04Z',
+    reason:
+      'The backup restore rehearsal (manual test 35) copied the production snapshot of 2026-12-06 into ' +
+      'staging, with the owner\'s SEO title on Home; the owner decided on 2026-12-08 to keep it in staging',
   },
 ]
 
