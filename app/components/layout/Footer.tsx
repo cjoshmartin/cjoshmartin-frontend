@@ -11,7 +11,7 @@ export default function Footer() {
         >
           <span style={{ backgroundColor: 'black' }}
           >
-          <s>Hand</s>made by a <a href='https://claude.com/product/claude-code'>clanker</a> and <a href="https://github.com/cjoshmartin" target='_blank'>@cjoshmartin</a>,
+          <s>Hand</s>made by a <a href='https://claude.com/product/claude-code' target='_blank' rel='noopener noreferrer'>clanker</a> and <a href="https://github.com/cjoshmartin" target='_blank'>@cjoshmartin</a>,
           with <a href='https://nextjs.org/' target='_blank'>Next.js</a> and{" "}
           <a href="https://www.sanity.io/" target='_blank'>Sanity</a> (©{new Date().getFullYear()})
           </span>
