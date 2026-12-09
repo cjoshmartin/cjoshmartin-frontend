@@ -96,9 +96,17 @@ export default function TestimonialCard({
         onTouchStart={() => setIsRevealed(true)}
         onTouchEnd={() => setIsRevealed(false)}
       >
+        {/*
+          The art is thousands of symbol characters of real text. It is decoration, so keep it out
+          of the page's text: screen readers skip it (aria-hidden), Google leaves it out of
+          snippets (data-nosnippet), and text extractors such as Readability drop aria-hidden
+          elements. The photo's alt text, in the slot below, stays readable.
+        */}
         <div
           className={styles.image}
           style={{ opacity: isRevealed ? 0 : 1 }}
+          aria-hidden="true"
+          data-nosnippet=""
         >
           {testimonial.asciiArt && <AsciiArtContent art={testimonial.asciiArt} />}
         </div>

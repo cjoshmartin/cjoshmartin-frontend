@@ -1,41 +1,39 @@
 'use client'
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from './TestimonialProgress.module.css'
-import type { TestimonialView } from "@/app/components/Testimonial";
+import type { TestimonialSummary } from "@/app/components/Testimonial";
+import { FIRST_TURN, nextTurn, type RotationState } from "./rotation";
 
 const TESTIMONIAL_CYCLE_DURATION_SECONDS = 30;
 
 interface TestimonialProgressProps {
-  all?: TestimonialView[];
-  onAdvance: (testimonial: TestimonialView) => void;
+  all?: TestimonialSummary[];
+  /** Called with the next testimonial as soon as it is chosen, a whole cycle ahead, so its portrait can load. */
+  onUpcoming?: (testimonial: TestimonialSummary) => void;
+  /** Called when the bar fills. The next cycle starts once it has resolved. */
+  onAdvance: (testimonial: TestimonialSummary) => void | Promise<void>;
 }
 
-export default function TestimonialProgress({ all, onAdvance }: TestimonialProgressProps) {
-  const [testIndex, setTestIndex] = useState<number>(0);
-  const [shownIndices, setShownIndices] = useState<Set<number>>(() => new Set([0]));
+export default function TestimonialProgress({ all, onUpcoming, onAdvance }: TestimonialProgressProps) {
+  const [turn, setTurn] = useState<RotationState>(FIRST_TURN);
+  // The next turn, chosen when this one starts. It is random, so it is chosen in an effect, not
+  // while rendering.
+  const upcoming = useRef<RotationState | null>(null);
 
-  const advanceToRandomTestimonial = () => {
+  useEffect(() => {
     if (!all || all.length < 2) return;
+    const next = nextTurn(all.length, turn);
+    upcoming.current = next;
+    onUpcoming?.(all[next.index]);
+  }, [all, turn, onUpcoming]);
 
-    const shown = new Set(shownIndices);
-    shown.add(testIndex);
+  const advanceToUpcomingTestimonial = async () => {
+    const next = upcoming.current;
+    if (!all || !next) return;
 
-    let candidates = all.map((_, i) => i).filter((i) => !shown.has(i));
-
-    if (candidates.length === 0) {
-      // every testimonial has had a turn - start a fresh cycle
-      candidates = all.map((_, i) => i).filter((i) => i !== testIndex);
-      shown.clear();
-      shown.add(testIndex);
-    }
-
-    const newIndex = candidates[Math.floor(Math.random() * candidates.length)];
-    shown.add(newIndex);
-
-    setShownIndices(shown);
-    setTestIndex(newIndex);
-    onAdvance(all[newIndex]);
+    await onAdvance(all[next.index]);
+    setTurn(next);
   };
 
   if (!all || all.length <= 1) {
@@ -46,10 +44,10 @@ export default function TestimonialProgress({ all, onAdvance }: TestimonialProgr
     <div className={styles.testimonialProgressContainer}>
       <div className={styles.testimonialProgressTrack}>
         <div
-          key={testIndex}
+          key={turn.index}
           className={styles.testimonialProgressFill}
           style={{ animationDuration: `${TESTIMONIAL_CYCLE_DURATION_SECONDS}s` }}
-          onAnimationEnd={advanceToRandomTestimonial}
+          onAnimationEnd={() => void advanceToUpcomingTestimonial()}
         />
       </div>
     </div>

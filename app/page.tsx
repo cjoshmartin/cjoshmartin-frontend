@@ -13,6 +13,7 @@ import { Esty } from './__compoents/Esty'
 import { FocusModes } from './components/Context/FocusMode'
 import PortableTextBody from './components/PortableTextBody/PortableTextBody'
 import { toTestimonialViews } from './components/Testimonial/testimonialView'
+import { withoutAsciiArt } from './components/Testimonial/lazyAsciiArt'
 import { sanityFetch } from '@/sanity/lib/live'
 import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIALS_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
@@ -110,10 +111,11 @@ export default async function Home() {
           author={introAuthor}
           bio={<PortableTextBody value={bio} />}
         />
+        {/* Only the first portrait is in the page: the browser loads the others as they rotate in. */}
         <Testimonial
           title="What People Have To Say,"
           testimonial={testimonials[0]}
-          all={testimonials}
+          all={testimonials.map(withoutAsciiArt)}
         />
 
         {/* <h2
