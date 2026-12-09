@@ -19,6 +19,20 @@ on:
         description: Fingerprint and compare only; write nothing to the bucket
         type: boolean
         default: false
+  # The Sanity deploy workflow (sanity-deploy.yml) calls this to back up production before it
+  # runs a content migration there. Only calls from main can authenticate: the Workload
+  # Identity provider admits only refs/heads/main. The caller grants contents: read,
+  # id-token: write and actions: write, and passes the secrets with `secrets: inherit`.
+  workflow_call:
+    inputs:
+      dataset:
+        description: Sanity dataset to back up (production or staging)
+        type: string
+        default: production
+      dry_run:
+        description: Fingerprint and compare only; write nothing to the bucket
+        type: boolean
+        default: false
 
 # Nothing by default; each job asks for what it needs.
 permissions: {}

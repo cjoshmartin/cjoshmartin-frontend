@@ -72,4 +72,5 @@ Run every check that applies, and fix failures before opening the PR:
 * You may read the `production` dataset. You may read and write the `staging` dataset.
 * Never write to `production`: no content edits, patches, imports or deletes.
 * Test Studio changes with `npm run dev` in `studio/`, against staging. Test the site against staging with `NEXT_PUBLIC_SANITY_DATASET=staging npm run dev`.
-* Deploy the Studio (`npm run deploy` in `studio/`), the schema (`npm run schema:deploy`) or Functions (`npx sanity@latest blueprints deploy`) only after Josh has merged the PR, and only when the ticket needs it.
+* Don't deploy the Studio, the schema or Functions yourself. After Josh merges, the Sanity deploy workflow (`.github/workflows/sanity-deploy.yml`) deploys what the merge changed. See "Deploying" in `studio/README.md`.
+* When existing content has to change, write a content migration in `studio/migrations/` (see its README) and try it on `staging` with a dry run. Merging runs it on `staging`, then backs up `production` and runs it there.

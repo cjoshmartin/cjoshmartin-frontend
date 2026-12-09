@@ -1,0 +1,329 @@
+# Deploys the Sanity side of the site after a merge to main, doing only what the merge needs:
+#   1. the Functions, when studio/functions/ or the Blueprint changed;
+#   2. new content migrations in studio/migrations/: staging, then a production backup, then
+#      production;
+#   3. the hosted Studio with both workspace schemas, when the Studio changed.
+# studio/lib/deploy-plan.ts decides; see studio/README.md and studio/migrations/README.md.
+# Pull requests run the plan and the Studio checks only, with no secrets. The tokens live in the
+# sanity-deploy environment, which only main can use.
+# Design: REP-266.
+name: Sanity deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/**'
+      # The site's testimonial card, which the Studio's testimonial editor also shows.
+      - 'app/components/Testimonial/**'
+      - '.github/workflows/sanity-deploy.yml'
+  pull_request:
+    paths:
+      - 'studio/**'
+      - 'app/components/Testimonial/**'
+      - '.github/workflows/sanity-deploy.yml'
+  workflow_dispatch:
+    inputs:
+      studio:
+        description: Deploy the Studio and both workspace schemas
+        type: boolean
+        default: true
+      functions:
+        description: Deploy the Functions
+        type: boolean
+        default: false
+      migrations:
+        description: Content migration IDs to run on staging, then production (separated by spaces)
+        type: string
+        default: ''
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  # One run at a time on main, in order, and none is cancelled while it waits: a cancelled run
+  # could skip a migration. Each pull request has its own group.
+  group: sanity-deploy-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+  queue: max
+
+env:
+  SANITY_PROJECT_ID: j3vdh6ti
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # gh run list: the last successful deploy, to compare with.
+      actions: read
+    outputs:
+      studio: ${{ steps.plan.outputs.studio }}
+      functions: ${{ steps.plan.outputs.functions }}
+      migrations: ${{ steps.plan.outputs.migrations }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The last successful deploy can be any older commit.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          INPUT_STUDIO: ${{ inputs.studio }}
+          INPUT_FUNCTIONS: ${{ inputs.functions }}
+          INPUT_MIGRATIONS: ${{ inputs.migrations }}
+        # Node runs the TypeScript as is; the warning is about studio/package.json having no "type".
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON studio/scripts/deploy-plan.ts
+
+  checks:
+    name: Studio checks
+    needs: plan
+    if: needs.plan.outputs.studio == 'true' || needs.plan.outputs.functions == 'true' || needs.plan.outputs.migrations != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
+
+      # The Studio's type-check and tests also cover site files they import (../lib, ../sanity),
+      # whose dependencies come from the root package.
+      - name: Install the site's dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Validate the schema
+        run: npm run schema:validate
+
+      - name: Build
+        run: npm run build
+
+  functions:
+    name: Deploy the Functions
+    needs: [plan, checks]
+    if: >-
+      !cancelled() && !failure()
+      && needs.checks.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && needs.plan.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: sanity-deploy
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_FUNCTIONS_DEPLOY_TOKEN }}
+          # The Functions run on linux/arm64, and blueprints deploy installs their dependencies on
+          # this machine: ffmpeg-static must download the arm64 binary (functions/video-to-mp4/README.md).
+          npm_config_platform: linux
+          npm_config_arch: arm64
+        run: npx sanity blueprints deploy --message "Sanity deploy workflow, ${GITHUB_SHA}"
+
+      # ffmpeg-static downloads its binary in an install script. npm 11 runs such scripts with a
+      # notice; npm 12 skips them unless allowed, which would leave the binary out.
+      - name: Check the bundled ffmpeg binaries
+        run: |
+          for name in video-to-mp4 upload-privacy; do
+            binary="functions/$name/.build/function-$name/node_modules/ffmpeg-static/ffmpeg"
+            file "$binary"
+            if ! file "$binary" | grep -q 'ARM aarch64'; then
+              echo "::error::$binary is not a linux/arm64 binary, so the $name Function fails every run. Fix the deploy and run it again."
+              exit 1
+            fi
+          done
+
+  migrate-staging:
+    name: Migrate staging
+    needs: [plan, checks, functions]
+    if: >-
+      !cancelled() && !failure()
+      && needs.checks.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && needs.plan.outputs.migrations != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: sanity-deploy
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the migrations on staging
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_MIGRATIONS_TOKEN }}
+          # Checked by the plan: migration IDs only, separated by spaces.
+          MIGRATIONS: ${{ needs.plan.outputs.migrations }}
+        run: |
+          for id in $MIGRATIONS; do
+            echo "::group::$id"
+            npx sanity migrations run "$id" --project "$SANITY_PROJECT_ID" --dataset staging --no-dry-run --no-confirm --no-progress
+            echo "::endgroup::"
+          done
+
+  backup:
+    name: Back up production
+    needs: [plan, migrate-staging]
+    if: ${{ !cancelled() && !failure() && needs.migrate-staging.result == 'success' }}
+    permissions:
+      contents: read
+      id-token: write
+      actions: write
+    uses: ./.github/workflows/sanity-backup.yml
+    with:
+      dataset: production
+    secrets: inherit
+
+  migrate-production:
+    name: Migrate production
+    needs: [plan, backup]
+    if: ${{ !cancelled() && !failure() && needs.backup.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: sanity-deploy
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the migrations on production
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_MIGRATIONS_TOKEN }}
+          MIGRATIONS: ${{ needs.plan.outputs.migrations }}
+        run: |
+          for id in $MIGRATIONS; do
+            echo "::group::$id"
+            npx sanity migrations run "$id" --project "$SANITY_PROJECT_ID" --dataset production --no-dry-run --no-confirm --no-progress
+            echo "::endgroup::"
+          done
+
+  studio:
+    name: Deploy the Studio
+    needs: [plan, checks, functions, migrate-production]
+    if: >-
+      !cancelled() && !failure()
+      && needs.checks.result == 'success'
+      && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && needs.plan.outputs.studio == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: sanity-deploy
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_STUDIO_DEPLOY_TOKEN }}
+        # Builds and deploys the hosted Studio and the schema of both workspaces; fails if the
+        # schema deploy fails.
+        run: npx sanity deploy --yes --schema-required
