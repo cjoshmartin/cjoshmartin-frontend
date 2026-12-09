@@ -30,7 +30,7 @@ export interface TestimonialView {
  * Parses a testimonial's stored art. Art that is not the generator's markup is not rendered; the
  * reason is logged on the server so the bad value can be found and regenerated.
  */
-function testimonialAsciiArt(testimonial: NonNullable<TestimonialData>): AsciiArt | null {
+export function testimonialAsciiArt(testimonial: Pick<NonNullable<TestimonialData>, '_id' | 'asciiArt'>): AsciiArt | null {
   // Stega (Visual Editing) can append invisible characters to string fields in Draft Mode.
   const stored = stegaClean(testimonial.asciiArt)
   if (!stored) {

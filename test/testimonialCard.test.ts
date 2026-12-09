@@ -47,12 +47,23 @@ function render(
 
 /** The inside of the portrait (the art's box), from the first tag after `class="image"` to its close. */
 function portrait(markup: string): string {
-  const match = /<div class="image" style="opacity:1">([\s\S]*?)<\/div>/.exec(markup)
+  const match = /<div class="image"[^>]*>([\s\S]*?)<\/div>/.exec(markup)
   assert.ok(match, `no portrait in ${markup}`)
   return match[1]!
 }
 
 describe('TestimonialCard', () => {
+  it('keeps the art out of the page text (screen readers, text extractors, snippets), but not the photo', () => {
+    const markup = render({
+      renderRevealedImage: ({ className, alt }) => createElement('img', { className, alt, src: 'https://cdn.example.com/ada.jpg' }),
+    })
+    // The art box is hidden; the photo and its alt text come after it, outside it.
+    assert.ok(
+      /<div class="image" style="opacity:1" aria-hidden="true" data-nosnippet="">[\s\S]*?<\/div><img class="revealedImage" alt="Ada at her desk"/.test(markup),
+      markup,
+    )
+  })
+
   it('renders the art in the portrait as colored spans and line breaks', () => {
     assert.equal(
       portrait(render()),

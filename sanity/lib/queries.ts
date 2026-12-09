@@ -147,6 +147,11 @@ export const TESTIMONIALS_QUERY = defineQuery(`
   *[_type == "testimonial"] | order(_createdAt desc, _id desc) ${testimonialProjection}
 `)
 
+/** One testimonial's stored art, for /api/testimonials/<id>/ascii-art. */
+export const TESTIMONIAL_ASCII_ART_QUERY = defineQuery(`
+  *[_type == "testimonial" && _id == $id][0]{ _id, asciiArt }
+`)
+
 export const HOME_PAGE_SEO_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
     seo,
