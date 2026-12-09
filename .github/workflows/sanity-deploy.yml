@@ -180,6 +180,8 @@ jobs:
           npm_config_arch: arm64
         run: npx sanity blueprints deploy --message "Sanity deploy workflow, ${GITHUB_SHA}"
 
+      # ffmpeg-static downloads its binary in an install script. npm 11 runs such scripts with a
+      # notice; npm 12 skips them unless allowed, which would leave the binary out.
       - name: Check the bundled ffmpeg binaries
         run: |
           for name in video-to-mp4 upload-privacy; do
