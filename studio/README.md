@@ -23,7 +23,7 @@ Run from this folder after `npm install`.
 |---|---|
 | `npm run dev` | Local Studio at <http://localhost:3333>. Set `SANITY_STUDIO_PREVIEW_URL=http://localhost:3000` to point the Presentation tool at a local Next.js app (default: <https://cjoshmartin.com>). |
 | `npm run build` | Builds to `dist/` and refreshes `schema.json`. |
-| `npm run deploy` | Builds and deploys the hosted Studio and both workspace schemas. |
+| `npm run deploy` | Builds and deploys the hosted Studio and both workspace schemas. Merging to `main` does this for you (see Deploying). |
 | `npm run schema:extract` | Writes `schema.json` (the input for TypeGen). |
 | `npm run schema:validate` | Validates the schema definitions of both workspaces. |
 | `npm run schema:deploy` | Deploys the schema of both workspaces to the Content Lake. |
@@ -45,6 +45,29 @@ Run from this folder after `npm install`.
   `functions/video-to-mp4/settings.ts` holds the MP4 conversion settings (`SETTINGS_VERSION`,
   `buildFfmpegArgs`) that every video converter uses.
 - `test/`: tests for the MP4 settings and the video block helpers (`npm test`, `npm run test:ffmpeg`).
+- `migrations/`: content migrations, run on merge ([`migrations/README.md`](migrations/README.md)).
+- `lib/deploy-plan.ts` and `scripts/deploy-plan.ts`: what the Sanity deploy workflow does for a merge.
+
+## Deploying
+
+The Sanity deploy workflow (`.github/workflows/sanity-deploy.yml`) deploys after every merge to
+`main` that changes this folder (or the site's testimonial card, which the Studio also shows), and
+only what the merge needs (`lib/deploy-plan.ts`):
+
+| What changed | What runs |
+|---|---|
+| `functions/` or `sanity.blueprint.ts` | `blueprints deploy` with `npm_config_platform=linux npm_config_arch=arm64`, then a check that both bundled ffmpeg binaries are linux/arm64 |
+| A migration added to `migrations/` | The migration on `staging`, a backup of `production`, then the migration on `production` ([`migrations/README.md`](migrations/README.md)) |
+| Anything in this folder | `sanity deploy` (the hosted Studio and both workspace schemas), last |
+
+It compares with the last successful run on `main`, so a failed run's work is done again by the
+next one. Pull requests run only the checks (lint, typecheck, tests, schema validation, build).
+**Actions → Sanity deploy → Run workflow** on `main` deploys the Studio, the Functions or given
+migrations by hand.
+
+It uses three robot tokens, kept in the GitHub environment `sanity-deploy`, which only `main` can
+use: `SANITY_STUDIO_DEPLOY_TOKEN` (Deploy Studio role), `SANITY_FUNCTIONS_DEPLOY_TOKEN`
+(Blueprints Deployer, from `blueprints mint-deploy-token`) and `SANITY_MIGRATIONS_TOKEN` (Editor).
 
 ## Notes
 
