@@ -33,7 +33,7 @@ export interface TestimonialProps {
   /** /screen hides the portrait and the job title. */
   hideImage?: boolean
   /**
-   * Use more of a wide screen (the home page): past tablet width the portrait grows from 208px to
+   * Use more of a wide screen (the home and project pages): past tablet width the portrait grows from 208px to
    * 300px and the group from 44rem to 60rem, so the quote gets its full 630px column. Default false.
    */
   wide?: boolean

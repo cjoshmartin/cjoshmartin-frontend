@@ -204,6 +204,11 @@ describe('the page code', () => {
     assert.doesNotMatch(source, /filterHref/)
   })
 
+  it('a project page shows each testimonial with the bigger, wide-screen portrait, as the home page does', () => {
+    const source = read('app/projects/[slug]/page.tsx')
+    assert.match(source, /<Testimonial testimonials=\{\[testimonial\]\} key=\{testimonial\.key\} wide \/>/)
+  })
+
   const replaced = [
     'app/blog/[slug]/GoBackLink',
     'app/projects/ClearFilters.tsx',

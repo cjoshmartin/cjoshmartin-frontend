@@ -195,7 +195,7 @@
               "name": "width",
               "type": "number | string",
               "required": false,
-              "doc": "Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home page)."
+              "doc": "Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home and project pages)."
             },
             {
               "name": "height",
@@ -1933,7 +1933,7 @@
               "name": "wide",
               "type": "boolean",
               "required": false,
-              "doc": "Use more of a wide screen (the home page): past tablet width the portrait grows from 208px to 300px and the group from 44rem to 60rem. Default false."
+              "doc": "Use more of a wide screen (the home and project pages): past tablet width the portrait grows from 208px to 300px and the group from 44rem to 60rem. Default false."
             },
             {
               "name": "portraitCenter",

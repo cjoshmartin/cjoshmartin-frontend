@@ -23,7 +23,7 @@ interface TestimonialProps {
   /** The home page's white block: the section's background and teal links. */
   surface?: "mint" | "paper"
   /**
-   * Use more of a wide screen: a bigger portrait and a wider quote (the home page). With a title,
+   * Use more of a wide screen: a bigger portrait and a wider quote (the home and project pages). With a title,
    * the portrait also sits centered under the heading from 1024px up.
    */
   wide?: boolean

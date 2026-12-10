@@ -153,7 +153,7 @@ export default async function Page(props: Props) {
       </div>
       <div className={styles.testimonials}>
         {testimonials.map((testimonial) => (
-          <Testimonial testimonials={[testimonial]} key={testimonial.key} />
+          <Testimonial testimonials={[testimonial]} key={testimonial.key} wide />
         ))}
       </div>
       <div className={styles.contentArea}>
