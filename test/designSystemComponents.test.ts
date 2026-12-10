@@ -18,6 +18,7 @@ import { RecommendedPostCard } from '../components/design-system/cards/Recommend
 import { Typewriter } from '../components/design-system/content/Typewriter.tsx'
 import { ProgressBar } from '../components/design-system/feedback/ProgressBar.tsx'
 import { startProgressTimer, type TimerApi } from '../components/design-system/feedback/progressTimer.ts'
+import { BAR_WRAP_KEYFRAMES, barWrapAnimation } from '../components/design-system/feedback/segmentedBar.ts'
 import { DitheredImage } from '../components/design-system/media/DitheredImage.tsx'
 import { Testimonial } from '../components/design-system/testimonial/Testimonial.tsx'
 
@@ -88,13 +89,31 @@ describe('ProgressBar looks like the STL viewer bar (segmentedBar.ts)', () => {
   it('draws in black on light surfaces, and without the frame when asked', () => {
     assert.ok(renderToStaticMarkup(createElement(ProgressBar, { value: 1, tone: 'black' })).includes(SEGMENTS('var(--black)')))
     const bare = renderToStaticMarkup(createElement(ProgressBar, { value: 1, track: false, height: 20 }))
-    assert.match(bare, /^<div style="width:100%;height:20px">/)
+    assert.match(bare, /^<div style="position:relative;width:100%;height:20px">/)
     assert.doesNotMatch(bare, /border:/)
   })
 
   it('grows the blocks over the timer', () => {
     const markup = renderToStaticMarkup(createElement(ProgressBar, { duration: 15 }))
     assert.ok(markup.includes(`width:0;${SEGMENTS('var(--mint)')};box-shadow:0 0 6px var(--mint);animation:ds-progress-15 15s linear forwards`))
+  })
+
+  it('plays the viewer\u2019s wrap when it starts over: the same 7 steps of 60ms', () => {
+    // ModelViewer, per 60ms step of its 420ms wrap: fill opacity step % 2 ? 0.1 : 1; old fill
+    // step % 2 ? 0.15 : 1 - step / 7; frame glow 14 - step * 1.5 px with an 8px inner glow.
+    assert.ok(BAR_WRAP_KEYFRAMES.includes('@keyframes ds-bar-blink{0%{opacity:1}14.29%{opacity:0.1}28.57%{opacity:1}42.86%{opacity:0.1}57.14%{opacity:1}71.43%{opacity:0.1}85.71%{opacity:1}100%{opacity:1}}'))
+    assert.ok(BAR_WRAP_KEYFRAMES.includes('@keyframes ds-bar-ghost{0%{opacity:1}14.29%{opacity:0.15}28.57%{opacity:0.714}42.86%{opacity:0.15}57.14%{opacity:0.429}71.43%{opacity:0.15}85.71%{opacity:0.143}100%{opacity:0}}'))
+    assert.match(BAR_WRAP_KEYFRAMES, /@keyframes ds-bar-flare\{0%\{box-shadow:0 0 14px var\(--bar-ink\),inset 0 0 8px [^}]*\}14\.29%\{box-shadow:0 0 12\.5px[^}]*\}[^@]*85\.71%\{box-shadow:0 0 5px[^}]*\}100%\{box-shadow:none\}\}/)
+    assert.deepEqual(barWrapAnimation, { blink: 'ds-bar-blink 420ms step-end', ghost: 'ds-bar-ghost 420ms step-end forwards', flare: 'ds-bar-flare 420ms step-end forwards' })
+  })
+
+  it('does not play the wrap on its first fill, only when it starts over', () => {
+    const markup = renderToStaticMarkup(createElement(ProgressBar, { duration: 30, loop: true }))
+    assert.ok(markup.includes('@keyframes ds-bar-blink{'), 'the keyframes are there for later laps')
+    assert.doesNotMatch(markup, /animation:ds-bar-(ghost|flare)|ds-bar-blink 420ms/)
+    const source = readFileSync(join(import.meta.dirname, '../components/design-system/feedback/ProgressBar.tsx'), 'utf8')
+    assert.match(source, /const wrapped = value == null && start !== firstStart/)
+    assert.match(source, /\(wrapped \? ', ' \+ barWrapAnimation\.blink : ''\)/)
   })
 
   it('is the same bar ModelViewer draws', () => {
