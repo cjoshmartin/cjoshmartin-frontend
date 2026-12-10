@@ -134,6 +134,23 @@ describe('a demo with no matching Sanity document', () => {
   })
 })
 
+describe('the ModelViewer demos', () => {
+  // The stlModel block's scale field (30 on the Mazda Key Holder) is a leftover the site's own
+  // viewer ignores. ModelViewer applies its scale after fitting the model, so passing it blows
+  // the model up past the screen and the viewer shows nothing.
+  it("don't pass Sanity's stlModel scale to ModelViewer", () => {
+    const files = [
+      ...readdirSync(join(ROOT, 'app/design-system'), { recursive: true, encoding: 'utf8' })
+        .filter((file) => file.endsWith('.tsx'))
+        .map((file) => join('app/design-system', file)),
+      'components/design-system/content/RichText.tsx',
+    ]
+    const usages = files.flatMap((file) => Array.from(read(file).matchAll(/<ModelViewer\b[^>]*>/g), ([tag]) => ({ file, tag })))
+    assert.ok(usages.length >= 3, 'expected the two media demos and the RichText block')
+    for (const { file, tag } of usages) assert.doesNotMatch(tag, /\bscale=/, file)
+  })
+})
+
 describe('the page is hidden', () => {
   const site = { name: "Josh Martin's Website", description: 'The work of Josh Martin.', sections: { blogPost: 'Blog', project: 'Projects' } }
 

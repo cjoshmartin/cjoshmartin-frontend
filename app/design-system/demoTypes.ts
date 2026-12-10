@@ -41,11 +41,14 @@ export interface CodeDemo {
   language?: string
 }
 
+/**
+ * No `scale`: the stlModel block's scale field is a leftover the site's own viewer ignores.
+ * ModelViewer applies a scale after fitting the model, so Sanity's 30 blows it up past the screen.
+ */
 export interface ModelDemo {
   source: DemoSource
   url: string
   name: string
-  scale?: number
 }
 
 export interface VideoDemo {

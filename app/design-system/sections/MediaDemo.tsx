@@ -148,10 +148,10 @@ export function MediaDemo({ author, testimonial, wrap, video, model }: Pick<Demo
       {model ? (
         <>
           <Spec label={sourced('ModelViewer · tone="mint" (default) · scroll it into view to power on · drag the model or the bar', model.source)} style={stretch}>
-            <ModelViewer src={model.url} name={model.name} scale={model.scale} />
+            <ModelViewer src={model.url} name={model.name} />
           </Spec>
           <Spec label={sourced('ModelViewer · tone="white"', model.source)} style={stretch}>
-            <ModelViewer src={model.url} name={model.name} scale={model.scale} tone="white" />
+            <ModelViewer src={model.url} name={model.name} tone="white" />
           </Spec>
         </>
       ) : (

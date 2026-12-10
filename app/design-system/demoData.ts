@@ -127,7 +127,7 @@ export function toDemoData(result: Result): DemoData {
           source: source(model._type, model.title, model.slug),
           url: model.model.fileUrl,
           name: model.model.fileName ?? 'model.stl',
-          scale: model.model.scale ?? undefined,
+          // No `scale`: see ModelDemo.
         }
       : null,
     video: video && readyVideo?.url ? { source: source(video._type, video.title, video.slug), url: readyVideo.url } : null,

@@ -363,7 +363,7 @@ export const DESIGN_SYSTEM_QUERY = defineQuery(`{
     _type,
     title,
     "slug": slug.current,
-    "model": body[_type == "stlModel" && defined(file.asset)][0]{ scale, "fileUrl": file.asset->url, "fileName": file.asset->originalFilename }
+    "model": body[_type == "stlModel" && defined(file.asset)][0]{ "fileUrl": file.asset->url, "fileName": file.asset->originalFilename }
   },
   "video": *[${designSystemBodyTypes} && count(body[_type == "video" && conversion.status == "ready"]) > 0]
     | order(date desc, legacy.wagtailId asc)[0]{

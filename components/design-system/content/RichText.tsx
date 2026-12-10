@@ -103,7 +103,9 @@ function components(ids: Map<string, string>): PortableTextComponents {
       },
       stlModel: ({ value }: { value: Extract<BodyItem, { _type: 'stlModel' }> }) => {
         const src = stegaClean(value.fileUrl)
-        return src ? <ModelViewer src={src} name={stegaClean(value.fileName) ?? undefined} scale={value.scale ?? undefined} /> : null
+        // Not value.scale: the site's own viewer ignores it, and ModelViewer, which scales after
+        // fitting the model, would blow it up past the screen. Let ModelViewer fit it.
+        return src ? <ModelViewer src={src} name={stegaClean(value.fileName) ?? undefined} /> : null
       },
       video: ({ value }: { value: Extract<BodyItem, { _type: 'video' }> }) => {
         const src = stegaClean(value.url)
