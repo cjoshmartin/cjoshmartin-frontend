@@ -1,0 +1,162 @@
+/**
+ * Fixes from the REP-242 review in the design-system components the site now uses: the progress
+ * bar's timer (testimonial rotation with reduced motion), the Typewriter's text for screen readers
+ * and crawlers, decorative DitheredImages, and no broken Visual Editing (stega) data in the
+ * testimonial's alt text or a "read next" intro. Nothing here reads Sanity.
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+
+import { vercelStegaCombine } from '@vercel/stega'
+import { stegaClean } from '@sanity/client/stega'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { RecommendedPostCard } from '../components/design-system/cards/RecommendedPostCard.tsx'
+import { Typewriter } from '../components/design-system/content/Typewriter.tsx'
+import { startProgressTimer, type TimerApi } from '../components/design-system/feedback/progressTimer.ts'
+import { DitheredImage } from '../components/design-system/media/DitheredImage.tsx'
+import { Testimonial } from '../components/design-system/testimonial/Testimonial.tsx'
+
+/** Text with a Visual Editing marker on the end, as sanityFetch returns it in Draft Mode. */
+const withStega = (text: string, path: string) => vercelStegaCombine(text, { origin: 'sanity.io', href: `/studio/intent/edit/id=abc;path=${path}` })
+
+describe('ProgressBar timer (progressTimer.ts)', () => {
+  /** Timers that record what was scheduled and cancelled, and run nothing by themselves. */
+  function fakeTimers() {
+    const scheduled: { callback: () => void; ms: number; handle: number }[] = []
+    const cleared: unknown[] = []
+    const timers: TimerApi = {
+      set: (callback, ms) => {
+        const handle = scheduled.length + 1
+        scheduled.push({ callback, ms, handle })
+        return handle
+      },
+      clear: (handle) => cleared.push(handle),
+    }
+    return { timers, scheduled, cleared }
+  }
+
+  it('finishes the 30-second testimonial bar after 30 000 ms, whatever the motion setting', () => {
+    const { timers, scheduled } = fakeTimers()
+    let done = 0
+    startProgressTimer(30, () => done++, timers)
+    assert.deepEqual(scheduled.map((s) => s.ms), [30_000])
+    assert.equal(done, 0, 'nothing fires before the timer does')
+    scheduled[0]!.callback()
+    assert.equal(done, 1)
+  })
+
+  it('uses the bar’s own duration (the kiosk’s 15 s)', () => {
+    const { timers, scheduled } = fakeTimers()
+    startProgressTimer(15, () => {}, timers)
+    assert.deepEqual(scheduled.map((s) => s.ms), [15_000])
+  })
+
+  it('cancels the timer when the bar restarts or unmounts', () => {
+    const { timers, scheduled, cleared } = fakeTimers()
+    const stop = startProgressTimer(30, () => {}, timers)
+    stop()
+    assert.deepEqual(cleared, [scheduled[0]!.handle])
+  })
+
+  it('is what finishes ProgressBar: the bar no longer waits for its fill animation to end', () => {
+    const source = readFileSync(join(import.meta.dirname, '../components/design-system/feedback/ProgressBar.tsx'), 'utf8')
+    assert.match(source, /return startProgressTimer\(duration, /)
+    assert.doesNotMatch(source, /onAnimationEnd/)
+  })
+
+  it('runs on the real setTimeout by default', async () => {
+    let done = false
+    await new Promise<void>((resolve) => startProgressTimer(0.01, () => { done = true; resolve() }))
+    assert.ok(done)
+  })
+})
+
+describe('Typewriter', () => {
+  const TEXT = 'Lets gather a little info about your project so we can better help you and get this process started!'
+  const markup = renderToStaticMarkup(createElement(Typewriter, { text: TEXT }))
+
+  it('puts the whole text in the server HTML, visually hidden but not hidden from screen readers', () => {
+    const hidden = markup.match(/<span style="([^"]*)">([^<]*)<\/span>/)
+    assert.ok(hidden, markup)
+    assert.equal(hidden[2], TEXT)
+    assert.match(hidden[1]!, /position:absolute;width:1px;height:1px/)
+    assert.match(hidden[1]!, /clip-path:inset\(50%\)/)
+  })
+
+  it('hides the typed copy and the cursor from screen readers, and has no aria-label on a plain span', () => {
+    assert.doesNotMatch(markup, /aria-label/)
+    const ariaHidden = Array.from(markup.matchAll(/<span aria-hidden="true"[^>]*>([^<]*)<\/span>/g), (m) => m[1])
+    assert.deepEqual(ariaHidden, ['', '|'])
+  })
+})
+
+describe('DitheredImage', () => {
+  const render = (alt?: string) => renderToStaticMarkup(createElement(DitheredImage, { src: 'https://example.com/a.jpg', alt }))
+  // (React puts a <link rel="preload"> for the photo first.)
+  const frame = (markup: string) => markup.match(/<div ([^>]*)>/)?.[1] ?? ''
+
+  it('is an image named by its alt text', () => {
+    assert.match(frame(render('Ada at her desk')), /^role="img" aria-label="Ada at her desk"/)
+  })
+
+  it('is decorative with an empty or missing alt: hidden from screen readers, no role or label', () => {
+    for (const alt of ['', undefined]) {
+      const attrs = frame(render(alt))
+      assert.match(attrs, /^aria-hidden="true"/, String(alt))
+      assert.doesNotMatch(attrs, /role=|aria-label/, String(alt))
+    }
+  })
+})
+
+describe('DitheredImage with reduced motion', () => {
+  it('renders the same fade in the browser as on the server, so hydration matches (tokens.css zeroes it)', () => {
+    const g = globalThis as { window?: unknown }
+    g.window = { matchMedia: () => ({ matches: true }) }
+    try {
+      const markup = renderToStaticMarkup(createElement(DitheredImage, { src: 'https://example.com/a.jpg', alt: 'A' }))
+      assert.match(markup, /<canvas aria-hidden="true" style="[^"]*transition:opacity 600ms steps\(6\)/)
+    } finally {
+      delete g.window
+    }
+  })
+})
+
+describe('the design-system Testimonial', () => {
+  it('builds the default alt text from the names without their Visual Editing markers', () => {
+    const firstName = withStega('Ada', 'firstName')
+    const lastName = withStega('Lovelace', 'lastName')
+    assert.notEqual(firstName, 'Ada', 'the sample carries stega')
+    const markup = renderToStaticMarkup(
+      createElement(Testimonial, { firstName, lastName, jobTitle: 'Analyst', relationship: 'client', body: 'Hi', photo: 'https://example.com/ada.jpg' }),
+    )
+    assert.match(markup, /role="img" aria-label="Ada Lovelace"/)
+    // The names themselves, in the text, keep their markers for Visual Editing.
+    assert.ok(markup.includes(`>${firstName} ${lastName}</a>`), markup)
+  })
+
+  it('uses photoAlt when there is one', () => {
+    const markup = renderToStaticMarkup(
+      createElement(Testimonial, { firstName: 'Ada', lastName: 'Lovelace', jobTitle: '', relationship: '', body: '', photo: 'https://example.com/ada.jpg', photoAlt: 'Ada at her desk' }),
+    )
+    assert.match(markup, /role="img" aria-label="Ada at her desk"/)
+  })
+})
+
+describe('RecommendedPostCard', () => {
+  it('clamps the intro to 5 lines with CSS, keeping the whole text (and its stega) in the page', () => {
+    const intro = withStega('A long intro. '.repeat(40).trim(), 'intro')
+    const markup = renderToStaticMarkup(createElement(RecommendedPostCard, { title: 'A post', minutes: 3, intro }))
+    const paragraph = markup.match(/<p style="([^"]*)">([\s\S]*?)<\/p>/)
+    assert.ok(paragraph, markup)
+    assert.equal(paragraph[2], intro)
+    assert.equal(stegaClean(paragraph[2]), 'A long intro. '.repeat(40).trim())
+    assert.match(paragraph[1]!, /display:-webkit-box/)
+    assert.match(paragraph[1]!, /-webkit-box-orient:vertical/)
+    assert.match(paragraph[1]!, /-webkit-line-clamp:5/)
+    assert.match(paragraph[1]!, /overflow:hidden/)
+  })
+})

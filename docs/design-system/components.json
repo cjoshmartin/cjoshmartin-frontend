@@ -471,7 +471,7 @@
               "name": "intro",
               "type": "string",
               "required": false,
-              "doc": "Clamped to 5 lines."
+              "doc": "Clamped to 5 lines with CSS (the whole text stays in the page)."
             },
             {
               "name": "image",
@@ -1142,7 +1142,7 @@
               "name": "onComplete",
               "type": "() => void",
               "required": false,
-              "doc": "Called when the bar fills."
+              "doc": "Called when the bar fills, `duration` seconds after it starts (also with reduced motion)."
             },
             {
               "name": "cycleKey",
@@ -1328,7 +1328,8 @@
             {
               "name": "alt",
               "type": "string",
-              "required": false
+              "required": false,
+              "doc": "Alt text, read as the image's name (role=\"img\"). Empty (the default): decorative, hidden from screen readers."
             },
             {
               "name": "width",

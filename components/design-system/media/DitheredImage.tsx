@@ -22,6 +22,7 @@ import { sameOriginImageUrl } from "./imageSrc.ts";
 export interface DitheredImageProps {
   /** Image URL. Must allow CORS (Sanity CDN and Unsplash images go through the same-origin optimizer); otherwise the plain photo shows. */
   src: string;
+  /** Alt text, read as the image's name (role="img"). Empty (the default): decorative, hidden from screen readers. */
   alt?: string;
   /** CSS width. Default "100%". */
   width?: number | string;
@@ -123,8 +124,9 @@ export function DitheredImage({
   const swap = (to: boolean) => setHover(to);
   // `revealed` lets a parent (a card) show the photo when the whole card is hovered.
   const showPhoto = !!revealed || hover;
-  const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fade = reduce ? "none" : "opacity 600ms steps(6)";
+  // The same on the server and in the browser (no hydration mismatch). With reduced motion the
+  // global rule in tokens.css cuts it to 0ms, so the photo swaps at once.
+  const fade = "opacity 600ms steps(6)";
 
   React.useEffect(() => {
     let cancelled = false;
@@ -212,8 +214,9 @@ export function DitheredImage({
   return (
     <div
       ref={wrap}
-      role="img"
-      aria-label={alt}
+      // With alt text it's an image named by it; with none (or "") it's decorative, so it's hidden
+      // from screen readers like an <img alt="">.
+      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
       onMouseEnter={() => reveal && swap(true)}
       onMouseLeave={() => reveal && swap(false)}
       onTouchStart={() => reveal && swap(true)}

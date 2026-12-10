@@ -61,7 +61,7 @@ const INLINE_IMAGE_WIDTH = 800
 /** Room left above a heading its #anchor scrolls to, so the sticky site header doesn't cover it. */
 const HEADING_SCROLL_MARGIN = 100
 
-type HeadingLevel = 2 | 3 | 4 | 5 | 6
+type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 const INTERNAL_LINK_PATHS: Record<string, (slug: string) => string> = {
   blogPost: (slug) => `/blog/${slug}`,
@@ -211,8 +211,8 @@ function components(ids: Map<string, string>): PortableTextComponents {
 
   const blocks = {
     normal: paragraph,
-    // The page's own heading is the h1, so body h1 renders as h2, as on the site.
-    h1: heading(2),
+    // Body h1 stays an h1, as the site's renderer (PortableTextBody) rendered it.
+    h1: heading(1),
     h2: heading(2),
     h3: heading(3),
     h4: heading(4),

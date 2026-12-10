@@ -10,3 +10,4 @@ Dithered image: redraws a photo as a fine 1-bit stipple, mint dots on black, so 
 - Use for portraits and hero photos. Keep product screenshots as plain photos.
 - Other looks, if needed: `pixelSize` 2–5 for grainier/chunkier, `algorithm="atkinson"` or `"bayer"`, `ink="var(--black)" paper="var(--mint)" invert` for black on mint, `mode="color"` to keep the photo's hues.
 - Falls back to the plain photo if the image can't be read (no CORS).
+- With `alt` it is `role="img"` named by the alt text. Without one (or `alt=""`) it is decorative: `aria-hidden`, no role or label, like an `<img alt="">`.

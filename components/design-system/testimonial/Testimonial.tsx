@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { stegaClean } from '@sanity/client/stega'
 
 import { AsciiPortrait } from '../ascii/AsciiPortrait.tsx'
 
@@ -33,6 +34,15 @@ export interface TestimonialProps {
   hideImage?: boolean
 }
 
+/**
+ * The default alt text, the person's name. Without stega: in Draft Mode each name carries its own
+ * invisible Visual Editing marker, and joined in an attribute they'd be read out and confuse the
+ * overlay.
+ */
+function nameAlt(firstName: string, lastName: string): string {
+  return [stegaClean(firstName), stegaClean(lastName)].filter(Boolean).join(' ')
+}
+
 export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone = 'mint', hideImage = false }: TestimonialProps) {
   const sep = <h3 style={{ margin: 0 }}>{'//'}</h3>
   return (
@@ -41,7 +51,7 @@ export function Testimonial({ title, firstName, lastName, jobTitle, relationship
       {/* A white block wherever it sits (the home page, a project page on black): teal links, as on every light surface.
           Centered, so the portrait sits in the middle when the card stacks on a narrow screen. */}
       <div data-surface="paper" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', minHeight: 250, backgroundColor: 'var(--surface-paper)', color: 'var(--on-surface-light)' }}>
-        {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || firstName + ' ' + lastName} />}
+        {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || nameAlt(firstName, lastName)} />}
         <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', margin: 'var(--space-4) 0' }}>
           <div style={{ minHeight: 110, maxWidth: 630 }}>{body}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxWidth: hideImage ? 'initial' : 450 }}>

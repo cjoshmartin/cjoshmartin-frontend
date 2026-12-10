@@ -76,6 +76,12 @@ describe('RichText', () => {
     assert.match(html, /<h6 id="smaller-print"[^>]*><a href="#smaller-print"/)
   })
 
+  it('renders an h1 block as <h1>, as the site always did, with its id and "#" anchor link', () => {
+    const html = render([block('h1', [span('Big News')])])
+    assert.match(html, /<h1 id="big-news" style="[^"]*scroll-margin-top:100px[^"]*"><a href="#big-news"[^>]*><span>Big News<\/span>/)
+    assert.doesNotMatch(html, /<h2/)
+  })
+
   it('gives a heading that contains a link only its id, not a second (nested) link', () => {
     const heading = block('h2', [span('See '), span('the docs', ['l1'])], { markDefs: [{ _type: 'link', _key: 'l1', href: 'https://example.com' }] })
     const html = render([heading])
