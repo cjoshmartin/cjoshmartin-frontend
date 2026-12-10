@@ -177,6 +177,13 @@ describe('the ModelViewer demos', () => {
 
   // With a 0.1–100000 depth range, lines on faces seen almost edge-on (the key holder at 180° and
   // 352°) broke into dots: the depth buffer couldn't tell them from the black body behind them.
+  // "[pause]" while the model turned read as "paused": the label shows the state instead.
+  it('labels the spin toggle with its state, not the action', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /\[\{spinning \? "spinning" : "paused"\}\]<\/button>/)
+    assert.match(source, /title=\{spinning \? "Pause the spin" : "Spin the model"\}/)
+  })
+
   it('fits the camera depth range around the model', () => {
     const source = read('components/design-system/media/ModelViewer.tsx')
     assert.match(source, /camera\.near = Math\.max\(distance - 2 \* radius, distance \/ 100\);/)

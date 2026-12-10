@@ -12,7 +12,8 @@ import { silhouette, smoothEdges } from "./silhouette.ts";
  *     a segmented LOADING bar fills with real download progress.
  *  3. The model appears as a glowing wireframe and spins slowly. The bar becomes a ROTATION dial:
  *     dragging the model or the bar stops the spin; dragging the bar turns the model, and turning
- *     the model moves the bar. [spin] / [pause] toggles it.
+ *     the model moves the bar. The [spinning] / [paused] label shows which it is; clicking it
+ *     toggles the spin.
  * three.js (the site's own npm copy) is loaded with a dynamic import on first view.
  */
 
@@ -367,7 +368,8 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
                 <span>{phase === "ready" ? "ROTATION" : "LOADING"}</span>
                 <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}>
-                  {phase === "ready" && <button type="button" onClick={toggle} style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer", textShadow: "inherit" }}>[{spinning ? "pause" : "spin"}]</button>}
+                  {/* The state, not the action: "[pause]" while it turned read as "paused". The title says what a click does. */}
+                  {phase === "ready" && <button type="button" onClick={toggle} title={spinning ? "Pause the spin" : "Spin the model"} style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer", textShadow: "inherit" }}>[{spinning ? "spinning" : "paused"}]</button>}
                   <span ref={readout}>0%</span>
                 </span>
               </div>
