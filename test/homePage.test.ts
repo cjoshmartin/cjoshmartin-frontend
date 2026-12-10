@@ -166,13 +166,20 @@ describe('the site Testimonial (design-system card + ProgressBar)', () => {
   it('keeps the heading outside the rotating card, on the section’s surface', () => {
     const markup = render({ title: 'What People Have To Say,', surface: 'paper' })
     // (React puts a <link rel="preload"> for the photo first.)
-    assert.match(markup, /<div data-surface="paper" style="width:100%"><div[^>]*><h2[^>]*>What People Have To Say,<\/h2><\/div><div style="opacity:0/)
+    assert.match(markup, /<div data-surface="paper" style="width:100%"><div[^>]*><h2[^>]*><span style="display:inline-block">What People Have To Say,<\/span><\/h2><\/div><div style="opacity:0/)
   })
 
   it('hides the portrait and the job title on /screen', () => {
     const markup = render({ shouldHideImage: true })
     assert.doesNotMatch(markup, /Analyst|role="img"|cdn\.sanity\.io|_next\/image/)
     assert.match(markup, /Ada Lovelace<\/a><\/h3><h3[^>]*>\/\/<\/h3><h3[^>]*>client<\/h3>/)
+  })
+
+  it('lines the portrait up under the heading on the home page (wide, with a title), measured in the browser', () => {
+    const source = read('app/components/Testimonial/Testimonial.tsx')
+    assert.match(source, /const alignUnderTitle = wide && !!title && !shouldHideImage;/)
+    assert.match(source, /setHeadingCenter\(Math\.round\(b\.left \+ b\.width \/ 2 - a\.left\)\)/)
+    assert.match(source, /portraitCenter=\{alignUnderTitle && headingCenter != null \? headingCenter \+ "px" : undefined\}/)
   })
 
   it('renders nothing without a testimonial', () => {

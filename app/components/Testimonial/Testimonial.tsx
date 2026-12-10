@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Testimonial as TestimonialCard } from "@/components/design-system/testimonial/Testimonial";
 import { ProgressBar } from "@/components/design-system/feedback/ProgressBar";
@@ -22,7 +22,10 @@ interface TestimonialProps {
   shouldHideImage?: boolean
   /** The home page's white block: the section's background and teal links. */
   surface?: "mint" | "paper"
-  /** Use more of a wide screen: a bigger portrait and a wider quote (the home page). */
+  /**
+   * Use more of a wide screen: a bigger portrait and a wider quote (the home page). With a title,
+   * the portrait also sits centered under the heading from 1024px up.
+   */
   wide?: boolean
 }
 
@@ -39,6 +42,29 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
   // while rendering.
   const upcoming = useRef<RotationState | null>(null);
   const rotates = testimonials.length > 1;
+  // `wide` with a title: the heading's center, measured from the section's left edge (which is also
+  // the card's), so the card can put the portrait right under it on wide screens.
+  const section = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLSpanElement>(null);
+  const [headingCenter, setHeadingCenter] = useState<number | null>(null);
+  const alignUnderTitle = wide && !!title && !shouldHideImage;
+
+  // Before paint, so the card never shows in the wrong place first. Re-measured when the section
+  // resizes or the heading's font loads.
+  useLayoutEffect(() => {
+    if (!alignUnderTitle) return;
+    const measure = () => {
+      const s = section.current, h = heading.current;
+      if (!s || !h) return;
+      const a = s.getBoundingClientRect(), b = h.getBoundingClientRect();
+      setHeadingCenter(Math.round(b.left + b.width / 2 - a.left));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (section.current) observer.observe(section.current);
+    if (heading.current) observer.observe(heading.current);
+    return () => observer.disconnect();
+  }, [alignUnderTitle]);
 
   useEffect(() => {
     if (!rotates) return;
@@ -57,11 +83,12 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
   }
 
   return (
-    <div data-surface={surface} style={{ width: "100%" }}>
+    <div ref={section} data-surface={surface} style={{ width: "100%" }}>
       {/* The heading stays put while the cards rotate under it. */}
       {title && (
         <div style={{ padding: "var(--space-4) var(--space-4) 0", color: "var(--black)" }}>
-          <h2 style={{ margin: 0, paddingLeft: "var(--space-4)" }}>{title}</h2>
+          {/* The span is what gets measured: as wide as the words, not the whole row. */}
+          <h2 style={{ margin: 0, paddingLeft: "var(--space-4)" }}><span ref={heading} style={{ display: "inline-block" }}>{title}</span></h2>
         </div>
       )}
       <motion.div
@@ -82,6 +109,7 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
           photoAlt={test.imageAlt}
           hideImage={shouldHideImage}
           wide={wide}
+          portraitCenter={alignUnderTitle && headingCenter != null ? headingCenter + "px" : undefined}
         />
       </motion.div>
       {rotates && (

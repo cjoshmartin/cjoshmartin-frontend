@@ -1934,6 +1934,12 @@
               "type": "boolean",
               "required": false,
               "doc": "Use more of a wide screen (the home page): past tablet width the portrait grows from 208px to 300px and the group from 44rem to 60rem. Default false."
+            },
+            {
+              "name": "portraitCenter",
+              "type": "string",
+              "required": false,
+              "doc": "From 1024px up, where the portrait's center goes: a CSS length from the card's left edge (the home page passes its heading's center). Narrower screens keep the centered group."
             }
           ]
         }

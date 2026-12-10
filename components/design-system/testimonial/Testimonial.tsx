@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { stegaClean } from '@sanity/client/stega'
 
 import { AsciiPortrait } from '../ascii/AsciiPortrait.tsx'
@@ -37,6 +37,12 @@ export interface TestimonialProps {
    * 300px and the group from 44rem to 60rem, so the quote gets its full 630px column. Default false.
    */
   wide?: boolean
+  /**
+   * On screens 1024px and wider, where the portrait's center goes: a CSS length from the card's left
+   * edge. The home page passes the center of its "What People Have To Say," heading, so the
+   * portrait sits right under it and the quote follows. Narrower screens keep the centered group.
+   */
+  portraitCenter?: string
 }
 
 /**
@@ -56,6 +62,13 @@ const WIDE_PORTRAIT_WIDTH = 'clamp(208px, calc(208px + (100vw - 768px) * 0.18), 
 const WIDE_PORTRAIT_HEIGHT = `calc(${WIDE_PORTRAIT_WIDTH} * 200 / 208)`
 
 /**
+ * `portraitCenter`: from 1024px the group starts at the left, padded so the portrait's center lands
+ * on --ds-portrait-center (measured from the card's edge; the card and the white block's padding
+ * are 2 × --space-4). !important, to win over the row's inline centering.
+ */
+const PORTRAIT_CENTER_CSS = '@media (min-width: 1024px){[data-testimonial-row][data-portrait-center]{max-width:none!important;justify-content:flex-start!important;padding-left:max(0px,calc(var(--ds-portrait-center) - 2 * var(--space-4) - var(--ds-portrait-w) / 2))}}'
+
+/**
  * The default alt text, the person's name. Without stega: in Draft Mode each name carries its own
  * invisible Visual Editing marker, and joined in an attribute they'd be read out and confuse the
  * overlay.
@@ -64,8 +77,10 @@ function nameAlt(firstName: string, lastName: string): string {
   return [stegaClean(firstName), stegaClean(lastName)].filter(Boolean).join(' ')
 }
 
-export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone, hideImage = false, wide = false }: TestimonialProps) {
+export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone, hideImage = false, wide = false, portraitCenter }: TestimonialProps) {
   const sep = <h3 style={{ margin: 0 }}>{'//'}</h3>
+  const portraitWidth = wide ? WIDE_PORTRAIT_WIDTH : '208px'
+  const anchored = portraitCenter != null && !hideImage
   return (
     <div style={{ width: '100%', padding: 'var(--space-4)', color: 'var(--black)' }}>
       {title && <h2 style={{ margin: 0, paddingLeft: 'var(--space-4)' }}>{title}</h2>}
@@ -77,7 +92,12 @@ export function Testimonial({ title, firstName, lastName, jobTitle, relationship
         {/* The portrait and the text as one group, at most TESTIMONIAL_ROW_MAX wide and centered: on
             wide screens they stay together as they sit at tablet width, instead of the portrait
             drifting to the block's left edge. */}
-        <div data-testimonial-row="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', width: '100%', maxWidth: wide ? TESTIMONIAL_ROW_MAX_WIDE : TESTIMONIAL_ROW_MAX }}>
+        {anchored && <style>{PORTRAIT_CENTER_CSS}</style>}
+        <div
+          data-testimonial-row=""
+          {...(anchored ? { 'data-portrait-center': '' } : {})}
+          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', width: '100%', boxSizing: 'border-box', maxWidth: wide ? TESTIMONIAL_ROW_MAX_WIDE : TESTIMONIAL_ROW_MAX, ...(anchored ? { '--ds-portrait-center': portraitCenter, '--ds-portrait-w': portraitWidth } : {}) } as CSSProperties}
+        >
           {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || nameAlt(firstName, lastName)} {...(wide ? { width: WIDE_PORTRAIT_WIDTH, height: WIDE_PORTRAIT_HEIGHT } : {})} />}
           <div style={{ flex: '1 1 320px', ...(wide ? { maxWidth: 630 } : {}), display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', margin: 'var(--space-4) 0' }}>
             <div style={{ minHeight: 110, maxWidth: 630 }}>{body}</div>

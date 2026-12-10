@@ -209,7 +209,17 @@ describe('the design-system Testimonial', () => {
     // The white block: padded on every side, so the portrait never touches its edge on the black page.
     assert.match(markup, /<div data-surface="paper" style="display:flex;align-items:center;justify-content:center;min-height:250px;padding:var\(--space-4\);box-sizing:border-box;[^"]*">/)
     // The portrait and the text in one centered group, capped at its tablet width.
-    assert.match(markup, /<div data-testimonial-row="" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var\(--space-8\);width:100%;max-width:44rem"><div style="position:relative;min-width:208px/)
+    assert.match(markup, /<div data-testimonial-row="" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var\(--space-8\);width:100%;box-sizing:border-box;max-width:44rem"><div style="position:relative;min-width:208px/)
+    assert.doesNotMatch(markup, /data-portrait-center/, 'centered unless told where the portrait goes')
+  })
+
+  it('puts the portrait\u2019s center at portraitCenter from 1024px up (under the home page heading)', () => {
+    const props = { firstName: 'Ada', lastName: 'Lovelace', jobTitle: 'Analyst', relationship: 'client', body: 'Hi', photo: 'https://example.com/ada.jpg', wide: true, portraitCenter: '222px' }
+    const markup = renderToStaticMarkup(createElement(Testimonial, props))
+    assert.ok(markup.includes('<style>@media (min-width: 1024px){[data-testimonial-row][data-portrait-center]{max-width:none!important;justify-content:flex-start!important;padding-left:max(0px,calc(var(--ds-portrait-center) - 2 * var(--space-4) - var(--ds-portrait-w) / 2))}}</style>'), markup)
+    assert.match(markup, /<div data-testimonial-row="" data-portrait-center="" style="[^"]*--ds-portrait-center:222px;--ds-portrait-w:clamp\(208px, calc\(208px \+ \(100vw - 768px\) \* 0\.18\), 300px\)"/)
+    // No portrait (/screen), nothing to line up.
+    assert.doesNotMatch(renderToStaticMarkup(createElement(Testimonial, { ...props, hideImage: true })), /data-portrait-center|@media/)
   })
 
   it('uses more of a wide screen with `wide` (the home page): a portrait growing to 300px, a 60rem group, a 630px quote', () => {
