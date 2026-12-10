@@ -121,7 +121,7 @@ export default async function Page(props: Props) {
     notFound()
   }
 
-  const { _id, title, body, date, legacyId, author, heroMedia, contentImage, isUnlisted } = post;
+  const { title, body, date, author, heroMedia, contentImage, isUnlisted } = post;
 
   // The outline and the rendered headings use the same ids (lib/portableText.ts).
   const content = getHeadings(body);
@@ -177,9 +177,8 @@ export default async function Page(props: Props) {
           />
           <RecommendatedPost slug={params.slug} />
           <Comments
+            section="blog"
             slug={params.slug}
-            identifier={legacyId != null ? String(legacyId) : _id}
-            title={stegaClean(title) ?? ''}
           />
         </div>
       </div>

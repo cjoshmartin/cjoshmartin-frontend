@@ -194,7 +194,6 @@ export const PROJECT_QUERY = defineQuery(`
     "slug": slug.current,
     isUnlisted,
     client,
-    "legacyId": legacy.wagtailId,
     heroMedia,
     contentImage,
     "mediums": mediums[]->title,
@@ -256,7 +255,6 @@ export const BLOG_POST_QUERY = defineQuery(`
     "slug": slug.current,
     date,
     isUnlisted,
-    "legacyId": legacy.wagtailId,
     heroMedia,
     contentImage,
     author->{

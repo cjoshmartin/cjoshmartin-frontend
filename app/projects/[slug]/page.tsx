@@ -3,7 +3,6 @@ import Testimonial from "@/app/components/Testimonial";
 import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
 import { Metadata } from "next";
 import { notFound } from 'next/navigation';
-import { stegaClean } from '@sanity/client/stega';
 import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
@@ -98,13 +97,11 @@ export default async function Page(props: Props) {
   }
 
   const {
-    _id,
     title,
     body,
     heroMedia,
     contentImage,
     client,
-    legacyId,
     isUnlisted,
   } = project;
   const medium = tagTitles(project.mediums);
@@ -152,9 +149,8 @@ export default async function Page(props: Props) {
       </div>
       {/* <AuthorInfo {...author} /> */}
       <Comments
+        section="projects"
         slug={params.slug}
-        identifier={legacyId != null ? String(legacyId) : _id}
-        title={stegaClean(title) ?? ''}
       />
     </div>
   );

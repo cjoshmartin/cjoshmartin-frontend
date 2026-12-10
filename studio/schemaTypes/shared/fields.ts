@@ -42,8 +42,8 @@ export function seoField() {
 }
 
 /**
- * Wagtail provenance, written once by the migration and never edited. `legacy.wagtailId` is the
- * Disqus thread identifier for migrated pages, so it must stay unchanged.
+ * Wagtail provenance, written once by the migration and never edited. `legacy.wagtailId` keys the
+ * migrated pages' old Disqus threads in a Disqus export, so it must stay unchanged.
  */
 export function legacyField() {
   return defineField({
