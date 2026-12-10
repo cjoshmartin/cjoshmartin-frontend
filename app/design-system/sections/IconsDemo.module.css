@@ -1,0 +1,56 @@
+/*
+ * The icon set grid of the Icons demo (IconsDemo.tsx), from the handoff's "Pixel Icon Library":
+ * square tiles on 1px rules. Hover turns the tile mint; the selected tile is a mint block with
+ * black text, like the active nav link.
+ */
+
+.set {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  border-top: 1px solid var(--gray-2);
+  border-left: 1px solid var(--gray-2);
+}
+
+.tile {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-right: 1px solid var(--gray-2);
+  border-bottom: 1px solid var(--gray-2);
+  color: var(--foreground);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.tile:hover {
+  color: var(--mint);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+
+.tile[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--primary-foreground);
+}
+
+.glyph {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-48);
+  line-height: 1;
+}
+
+.name {
+  font-size: var(--text-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

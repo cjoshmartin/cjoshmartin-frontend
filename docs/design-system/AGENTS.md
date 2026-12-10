@@ -16,6 +16,8 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | `components/design-system/fonts.ts`, `fonts/` | Silkscreen (OFL) through `next/font/local`. IBM Plex Mono comes from `app/layout.tsx` (`--font-ibm-plex-mono`). |
 | `components/design-system/<group>/<Name>.tsx` | The components. Named exports, a `<Name>Props` interface with JSDoc on every prop, inline styles using tokens. |
 | `components/design-system/tokenMap.ts` | The token map as data, rendered on `/design-system`. |
+| `components/design-system/icons/` | The pixel icons: `PixelIcon`, its engine (`pixelGrid.ts`), the set (`registry.ts`) and one file per icon in `pixel/`. |
+| `docs/design-system/pixel-icons.md` | The icon style rules, and how to add a Tabler icon. |
 | `app/design-system/` | The `/design-system` page: foundations, token map, terminal feel and a demo of every component, with live content from Sanity. |
 | `docs/design-system/components.json` | Every component: path, description, exports, props with types and docs. |
 | `docs/design-system/components/<group>/<Name>.prompt.md` | Usage notes: when to use it, an example, behavior details. |
@@ -51,6 +53,8 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Typing effect | `Typewriter` | |
 | Tags and filtering | `Tag`, `TagFilter`, `ClearFiltersButton` | A `Tag` without `href` or `onClick` is a plain label (project page). |
 | Notice bar, loading | `Banner`, `Spinner`, `ProgressBar` | Banner has no red; it's white with black text. |
+| Any icon (beside text, in a button, a tag, a heading) | `PixelIcon` | Tabler names (`external-link`, `brand-github`). Fits the text size, sits on the baseline, `currentColor`. `label` for icon-only use. |
+| An icon the set doesn't have yet | `docs/design-system/pixel-icons.md` | `npm run icons:tabler -- <name>` traces it from Tabler; draw the masters by hand; `npm run icons:check -- <name>`. |
 | Testimonial | `Testimonial` | Dithered portrait that reveals the photo. |
 | ASCII background / portrait | `AsciiFluid`, `AsciiPortrait` | `AsciiFluid` wraps the site's own `components/ui/ascii-fluid.tsx`. |
 
@@ -89,7 +93,7 @@ Don't:
 - **Tokens are global.** They live on `:root` (`tokens.css`, imported by `app/globals.css`), and `app/layout.tsx` sets the font variables (`--font-ibm-plex-mono`, `--font-silkscreen`) on `<html>`, the same element, so `--font-mono` and `--font-display` resolve. The element defaults are in `@layer base`, so Tailwind utility classes still override them. `app/globals.css` has no palette of its own any more (REP-242).
 - **Pretext** (`WrapText`, `MediaWrap`) is the `@chenglou/pretext` npm package (1.0.0), loaded on first use. Its `layoutNextLineRange` takes `(prepared, width, cursor)`. Both components fall back to normal CSS wrapping until Pretext and the font load.
 - **three.js** (`ModelViewer`) is the installed `three` package, loaded when the viewer scrolls into view.
-- **Icons**: Font Awesome through `@fortawesome/react-fontawesome`, as on the rest of the site. Only `faCircleXmark` and `faArrowUpRightFromSquare` are used.
+- **Icons**: the system's icons are the pixel icons (`PixelIcon`, `docs/design-system/pixel-icons.md`). Four components still use Font Awesome through `@fortawesome/react-fontawesome`: `faCircleXmark` (ClearFiltersButton) and `faArrowUpRightFromSquare` (ProjectCard, ProjectTile, Sources). Use `PixelIcon` for anything new. `PixelIcon` with `size` renders on the server; without it, a small client component measures the text after hydration.
 - **Images and CORS**: the dither reads pixels on a canvas, which needs a CORS-readable image. `cdn.sanity.io` answers cross-origin requests only from the origins in the Sanity project's CORS list (the site, Vercel previews, localhost:3000). So the components load Sanity and Unsplash images through the site's own optimizer, `/_next/image` (`media/imageSrc.ts`), which works from any origin. STL files still load straight from the CDN, so a dev server on an unlisted port can't show a model.
 - **Inline styles** can't use media queries. Components wrap with flexbox and grid instead of switching at exactly 1200px. In page code, use the `desktop:` (1200px) breakpoint.
 - **Links**: components that take an `href` (Button, PostCard, ProjectTile) render it through `navigation/SiteLink.tsx`: a `next/link` for a path on the site (client-side navigation and prefetch), a plain `<a>` for other sites, `mailto:`, `/design-system` or a `target`. Tag uses `next/link` for its `href` too.
