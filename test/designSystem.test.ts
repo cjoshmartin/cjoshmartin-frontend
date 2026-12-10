@@ -174,6 +174,14 @@ describe('the ModelViewer demos', () => {
     assert.match(source, /new THREE\.EdgesGeometry\(geom, CREASE_ANGLE\)/)
     assert.match(source, /polygonOffsetFactor: 4, polygonOffsetUnits: 4/)
   })
+
+  // With a 0.1–100000 depth range, lines on faces seen almost edge-on (the key holder at 180° and
+  // 352°) broke into dots: the depth buffer couldn't tell them from the black body behind them.
+  it('fits the camera depth range around the model', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /camera\.near = Math\.max\(distance - 2 \* radius, distance \/ 100\);/)
+    assert.match(source, /camera\.far = distance \+ 2 \* radius;/)
+  })
 })
 
 describe('the page is hidden', () => {

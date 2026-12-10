@@ -211,6 +211,13 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
       const wipeScene = new THREE.Scene(), wipeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       wipeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })));
       group.scale.setScalar(scale != null ? scale : 15 / Math.max(geom.boundingSphere ? geom.boundingSphere.radius : 0, 0.0001));
+      // Fit the camera's depth range tightly around the model. With the old 0.1–100000 range the
+      // depth buffer couldn't tell an edge from the black body just behind it, so lines on faces
+      // seen almost edge-on (the key holder at 180° and 352°) broke up into dots.
+      const radius = (geom.boundingSphere ? geom.boundingSphere.radius : 0) * group.scale.x;
+      const distance = camera.position.length();
+      camera.near = Math.max(distance - 2 * radius, distance / 100);
+      camera.far = distance + 2 * radius;
       scene.add(group);
       const size = () => {
         const w = el.clientWidth, h = el.clientHeight;
