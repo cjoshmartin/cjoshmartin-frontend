@@ -170,7 +170,8 @@ describe('the ModelViewer demos', () => {
   // not to cover them. Checked by eye in a browser; WebGL doesn't run under node --test.
   it('draws edges from 10° and keeps the black body behind them', () => {
     const source = read('components/design-system/media/ModelViewer.tsx')
-    assert.match(source, /new THREE\.EdgesGeometry\(geom, 10\)/)
+    assert.match(source, /const CREASE_ANGLE = 10;/)
+    assert.match(source, /new THREE\.EdgesGeometry\(geom, CREASE_ANGLE\)/)
     assert.match(source, /polygonOffsetFactor: 4, polygonOffsetUnits: 4/)
   })
 })

@@ -3,6 +3,8 @@
 import * as React from "react";
 import type * as Three from "three";
 
+import { silhouette, smoothEdges } from "./silhouette.ts";
+
 /*
  * 3D model viewer as an old CRT terminal. From app/components/STLFileArea.tsx, restyled:
  *  1. Scrolls into view → the tube powers on (a dot, then the frame grows out in echoing rings).
@@ -56,6 +58,12 @@ interface ViewerState {
 }
 
 const TAU = Math.PI * 2;
+/**
+ * An edge is drawn where its two faces meet at this many degrees or more. At 15° the shallow creases
+ * and the rounded parts lost their lines; at 5° every facet of a fillet is drawn, as solid hatching.
+ * Smooth edges below it are drawn only while they are on the outline (silhouette.ts).
+ */
+const CREASE_ANGLE = 10;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const dots = (label: string, status: string, w = 40) => label + " " + ".".repeat(Math.max(3, w - label.length)) + " " + status;
 function resolveColor(el: HTMLElement, c: string): number {
@@ -186,9 +194,20 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
       // well back (offset 4, not 1), or it covers the edges along the outline and they break up.
       group.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 })));
       const lineMat = new THREE.LineBasicMaterial({ color, transparent: true });
-      // An edge is drawn where its two faces meet at 10° or more. At 15° the shallow creases and
-      // the rounded parts lost their lines; at 5° every facet of a fillet is drawn, as solid hatching.
-      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, 10), lineMat));
+      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, CREASE_ANGLE), lineMat));
+      // The outline of the rounded sides, which have no creases to draw: the smooth edges between a
+      // face turned to the camera and one turned away, found again every frame as the model turns.
+      const smooth = smoothEdges(geom.attributes.position.array, CREASE_ANGLE);
+      const outline = new Float32Array(smooth.count * 6);
+      const outlineAttr = new THREE.BufferAttribute(outline, 3).setUsage(THREE.DynamicDrawUsage);
+      const outlineGeom = new THREE.BufferGeometry();
+      outlineGeom.setAttribute("position", outlineAttr);
+      outlineGeom.setDrawRange(0, 0);
+      const outlineLines = new THREE.LineSegments(outlineGeom, lineMat);
+      // Its points change every frame, so its bounding sphere would go stale.
+      outlineLines.frustumCulled = false;
+      group.add(outlineLines);
+      const eye = new THREE.Vector3();
       const wipeScene = new THREE.Scene(), wipeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       wipeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })));
       group.scale.setScalar(scale != null ? scale : 15 / Math.max(geom.boundingSphere ? geom.boundingSphere.radius : 0, 0.0001));
@@ -223,6 +242,10 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
         }
         if (s.spinning) s.angle = (s.angle + speed) % TAU;
         group.rotation.set(s.tilt, s.angle, 0);
+        group.updateMatrixWorld();
+        group.worldToLocal(eye.copy(camera.position));
+        outlineGeom.setDrawRange(0, silhouette(smooth, eye, outline));
+        outlineAttr.needsUpdate = true;
         const a = ((s.angle % TAU) + TAU) % TAU;
         // Wrapping past 360°/0°: the old fill drops out in stepped flickers (like a CRT redraw)
         // while the border flares, so the jump reads as a deliberate carriage return.
