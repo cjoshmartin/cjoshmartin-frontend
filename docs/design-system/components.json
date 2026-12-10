@@ -1849,7 +1849,7 @@
       "group": "testimonial",
       "path": "components/design-system/testimonial/Testimonial.tsx",
       "docs": "docs/design-system/components/testimonial/Testimonial.prompt.md",
-      "description": "White testimonial card with a dithered portrait, attribution line and quote.",
+      "description": "White testimonial card with a dithered portrait, attribution line and quote. Padded on every side; the portrait and quote stay together in a centered group at most 44rem wide.",
       "exports": [
         "Testimonial"
       ],

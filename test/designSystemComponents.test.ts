@@ -201,6 +201,16 @@ describe('the design-system Testimonial', () => {
     )
     assert.match(markup, /role="img" aria-label="Ada at her desk"/)
   })
+
+  it('pads the white block and keeps the portrait and quote together, centered, at most 44rem wide', () => {
+    const markup = renderToStaticMarkup(
+      createElement(Testimonial, { firstName: 'Ada', lastName: 'Lovelace', jobTitle: 'Analyst', relationship: 'client', body: 'Hi', photo: 'https://example.com/ada.jpg' }),
+    )
+    // The white block: padded on every side, so the portrait never touches its edge on the black page.
+    assert.match(markup, /<div data-surface="paper" style="display:flex;align-items:center;justify-content:center;min-height:250px;padding:var\(--space-4\);box-sizing:border-box;[^"]*">/)
+    // The portrait and the text in one centered group, capped at its tablet width.
+    assert.match(markup, /<div data-testimonial-row="" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var\(--space-8\);width:100%;max-width:44rem"><div style="position:relative;min-width:208px/)
+  })
 })
 
 describe('RecommendedPostCard', () => {
