@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { designSystemMetadata, DESIGN_SYSTEM_PAGE } from '../app/design-system/metadata.ts'
 import { CardsDemo } from '../app/design-system/sections/CardsDemo.tsx'
 import { TestimonialDemo } from '../app/design-system/sections/TestimonialDemo.tsx'
+import { mediaWrapHeight } from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
 import { isStandalonePage, showsSiteFooter, showsSiteNav } from '../lib/siteChrome.ts'
@@ -214,5 +215,25 @@ describe('sameOriginImageUrl', () => {
     for (const src of ['/local.jpg', 'data:image/png;base64,AAAA', 'https://example.com/a.jpg']) {
       assert.equal(sameOriginImageUrl(src), src)
     }
+  })
+})
+
+describe('MediaWrap media height', () => {
+  // The NextMe 2.0 video is an iPhone recording: 886 × 1920.
+  const phone = 1920 / 886
+
+  it('gives a video beside text its own aspect ratio, so the whole frame shows', () => {
+    assert.equal(mediaWrapHeight({ kind: 'video', align: 'right', width: 302, mediaHeight: 220, aspect: phone }), 654)
+    assert.equal(mediaWrapHeight({ kind: 'video', align: 'left', width: 300, mediaHeight: 220, aspect: 9 / 16 }), 169)
+  })
+
+  it('keeps mediaHeight until the video size is known', () => {
+    assert.equal(mediaWrapHeight({ kind: 'video', align: 'right', width: 302, mediaHeight: 220 }), 220)
+    assert.equal(mediaWrapHeight({ kind: 'video', align: 'right', width: 302, mediaHeight: 220, aspect: Number.NaN }), 220)
+  })
+
+  it('keeps mediaHeight for full-width videos and for images', () => {
+    assert.equal(mediaWrapHeight({ kind: 'video', align: 'full', width: 720, mediaHeight: 300, aspect: phone }), 300)
+    assert.equal(mediaWrapHeight({ kind: 'image', align: 'right', width: 302, mediaHeight: 220, aspect: phone }), 220)
   })
 })

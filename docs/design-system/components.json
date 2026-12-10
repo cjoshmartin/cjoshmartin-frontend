@@ -698,7 +698,7 @@
               "name": "mediaHeight",
               "type": "number",
               "required": false,
-              "doc": "Media height in px. Default 220."
+              "doc": "Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows."
             },
             {
               "name": "gap",
