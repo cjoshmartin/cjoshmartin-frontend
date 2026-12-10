@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import styles from './ProjectShower.module.css'
-import Testimonial, { type TestimonialView } from "@/app/components/Testimonial";
-import ShowImage from "@/app/blog/_compoents/ShowImage/ShowImage";
+import Testimonial, { type TestimonialSummary } from "@/app/components/Testimonial";
+import { SiteImage } from "@/components/design-system/media/SiteImage";
+import { DEFAULT_IMAGE, DEFAULT_IMAGE_ALT } from "@/components/design-system/cards/defaultImage";
 
 import { motion } from "framer-motion";
 
@@ -17,7 +18,7 @@ export interface Project {
     medium: string[],
     technologies: string[],
     /** The project's first testimonial. */
-    testimonial?: TestimonialView,
+    testimonial?: TestimonialSummary,
 }
 
 interface ProjectShowerProps {
@@ -82,16 +83,15 @@ export default function ProjectShower(props: ProjectShowerProps) {
             <h4>Medium: {currentProject?.medium?.join(', and ')}</h4>
         </div>
 
-      <ShowImage 
-        url={currentProject?.previewImageUrl}
-        className={styles.placeHolderImage}
-        alt={currentProject?.imageAlt}
-        width={150}
-        height={150}
+      <SiteImage
+        src={currentProject.previewImageUrl ?? DEFAULT_IMAGE}
+        alt={currentProject.previewImageUrl ? currentProject.imageAlt : DEFAULT_IMAGE_ALT}
+        width="100%"
+        height={300}
       />
         {currentProject?.testimonial && (
             <Testimonial
-              testimonial={currentProject.testimonial}
+              testimonials={[currentProject.testimonial]}
               shouldHideImage={true}
             />
           )}
@@ -104,7 +104,7 @@ export default function ProjectShower(props: ProjectShowerProps) {
           initial={{opacity: 0, y: 40, width: 0}}
           animate={{opacity: 1, y: 0, width: `${(progress/setTime) * 100}%`
           }}
-          style={{backgroundColor: 'var(--primary-color)', height: '20px' }} />
+          style={{backgroundColor: 'var(--primary)', height: '20px' }} />
         </motion.div>
       </motion.div>
     );

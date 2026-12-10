@@ -20,7 +20,7 @@ export default async function PortfolioPreview({project_audience}: {project_audi
     const projects = (await getResults(project_audience)).map(toProjectTileProps);
 
     return (
-        // The home page's mint section (app/page.module.css :nth-child(odd)).
+        // The home page's mint section.
         <ProjectPreviewSection
           title="Recent (Personal) Projects"
           projects={projects}

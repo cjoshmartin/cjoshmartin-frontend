@@ -204,7 +204,7 @@ export function TokenMap() {
               <code style={code}>{token}</code>
             </Fragment>
           ))}{' '}
-          are legacy aliases: use the semantic token listed above.
+          were legacy aliases, now removed: use the semantic token listed above.
         </div>
       </div>
     </div>

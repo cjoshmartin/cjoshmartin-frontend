@@ -90,9 +90,16 @@ describe('lib/projects', () => {
 })
 
 describe('Tag and TagFilter', () => {
-  it('Tag with an href is a link to it; without one, a # link', () => {
+  it('Tag with an href is a link to it; with only onClick, a # link', () => {
     assert.deepEqual(hrefs(renderToStaticMarkup(createElement(Tag, { label: 'SWR', count: 1, href: '/projects?technologies=SWR' }))), ['/projects?technologies=SWR'])
-    assert.match(renderToStaticMarkup(createElement(Tag, { label: 'SWR', count: 1 })), /<a href="#"[^>]*>SWR\(1\)<\/a>/)
+    assert.match(renderToStaticMarkup(createElement(Tag, { label: 'SWR', count: 1, onClick: () => {} })), /<a href="#"[^>]*>SWR\(1\)<\/a>/)
+  })
+
+  it('Tag without href or onClick is a plain label: a span with the tag look and no hover scale', () => {
+    const markup = renderToStaticMarkup(createElement(Tag, { label: 'React Native' }))
+    assert.match(markup, /^<span style="[^"]*">React Native<\/span>$/)
+    assert.doesNotMatch(markup, /<a\b|href|transform|transition/)
+    assert.match(markup, /background-color:var\(--background\);color:var\(--color-link\)/)
   })
 
   it('TagFilter links All and each tag through tagHref and marks the selected one', () => {
@@ -159,7 +166,7 @@ describe('the home page project previews', () => {
     assert.deepEqual(hrefs(markup), ['/projects/a', 'https://b.example.com', '/projects?project_type=CLI'])
     assert.match(markup, /<a href="https:\/\/b\.example\.com" target="_blank"/)
     assert.match(markup, /View project website/)
-    assert.match(markup, /<a href="\/projects\?project_type=CLI"[^>]*>See More \(Client\) Projects<\/a>/)
+    assert.match(markup, /<a [^>]*href="\/projects\?project_type=CLI"[^>]*>See More \(Client\) Projects<\/a>/)
   })
 
   it('renders nothing without projects', () => {
@@ -188,6 +195,13 @@ describe('the page code', () => {
     for (const tag of ['<BackLink href="/projects" sticky="desktop" />', '<PageTitle>{title}</PageTitle>', '<Tag ']) {
       assert.ok(source.includes(tag), tag)
     }
+  })
+
+  it('a project page lists its mediums and technologies as plain labels, not links, as before REP-242', () => {
+    const source = read('app/projects/[slug]/page.tsx')
+    assert.equal(source.match(/<Tag key=\{name\} label=\{name\} \/>/g)?.length, 2)
+    assert.doesNotMatch(source, /<Tag [^>]*href=/)
+    assert.doesNotMatch(source, /filterHref/)
   })
 
   const replaced = [

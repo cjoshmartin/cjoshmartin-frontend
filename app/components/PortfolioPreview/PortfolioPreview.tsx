@@ -18,7 +18,7 @@ export default async function PortfolioPreview({project_audience}: {project_audi
   const projects = (await getResults(project_audience)).map(toProjectTileProps)
 
   return (
-    // The home page's white section (app/page.module.css :nth-child(even)).
+    // The home page's white section.
     <ProjectPreviewSection
       title="Recent (Client) Projects"
       projects={projects}

@@ -280,7 +280,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   },
 ]
 
-/** Legacy aliases in app/globals.css that no token replaces one-to-one: use the semantic token above. */
+/** The legacy aliases app/globals.css had: REP-242 replaced each use with the semantic token above and removed them. */
 export const REMOVED_TOKENS = ['--primary-color', '--secondary-color', '--third-color', '--font-color', '--cursor-color', '--visted-link-color']
 
 /** Every token the map has a row for. */

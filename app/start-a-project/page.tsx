@@ -2,13 +2,13 @@
 import styles from './styles.module.css'
 
 import HubSpotForm from "../components/HubSpotForm/HubSpotForm";
-import TypeIt from 'typeit-react';
+import { Typewriter } from '@/components/design-system/content/Typewriter';
 
 export default function Page(){
 
     return (
       <div className={styles.container}>
-        <div className={styles.introSection}>
+        <div className={styles.introSection} data-surface="paper">
           <h1> Start A Project</h1>
           <div
             style={{
@@ -27,10 +27,7 @@ export default function Page(){
               padding: '1rem 2rem'
             }}
           >
-            <TypeIt>
-              Lets gather a little info about your project so we can better help
-              you and get this process started!
-            </TypeIt>
+            <Typewriter text="Lets gather a little info about your project so we can better help you and get this process started!" />
           </div>
           <HubSpotForm />
         </div>

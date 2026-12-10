@@ -10,8 +10,8 @@ import HeaderGenerator from "@/app/components/HeaderGenerator";
 import { Banner } from '@/components/design-system/feedback/Banner';
 import { RichText } from '@/components/design-system/content/RichText';
 import { tagTitles } from '@/lib/projects';
-import { filterHref } from '@/app/projects/__components/projectFilters';
 import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
+import { withoutAsciiArt } from '@/app/components/Testimonial/lazyAsciiArt';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
 import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image';
@@ -138,23 +138,23 @@ export default async function Page(props: Props) {
       <div className={styles.projectInfo}>
         <PageTitle>{title}</PageTitle>
         {client && <h3 style={{ fontWeight: "400" }}>Client: {client}</h3>}
-        {/* Each medium and technology links to /projects filtered by it. */}
+        {/* Each medium and technology is a plain label (a Tag without href), not a link, as before. */}
         <div className={styles.tagRow}>
           <h4>Medium:</h4>
           {medium.map((name) => (
-            <Tag key={name} label={name} href={filterHref({}, 'medium', name)} />
+            <Tag key={name} label={name} />
           ))}
         </div>
         <div className={styles.tagRow}>
           <h5>Technologies:</h5>
           {technologies.map((name) => (
-            <Tag key={name} label={name} href={filterHref({}, 'technologies', name)} />
+            <Tag key={name} label={name} />
           ))}
         </div>
       </div>
       <div className={styles.testimonials}>
         {testimonials.map((testimonial) => (
-          <Testimonial testimonial={testimonial} key={testimonial.key} />
+          <Testimonial testimonials={[withoutAsciiArt(testimonial)]} key={testimonial.key} />
         ))}
       </div>
       <div className={styles.contentArea}>

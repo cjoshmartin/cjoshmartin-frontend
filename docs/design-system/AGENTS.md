@@ -50,7 +50,7 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Service row | `ServiceItem` | |
 | Author box / home hero | `AuthorBio`, `ProfileIntro` | |
 | Typing effect | `Typewriter` | |
-| Tags and filtering | `Tag`, `TagFilter`, `ClearFiltersButton` | |
+| Tags and filtering | `Tag`, `TagFilter`, `ClearFiltersButton` | A `Tag` without `href` or `onClick` is a plain label (project page). |
 | Notice bar, loading | `Banner`, `Spinner`, `ProgressBar` | Banner has no red; it's white with black text. |
 | Testimonial | `Testimonial` | Dithered portrait that reveals the photo. |
 | ASCII background / portrait | `AsciiFluid`, `AsciiPortrait` | `AsciiFluid` wraps the site's own `components/ui/ascii-fluid.tsx`. |
@@ -94,6 +94,7 @@ Don't:
 - **Icons**: Font Awesome through `@fortawesome/react-fontawesome`, as on the rest of the site. Only `faCircleXmark` and `faArrowUpRightFromSquare` are used.
 - **Images and CORS**: the dither reads pixels on a canvas, which needs a CORS-readable image. `cdn.sanity.io` answers cross-origin requests only from the origins in the Sanity project's CORS list (the site, Vercel previews, localhost:3000). So the components load Sanity and Unsplash images through the site's own optimizer, `/_next/image` (`media/imageSrc.ts`), which works from any origin. STL files still load straight from the CDN, so a dev server on an unlisted port can't show a model.
 - **Inline styles** can't use media queries. Components wrap with flexbox and grid instead of switching at exactly 1200px. In page code, use the `desktop:` (1200px) breakpoint.
+- **Links**: components that take an `href` (Button, PostCard, ProjectTile) render it through `navigation/SiteLink.tsx`: a `next/link` for a path on the site (client-side navigation and prefetch), a plain `<a>` for other sites, `mailto:`, `/design-system` or a `target`. Tag uses `next/link` for its `href` too.
 - **Imports inside `components/design-system/`** are relative with an explicit `.ts`/`.tsx` extension, so `npm test` (plain Node) can load them. The few that need the site (`RichText`) use `@/` paths.
 
 ## Using components

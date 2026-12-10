@@ -117,4 +117,4 @@ REP-242: CodeBlock highlights with react-syntax-highlighter (Prism) and a style 
 
 ## Removed with no replacement
 
-`--primary-color`, `--secondary-color`, `--third-color`, `--font-color`, `--cursor-color`, `--visted-link-color` are legacy aliases: use the semantic token listed above.
+`--primary-color`, `--secondary-color`, `--third-color`, `--font-color`, `--cursor-color`, `--visted-link-color` were legacy aliases. REP-242 replaced every use with the semantic token listed above and removed them from `app/globals.css`.

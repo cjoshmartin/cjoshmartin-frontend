@@ -1,99 +1,95 @@
 'use client'
 
-import { useCallback, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import TestimonialProgress from "@/app/components/TestimonialProgress";
-import LoadingImage from "@/app/components/LoadingImage/LoadingImage";
-import TestimonialCard from "./TestimonialCard";
-import { createAsciiArtLoader, type TestimonialSummary } from "./lazyAsciiArt";
-import type { TestimonialView } from "./testimonialView";
+import { Testimonial as TestimonialCard } from "@/components/design-system/testimonial/Testimonial";
+import { ProgressBar } from "@/components/design-system/feedback/ProgressBar";
+import { sameOriginImageUrl } from "@/components/design-system/media/imageSrc";
+import type { TestimonialSummary } from "./lazyAsciiArt.ts";
+import { FIRST_TURN, nextTurn, type RotationState } from "./rotation.ts";
+
+const TESTIMONIAL_CYCLE_DURATION_SECONDS = 30;
 
 interface TestimonialProps {
-  /** The testimonial shown first, with its portrait. */
-  testimonial?: TestimonialView;
-  title?: string,
   /**
-   * The home page's rotation, without portraits: each one loads a turn ahead (lazyAsciiArt.ts), so
-   * the page's HTML carries only the portrait it shows.
+   * The testimonials, without their ASCII art (`withoutAsciiArt`): the design-system card draws the
+   * dithered photo, so no portrait art reaches the page. The first one shows first; with two or
+   * more they rotate (rotation.ts), one every 30 seconds under a progress bar.
    */
-  all?: TestimonialSummary[],
+  testimonials: TestimonialSummary[];
+  title?: string,
+  /** /screen hides the portrait and the job title. */
   shouldHideImage?: boolean
+  /** The home page's white block: the section's background and teal links. */
+  surface?: "mint" | "paper"
 }
 
-export default function Testimonial({ testimonial, title, all, shouldHideImage }: TestimonialProps) {
-  const [test , setTest] = useState<TestimonialView | undefined>(testimonial);
-  const [loadAsciiArt] = useState(() =>
-    createAsciiArtLoader(testimonial ? { [testimonial.key]: testimonial.asciiArt } : {}),
-  );
-  const preloadAsciiArt = useCallback(
-    (upcoming: TestimonialSummary) => void loadAsciiArt(upcoming.key),
-    [loadAsciiArt],
-  );
-  // The card changes once the portrait is in, so it always mounts with its art.
-  const showTestimonial = useCallback(
-    async (next: TestimonialSummary) => setTest({ ...next, asciiArt: await loadAsciiArt(next.key) }),
-    [loadAsciiArt],
-  );
+/** Loads a photo the way DitheredImage will, so it comes from the browser cache when its card shows. */
+function preloadPhoto(url: string) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = sameOriginImageUrl(url);
+}
 
-  if(!test){
+export default function Testimonial({ testimonials, title, shouldHideImage = false, surface }: TestimonialProps) {
+  const [turn, setTurn] = useState<RotationState>(FIRST_TURN);
+  // The next turn, chosen when this one starts. It is random, so it is chosen in an effect, not
+  // while rendering.
+  const upcoming = useRef<RotationState | null>(null);
+  const rotates = testimonials.length > 1;
+
+  useEffect(() => {
+    if (!rotates) return;
+    const next = nextTurn(testimonials.length, turn);
+    upcoming.current = next;
+    // A whole cycle ahead, so the photo is in before its card shows.
+    const photo = testimonials[next.index]?.imageUrl;
+    if (photo && !shouldHideImage) preloadPhoto(photo);
+  }, [testimonials, turn, rotates, shouldHideImage]);
+
+  // The list can shrink while the page is open (Sanity Live): fall back to the first one.
+  const test = testimonials[turn.index] ?? testimonials[0];
+  if (!test) {
     // if there is unvaild testimonial then return nothing
     return null;
   }
 
-  const imageUrl = test.imageUrl;
-
   return (
-    <div style={{
-      width: "100%"
-    }}>
-    <div
-      style={{
-        color: "black",
-        padding: "1rem",
-        width: "100%",
-      }}
-    >
+    <div data-surface={surface} style={{ width: "100%" }}>
+      {/* The heading stays put while the cards rotate under it. */}
       {title && (
-        <>
-          <h2 style={{ paddingLeft: "1rem" }}>{title}</h2>
-        </>
+        <div style={{ padding: "var(--space-4) var(--space-4) 0", color: "var(--black)" }}>
+          <h2 style={{ margin: 0, paddingLeft: "var(--space-4)" }}>{title}</h2>
+        </div>
       )}
-
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ease: "easeOut", duration: 0.5 }}
         exit={{ opacity: 0, y: 20 }}
-        key={test.jobTitle}
+        key={test.key}
       >
-        {/* Keyed by testimonial so the hover reveal resets when the rotation moves on. */}
         <TestimonialCard
-          key={test.key}
-          testimonial={test}
+          firstName={test.firstName}
+          lastName={test.lastName}
+          jobTitle={test.jobTitle}
+          relationship={test.relationship}
+          link={test.link}
+          body={test.body}
+          photo={shouldHideImage ? undefined : test.imageUrl}
+          photoAlt={test.imageAlt}
           hideImage={shouldHideImage}
-          renderRevealedImage={
-            imageUrl
-              ? ({ className, alt, isRevealed }) => (
-                  <LoadingImage
-                    className={className}
-                    src={imageUrl}
-                    alt={alt}
-                    fill
-                    sizes="208px"
-                    loading="eager"
-                    wrapperStyle={{ position: "absolute", inset: 0, opacity: isRevealed ? 1 : 0 }}
-                  />
-                )
-              : undefined
-          }
         />
       </motion.div>
-    </div>
-    <TestimonialProgress
-      all={all}
-      onUpcoming={preloadAsciiArt}
-      onAdvance={showTestimonial}
-    />
+      {rotates && (
+        <ProgressBar
+          duration={TESTIMONIAL_CYCLE_DURATION_SECONDS}
+          cycleKey={turn.index}
+          onComplete={() => {
+            if (upcoming.current) setTurn(upcoming.current);
+          }}
+        />
+      )}
     </div>
   );
 }

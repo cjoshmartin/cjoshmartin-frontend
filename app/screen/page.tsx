@@ -2,6 +2,7 @@ import { stegaClean } from '@sanity/client/stega';
 import ProjectShower, { type Project } from './__compoents/ProjectShower';
 import { tagTitles } from '@/lib/projects';
 import { toTestimonialView } from '../components/Testimonial/testimonialView';
+import { withoutAsciiArt } from '../components/Testimonial/lazyAsciiArt';
 import { sanityFetch } from '@/sanity/lib/live';
 import { SCREEN_PROJECTS_QUERY } from '@/sanity/lib/queries';
 import { hasAsset, imageUrl } from '@/sanity/lib/image';
@@ -28,7 +29,8 @@ async function getData(): Promise<Project[]>{
     previewImageUrl: hasAsset(project.previewImage) ? imageUrl(project.previewImage, PREVIEW_IMAGE_WIDTH) : undefined,
     medium: tagTitles(project.mediums),
     technologies: tagTitles(project.technologies),
-    testimonial: project.testimonial ? toTestimonialView(project.testimonial) : undefined,
+    // Without its ASCII art: the card hides the portrait here.
+    testimonial: project.testimonial ? withoutAsciiArt(toTestimonialView(project.testimonial)) : undefined,
   }))
 }
 

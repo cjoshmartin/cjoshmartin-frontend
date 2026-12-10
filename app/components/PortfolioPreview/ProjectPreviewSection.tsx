@@ -8,8 +8,8 @@ import styles from './PortfolioPreview.module.css'
 
 /**
  * A home page section of recent projects: a heading, the project tiles and a "See More" button to
- * the filtered /projects list. Nothing renders when there is no project. The section's mint or
- * white background comes from the home page (app/page.module.css); `surface` tells the tiles which.
+ * the filtered /projects list. Nothing renders when there is no project. `surface` is the section's
+ * mint or white block (data-surface) and tells the tiles which it is.
  */
 export function ProjectPreviewSection({ title, projects, surface, moreHref, moreLabel, children }: {
   title: string
@@ -25,7 +25,7 @@ export function ProjectPreviewSection({ title, projects, surface, moreHref, more
   }
 
   return (
-      <div className={styles.container} >
+      <div className={styles.container} data-surface={surface}>
         <div>
           <h2 style={{ paddingLeft: "1rem" }}>{title}</h2>
           {children}

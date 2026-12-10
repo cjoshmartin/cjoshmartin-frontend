@@ -2,12 +2,15 @@
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
 
+import { SiteLink } from '../navigation/SiteLink.tsx'
+
 /*
  * Button, from components/ui/button.tsx (shadcn) as the site uses it:
  *  - primary: mint fill, black text (ResumeSection, CTASection)
  *  - secondary: white fill, black text ("Read More" on blog cards)
  *  - outline: black fill, gray border, white text ("See More Projects")
- * Square corners (--radius: 0). Renders an <a> when href is set.
+ * Square corners (--radius: 0). Renders a link when href is set: a next/link for a page of the site
+ * (client-side navigation and prefetch), a plain <a> for other sites or a new tab (SiteLink.tsx).
  */
 export interface ButtonProps {
   /** Label. Large buttons capitalize it. */
@@ -16,10 +19,12 @@ export interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'outline'
   /** default: 32px tall, 14px. lg: 36px tall, 18px. */
   size?: 'default' | 'lg'
-  /** Renders a link styled as a button. */
+  /** Renders a link styled as a button: a next/link for a site path ("/…"), else a plain <a>. */
   href?: string
-  /** Link target. */
+  /** Link target. A target other than "_self" makes it a plain <a>. */
   target?: string
+  /** Link rel, e.g. "noopener noreferrer" with target="_blank". */
+  rel?: string
   /** The <button>'s type when there is no href. "submit" sends the form it sits in. Default "button". */
   type?: 'button' | 'submit' | 'reset'
   /** 50% opacity, no pointer events. */
@@ -36,7 +41,7 @@ const VARIANTS = {
   outline: { bg: 'var(--background)', fg: 'var(--foreground)', hoverBg: 'var(--muted)', border: 'var(--border)' },
 }
 
-export function Button({ children, variant = 'primary', size = 'default', href, target, type = 'button', disabled = false, onClick, style }: ButtonProps) {
+export function Button({ children, variant = 'primary', size = 'default', href, target, rel, type = 'button', disabled = false, onClick, style }: ButtonProps) {
   const [hover, setHover] = useState(false)
   const [press, setPress] = useState(false)
   const v = VARIANTS[variant]
@@ -61,7 +66,7 @@ export function Button({ children, variant = 'primary', size = 'default', href, 
     onMouseUp: () => setPress(false),
   }
   if (href) {
-    return <a href={href} target={target} style={css} {...handlers}>{children}</a>
+    return <SiteLink href={href} target={target} rel={rel} style={css} {...handlers}>{children}</SiteLink>
   }
   return <button type={type} disabled={disabled} style={css} {...handlers}>{children}</button>
 }

@@ -5,12 +5,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
 
 import { WrapText } from '../content/WrapText.tsx'
+import { SiteLink } from '../navigation/SiteLink.tsx'
 import { SiteImage } from '../media/SiteImage.tsx'
 import { DEFAULT_IMAGE, DEFAULT_IMAGE_ALT } from './defaultImage.ts'
 
 /* Home page project tile, from app/components/PortfolioPreview/ProjectItem: 150px image in a 2px white frame, then name and small meta. */
 export interface ProjectTileProps {
-  /** Project page or website. */
+  /** Project page (a next/link: client-side navigation) or website. */
   href?: string
   /** Project name. */
   name: string
@@ -41,7 +42,7 @@ function TileLabel() {
 export function ProjectTile({ href = '#', name, surface = 'mint', external = false, client, mediums = [], technologies = [], image, imageAlt }: ProjectTileProps) {
   const [hover, setHover] = useState(false)
   return (
-    <a
+    <SiteLink
       href={href}
       target={external ? '_blank' : undefined}
       onMouseEnter={() => setHover(true)}
@@ -58,6 +59,6 @@ export function ProjectTile({ href = '#', name, surface = 'mint', external = fal
         {mediums.length > 0 && <small>Medium: {mediums.join(', and ')}</small>}
         {technologies.length > 0 && <small><i>Technologies: {technologies.join(', ')}</i></small>}
       </div>
-    </a>
+    </SiteLink>
   )
 }

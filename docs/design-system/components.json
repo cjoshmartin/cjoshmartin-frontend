@@ -37,13 +37,19 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Renders a link styled as a button."
+              "doc": "Renders a link styled as a button: a next/link for a site path (\"/…\"), else a plain <a>."
             },
             {
               "name": "target",
               "type": "string",
               "required": false,
-              "doc": "Link target."
+              "doc": "Link target. A target other than \"_self\" makes it a plain <a>."
+            },
+            {
+              "name": "rel",
+              "type": "string",
+              "required": false,
+              "doc": "Link rel, e.g. \"noopener noreferrer\" with target=\"_blank\"."
             },
             {
               "name": "type",
@@ -234,7 +240,7 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Post URL."
+              "doc": "Post URL. A site path (\"/blog/…\") is a next/link (client-side navigation)."
             },
             {
               "name": "title",
@@ -376,7 +382,7 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Project page or website."
+              "doc": "Project page (a next/link: client-side navigation) or website."
             },
             {
               "name": "name",
@@ -512,7 +518,7 @@
               "name": "description",
               "type": "React.ReactNode",
               "required": true,
-              "doc": "Paragraph."
+              "doc": "A paragraph of text, or rich text (e.g. <RichText>), rendered as given."
             },
             {
               "name": "linkText",
@@ -851,13 +857,25 @@
               "name": "image",
               "type": "string",
               "required": false,
-              "doc": "Portrait, 35rem tall, max 380px wide, rounded."
+              "doc": "Portrait, rounded: 35rem tall from 1200px up, 325px below; at most 380px wide."
             },
             {
               "name": "imageAlt",
               "type": "string",
               "required": false,
               "doc": "Alt text."
+            },
+            {
+              "name": "imageWidth",
+              "type": "number",
+              "required": false,
+              "doc": "The photo's width in px (any scale, with imageHeight): the frame keeps its aspect ratio, as the old `width: auto` did. Without both, the frame is 380px wide."
+            },
+            {
+              "name": "imageHeight",
+              "type": "number",
+              "required": false,
+              "doc": "The photo's height in px, with imageWidth."
             },
             {
               "name": "imageTreatment",
@@ -1199,7 +1217,7 @@
       "group": "filters",
       "path": "components/design-system/filters/Tag.tsx",
       "docs": "docs/design-system/components/filters/Tag.prompt.md",
-      "description": "Filter tag link with an optional count, e.g. \"Next.JS(2)\".",
+      "description": "Filter tag link with an optional count, e.g. \"Next.JS(2)\"; without href or onClick, a plain label.",
       "exports": [
         "Tag"
       ],
@@ -1235,7 +1253,7 @@
               "name": "onClick",
               "type": "() => void",
               "required": false,
-              "doc": "Click handler (prevents navigation)."
+              "doc": "Click handler (prevents navigation). Without href and onClick the tag is a non-interactive label."
             }
           ]
         }
@@ -1806,7 +1824,7 @@
       "group": "testimonial",
       "path": "components/design-system/testimonial/Testimonial.tsx",
       "docs": "docs/design-system/components/testimonial/Testimonial.prompt.md",
-      "description": "White testimonial card with ASCII portrait, attribution line and quote.",
+      "description": "White testimonial card with a dithered portrait, attribution line and quote.",
       "exports": [
         "Testimonial"
       ],
@@ -1873,6 +1891,12 @@
               "type": "string",
               "required": false,
               "doc": "Photo: dithered in the frame, revealed on hover."
+            },
+            {
+              "name": "photoAlt",
+              "type": "string",
+              "required": false,
+              "doc": "The photo's alt text. Default: the person's name."
             },
             {
               "name": "hideImage",

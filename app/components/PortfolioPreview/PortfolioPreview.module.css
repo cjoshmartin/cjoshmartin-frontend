@@ -1,5 +1,5 @@
 .container{
-    color: var(--secondary-color);
+    color: var(--on-surface-light);
     padding: 1rem;
     width: 100%;
 }

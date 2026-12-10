@@ -4,5 +4,8 @@ Testimonial: a white card with the person's dithered portrait (Floyd–Steinberg
 <Testimonial title="What People Have To Say," firstName="Andy" lastName="Fate" jobTitle="Partner @ NextMe" relationship="Client" body="Josh is a delight to work with…" art={rows} photo={url} />
 ```
 
-- Pair with ProgressBar (30s) to rotate testimonials.
-- Stacks below 1200px.
+- Pair with ProgressBar (30s) to rotate testimonials (the site does it in app/components/Testimonial/Testimonial.tsx).
+- The card is a white `data-surface="paper"` block wherever it sits, so the name links teal.
+- `photoAlt` is the photo's alt text (default: the name).
+- The site passes the photo, never the ASCII art: no portrait art reaches the page (REP-255).
+- Stacks, portrait centered, when the row gets too narrow.

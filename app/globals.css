@@ -26,21 +26,6 @@
     --breakpoint-desktop: 1200px;
 }
 
-/*
-  Old names, kept as aliases of the design-system tokens while CSS Modules still use them.
-  New code uses the tokens.
-*/
-:root{
-    --primary-color: var(--primary);
-    --secondary-color: var(--background);
-    --third-color: var(--foreground);
-
-    --font-color: var(--foreground);
-
-    --cursor-color: var(--color-link);
-    --visted-link-color: var(--color-link-visited);
-}
-
 /* reset */
 
 /*

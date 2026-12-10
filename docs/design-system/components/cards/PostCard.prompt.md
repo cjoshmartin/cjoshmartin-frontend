@@ -6,3 +6,4 @@ Post card: the blog list item. The whole mint block is one link; image left, tex
 
 - Stacks below the image when narrow.
 - Title weight 500, not bold.
+- A site path (`/blog/…`) is a `next/link`: client-side navigation and prefetch, as the old blog list had.

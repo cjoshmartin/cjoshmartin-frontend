@@ -5,8 +5,8 @@
         gap: 2rem;
         /* margin: 1rem 0; */
         /* border: solid white 1px; */
-        background-color: var(--third-color);
-        color: var(--secondary-color);
+        background-color: var(--foreground);
+        color: var(--background);
         min-height: 250px;
 }
 

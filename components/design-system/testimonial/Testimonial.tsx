@@ -27,17 +27,21 @@ export interface TestimonialProps {
   tone?: 'mint' | 'white'
   /** Photo: dithered in the frame, revealed on hover. */
   photo?: string
+  /** The photo's alt text. Default: the person's name. */
+  photoAlt?: string
   /** /screen hides the portrait and the job title. */
   hideImage?: boolean
 }
 
-export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, tone = 'mint', hideImage = false }: TestimonialProps) {
+export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone = 'mint', hideImage = false }: TestimonialProps) {
   const sep = <h3 style={{ margin: 0 }}>{'//'}</h3>
   return (
     <div style={{ width: '100%', padding: 'var(--space-4)', color: 'var(--black)' }}>
       {title && <h2 style={{ margin: 0, paddingLeft: 'var(--space-4)' }}>{title}</h2>}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-8)', minHeight: 250, backgroundColor: 'var(--surface-paper)', color: 'var(--on-surface-light)' }}>
-        {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={firstName + ' ' + lastName} />}
+      {/* A white block wherever it sits (the home page, a project page on black): teal links, as on every light surface.
+          Centered, so the portrait sits in the middle when the card stacks on a narrow screen. */}
+      <div data-surface="paper" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', minHeight: 250, backgroundColor: 'var(--surface-paper)', color: 'var(--on-surface-light)' }}>
+        {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || firstName + ' ' + lastName} />}
         <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', margin: 'var(--space-4) 0' }}>
           <div style={{ minHeight: 110, maxWidth: 630 }}>{body}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxWidth: hideImage ? 'initial' : 450 }}>

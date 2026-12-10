@@ -5,6 +5,10 @@
  * GET /api/testimonials/<id>/ascii-art (app/api/testimonials/[id]/ascii-art/route.ts) one turn
  * ahead, so it is ready when its card shows.
  *
+ * Since REP-242 the site's testimonial card (the design-system Testimonial) draws the dithered photo
+ * instead of the ASCII portrait, so no page sends art any more (every page passes `withoutAsciiArt`
+ * summaries) and nothing on the site calls the loader below or that route.
+ *
  * Kept free of app imports so unit tests can load it.
  */
 import type { AsciiArt } from './asciiArt'
