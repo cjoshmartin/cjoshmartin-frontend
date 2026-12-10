@@ -9,6 +9,7 @@ import { getSiteSettings } from '@/sanity/lib/siteSettings'
 import { toDemoData } from './demoData'
 import styles from './designSystem.module.css'
 import { designSystemMetadata } from './metadata'
+import { SectionNav } from './SectionNav'
 import { ActionsDemo } from './sections/ActionsDemo'
 import { AsciiDemo } from './sections/AsciiDemo'
 import { CardsDemo } from './sections/CardsDemo'
@@ -93,24 +94,9 @@ export default async function DesignSystemPage() {
   return (
     <DesignSystemRoot>
       <div className={styles.page}>
-        <nav className={styles.sidebar} aria-label="Design system sections">
-          {/* A full page load, not <Link>: the root layout only decides whether to show the site's footer
-              (lib/siteChrome.ts) when it renders, and a client-side navigation would not render it again. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className={`${styles.link} ${styles.home}`} href="/">
-            cjoshmartin.com
-          </a>
-          {groups.map((group) => (
-            <div key={group.title} style={{ display: 'contents' }}>
-              <span className={styles.group}>{group.title}</span>
-              {group.sections.map((section) => (
-                <a key={section.id} className={styles.link} href={`#${section.id}`}>
-                  {section.title}
-                </a>
-              ))}
-            </div>
-          ))}
-        </nav>
+        <SectionNav
+          groups={groups.map((group) => ({ title: group.title, sections: group.sections.map(({ id, title }) => ({ id, title })) }))}
+        />
         <main className={styles.main}>
           <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h1 style={{ margin: 0, fontSize: 'var(--text-32)' }}>cjoshmartin.com design system</h1>
