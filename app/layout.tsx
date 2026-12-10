@@ -9,6 +9,7 @@ import styles from './layout.module.css'
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import AnimationContainer from './components/layout/AnimationContainer';
+import { SiteNav } from './components/layout/SiteNav';
 import { Suspense } from 'react';
 import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
@@ -16,10 +17,9 @@ import { SanityLive } from '@/sanity/lib/live';
 import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
 import { LOCALE, SITE_URL } from '@/lib/seo';
 import { getSiteSettings } from '@/sanity/lib/siteSettings';
-import { showsSiteFooter, showsSiteNav, siteNavLinks } from '@/lib/siteChrome';
+import { showsSiteFooter } from '@/lib/siteChrome';
 import { silkscreen } from '@/components/design-system/fonts';
 import { AsciiFluid } from '@/components/design-system/ascii/AsciiFluid';
-import { SiteHeader } from '@/components/design-system/navigation/SiteHeader';
 import { SiteFooter } from '@/components/design-system/navigation/SiteFooter';
 import { Spinner } from '@/components/design-system/feedback/Spinner';
 
@@ -89,13 +89,9 @@ export default async function RootLayout({
         >
             <div className={styles.bodyContent}>
               <div className={styles.innerBodyContent}>
-                {showsSiteNav(pathname) && (
-                  <SiteHeader
-                    links={siteNavLinks(pathname)}
-                    // Spans the window, not just the 1200px column it sits in.
-                    style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)' }}
-                  />
-                )}
+                {/* A client component: the layout doesn't re-render on client-side navigation,
+                    so the header reads the path itself to keep the right link active. */}
+                <SiteNav requestPathname={pathname} />
               <Suspense fallback={<Spinner />}>
                 <AnimationContainer>
                   {children}

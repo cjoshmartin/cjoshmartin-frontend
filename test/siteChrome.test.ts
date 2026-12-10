@@ -15,6 +15,8 @@ import { Button, type ButtonProps } from '../components/design-system/actions/Bu
 import { Banner } from '../components/design-system/feedback/Banner.tsx'
 import { SiteHeader } from '../components/design-system/navigation/SiteHeader.tsx'
 import { siteNavLinks } from '../lib/siteChrome.ts'
+import { SiteNav } from '../app/components/layout/SiteNav.tsx'
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 
 const ROOT = join(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -93,11 +95,38 @@ describe('SiteHeader', () => {
   })
 })
 
+describe('SiteNav (the header in the root layout)', () => {
+  /** SiteNav rendered at `router` (what usePathname returns; null outside the router) for a request to `request`. */
+  const renderAt = (request: string, router: string | null) =>
+    renderToStaticMarkup(createElement(PathnameContext.Provider, { value: router }, createElement(SiteNav, { requestPathname: request })))
+
+  it('follows client-side navigation: the active link comes from the router, not the first request', () => {
+    // The layout rendered for "/" and stays; next/link then navigated to a project, then to the blog.
+    assert.deepEqual(anchors(renderAt('/', '/projects/a-project')).map((a) => a.text), ['[Home]', 'Portfolio', '[Blog]'])
+    assert.deepEqual(anchors(renderAt('/', '/blog')).map((a) => a.text), ['[Home]', '[Portfolio]', 'Blog'])
+  })
+
+  it('uses the request path when the router has none', () => {
+    assert.deepEqual(anchors(renderAt('/blog/a-post', null)).map((a) => a.text), ['[Home]', '[Portfolio]', 'Blog'])
+  })
+
+  it('renders no header where the site nav is hidden (the /screen kiosk, /design-system)', () => {
+    assert.equal(renderAt('/', '/screen'), '')
+    assert.equal(renderAt('/design-system', '/design-system'), '')
+    assert.equal(renderAt('/screen', null), '')
+  })
+
+  it('spans the window, not just the column it sits in', () => {
+    assert.match(renderAt('/', '/'), /<header style="[^"]*width:100vw;margin-left:calc\(50% - 50vw\)/)
+  })
+})
+
 describe('app/layout.tsx', () => {
   const layout = read('app/layout.tsx')
 
-  it('renders SiteHeader with the site nav links, only on pages that show the nav', () => {
-    assert.match(layout, /\{showsSiteNav\(pathname\) && \(\s*<SiteHeader\s+links=\{siteNavLinks\(pathname\)\}/)
+  it('renders the header through SiteNav, with the request path for the first paint', () => {
+    assert.match(layout, /<SiteNav requestPathname=\{pathname\} \/>/)
+    assert.doesNotMatch(layout, /<SiteHeader/)
   })
 
   it('shows the Spinner while a page loads', () => {
