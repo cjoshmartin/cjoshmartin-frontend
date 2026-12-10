@@ -28,12 +28,12 @@ export function FeedbackDemo() {
         </Spec>
       </Row>
       <Row align="flex-start">
-        <Spec label="ProgressBar · 20s testimonial timer, on white · tone black · loop" style={{ flex: 1, minWidth: 260, alignItems: 'stretch' }}>
+        <Spec label="ProgressBar · 20s, on white · tone black · loop" style={{ flex: 1, minWidth: 260, alignItems: 'stretch' }}>
           <div style={{ background: '#fff', padding: 12 }}>
             <ProgressBar duration={20} tone="black" loop />
           </div>
         </Spec>
-        <Spec label="ProgressBar · 20s, on white · tone black · no glow · loop" style={{ flex: 1, minWidth: 260, alignItems: 'stretch' }}>
+        <Spec label="ProgressBar · 20s testimonial timer, on white · tone black · no glow · loop" style={{ flex: 1, minWidth: 260, alignItems: 'stretch' }}>
           <div style={{ background: '#fff', padding: 12 }}>
             <ProgressBar duration={20} tone="black" glow={false} loop />
           </div>

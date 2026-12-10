@@ -86,6 +86,8 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
           duration={TESTIMONIAL_CYCLE_DURATION_SECONDS}
           // Black on the home page's white block, where mint would barely show; mint on black.
           tone={surface ? "black" : "mint"}
+          // Flat on the white block: the phosphor glow reads as a grey drop shadow there.
+          glow={!surface}
           cycleKey={turn.index}
           onComplete={() => {
             if (upcoming.current) setTurn(upcoming.current);

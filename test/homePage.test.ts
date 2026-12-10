@@ -157,6 +157,12 @@ describe('the site Testimonial (design-system card + ProgressBar)', () => {
     assert.match(render({ testimonials: two }), /border:1px solid var\(--mint\)/)
   })
 
+  it('draws the bar flat (no glow) on the white block, and glowing on black', () => {
+    const two = [SUMMARY, { ...SUMMARY, key: 'testimonial-2', firstName: 'Bea' }]
+    assert.doesNotMatch(render({ testimonials: two, surface: 'paper' }), /style="[^"]*box-shadow/)
+    assert.match(render({ testimonials: two }), /border:1px solid var\(--mint\);box-shadow:0 0 6px var\(--mint\)/)
+  })
+
   it('keeps the heading outside the rotating card, on the section’s surface', () => {
     const markup = render({ title: 'What People Have To Say,', surface: 'paper' })
     // (React puts a <link rel="preload"> for the photo first.)
