@@ -1,13 +1,16 @@
 import styles from './projectPage.module.css';
 import Testimonial from "@/app/components/Testimonial";
-import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
+import { BackLink } from "@/components/design-system/navigation/BackLink";
+import { PageTitle } from "@/components/design-system/content/PageTitle";
+import { Tag } from "@/components/design-system/filters/Tag";
 import { Metadata } from "next";
 import { notFound } from 'next/navigation';
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
 import { Banner } from '@/components/design-system/feedback/Banner';
 import { RichText } from '@/components/design-system/content/RichText';
-import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
+import { tagTitles } from '@/lib/projects';
+import { filterHref } from '@/app/projects/__components/projectFilters';
 import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
@@ -126,17 +129,28 @@ export default async function Page(props: Props) {
         />
       )}
       {isUnlisted && <Banner />}
-      <GoBackLink href={"/projects"} />
+      <BackLink href="/projects" sticky="desktop" />
       <HeaderGenerator
         className={styles.headerImage}
         heroMedia={heroMedia}
         contentImage={contentImage}
       />
       <div className={styles.projectInfo}>
-        <h1 className={styles.title}>{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {client && <h3 style={{ fontWeight: "400" }}>Client: {client}</h3>}
-        <h4>Medium: {medium.join(", and ")}</h4>
-        <h5>Technologies: {technologies.join(", ")}</h5>
+        {/* Each medium and technology links to /projects filtered by it. */}
+        <div className={styles.tagRow}>
+          <h4>Medium:</h4>
+          {medium.map((name) => (
+            <Tag key={name} label={name} href={filterHref({}, 'medium', name)} />
+          ))}
+        </div>
+        <div className={styles.tagRow}>
+          <h5>Technologies:</h5>
+          {technologies.map((name) => (
+            <Tag key={name} label={name} href={filterHref({}, 'technologies', name)} />
+          ))}
+        </div>
       </div>
       <div className={styles.testimonials}>
         {testimonials.map((testimonial) => (

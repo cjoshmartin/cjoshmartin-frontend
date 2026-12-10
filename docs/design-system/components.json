@@ -1229,7 +1229,7 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Filter URL."
+              "doc": "Filter URL, followed with a client-side navigation (next/link)."
             },
             {
               "name": "onClick",
@@ -1277,6 +1277,12 @@
               "type": "(tag: string | null) => void",
               "required": false,
               "doc": "Called with the tag, or null for All."
+            },
+            {
+              "name": "tagHref",
+              "type": "(tag: string | null) => string",
+              "required": false,
+              "doc": "The filter URL of a tag, or of All (null). Each tag then links there; works in a server component."
             }
           ]
         }
@@ -1598,9 +1604,9 @@
             },
             {
               "name": "sticky",
-              "type": "boolean",
+              "type": "boolean | \"desktop\"",
               "required": false,
-              "doc": "Stick to the top while scrolling. Default true; the site turns it off below 1200px."
+              "doc": "Stick to the top while scrolling. Default true. \"desktop\": only from 1200px up; below that it scrolls away and drops its top padding, as the site's project pages do."
             }
           ]
         }

@@ -1,4 +1,4 @@
-import { ProjectType } from '../components/PortfolioPreview/ProjectType';
+import { ProjectType } from '@/lib/projects';
 import { Metadata } from 'next';
 import { ProjectFilteration, type ProjectSearchParams } from './__components/ProjectFilteration';
 import { FocusModes } from '../components/Context/FocusMode';

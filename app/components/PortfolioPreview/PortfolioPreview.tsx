@@ -1,9 +1,9 @@
 
-import { ProjectType } from './ProjectType'
-import {PortfolioPreviewResult} from './PortfolioPreviewResult'
+import { ProjectType } from '@/lib/projects'
+import { ProjectPreviewSection } from './ProjectPreviewSection'
 import { sanityFetch } from '@/sanity/lib/live'
 import { PORTFOLIO_PREVIEW_QUERY } from '@/sanity/lib/queries'
-import { toProjectItemProps } from './projectItemProps'
+import { toProjectTileProps } from './projectTileProps'
 
 /** The 3 newest listed client projects for the given audience. */
 async function getResults(project_audience: string){
@@ -15,9 +15,21 @@ async function getResults(project_audience: string){
 }
 
 export default async function PortfolioPreview({project_audience}: {project_audience: string}){
-  const projects = (await getResults(project_audience)).map(toProjectItemProps)
+  const projects = (await getResults(project_audience)).map(toProjectTileProps)
 
   return (
-    <PortfolioPreviewResult projects={projects} />
-  )
+    // The home page's white section (app/page.module.css :nth-child(even)).
+    <ProjectPreviewSection
+      title="Recent (Client) Projects"
+      projects={projects}
+      surface="paper"
+      moreHref="/projects?project_type=CLI"
+      moreLabel="See More (Client) Projects"
+    >
+          {/* <p>
+            These are the projects I have found to pay my bills so far and you
+            can look at the kind of work I can help you with in the future
+          </p> */}
+    </ProjectPreviewSection>
+  );
 }

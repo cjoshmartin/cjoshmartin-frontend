@@ -12,18 +12,25 @@ export interface ClearFiltersButtonProps {
   onClick?: () => void
 }
 
+// It slides down 20px and fades in, 0.2s after it appears (the old ClearFilters' framer-motion entrance).
+// The slide uses `translate`, not `transform`, so the hover scale still applies once it has played.
+const FADE_IN = '@keyframes ds-clear-filters-in{from{opacity:0;translate:0 -20px}to{opacity:1;translate:0 0}}'
+
 export function ClearFiltersButton({ href = '/projects', onClick }: ClearFiltersButtonProps) {
   const [hover, setHover] = useState(false)
   return (
-    <a
-      href={href}
-      onClick={onClick ? (e) => { e.preventDefault(); onClick() } : undefined}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4)', backgroundColor: 'var(--surface-paper)', color: 'var(--on-surface-light)', transform: hover ? 'scale(1.02)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }}
-    >
-      <FontAwesomeIcon icon={faCircleXmark} style={{ fontSize: '2rem' }} aria-hidden="true" />
-      Clear Filters
-    </a>
+    <>
+      <style>{FADE_IN}</style>
+      <a
+        href={href}
+        onClick={onClick ? (e) => { e.preventDefault(); onClick() } : undefined}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4)', backgroundColor: 'var(--surface-paper)', color: 'var(--on-surface-light)', animation: 'ds-clear-filters-in var(--duration-base) var(--ease-out) 200ms both', transform: hover ? 'scale(1.02)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }}
+      >
+        <FontAwesomeIcon icon={faCircleXmark} style={{ fontSize: '2rem' }} aria-hidden="true" />
+        Clear Filters
+      </a>
+    </>
   )
 }

@@ -1,6 +1,6 @@
 import { stegaClean } from '@sanity/client/stega';
 import ProjectShower, { type Project } from './__compoents/ProjectShower';
-import { tagTitles } from '../components/PortfolioPreview/tagTitles';
+import { tagTitles } from '@/lib/projects';
 import { toTestimonialView } from '../components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { SCREEN_PROJECTS_QUERY } from '@/sanity/lib/queries';
