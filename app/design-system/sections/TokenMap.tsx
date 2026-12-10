@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 
-import { REMOVED_TOKENS, rowLayoutPreview, rowSwatches, rowTypePreview, TOKEN_MAP, type TokenMapGroup, type TokenMapRow } from '../../../components/design-system/tokenMap.ts'
+import { REMOVED_TOKENS, rowLayoutPreview, rowMotionPreview, rowSwatches, rowTypePreview, TOKEN_MAP, type TokenMapGroup, type TokenMapRow } from '../../../components/design-system/tokenMap.ts'
 import { CodeBlock } from '../../../components/design-system/content/CodeBlock.tsx'
+import { MotionPreview } from './MotionPreview.tsx'
 import { lbl } from './ui.tsx'
 
 /*
@@ -114,7 +115,17 @@ function LayoutPreviewCell({ row }: { row: TokenMapRow }) {
   }
 }
 
+/** The Motion table's Preview cell: the row's token as a looping transition. */
+function MotionPreviewCell({ row }: { row: TokenMapRow }) {
+  const preview = rowMotionPreview(row)
+  return preview ? <MotionPreview kind={preview.kind} token={preview.token} /> : null
+}
+
+/** The Preview cell for each kind of table. */
+const PREVIEW_CELLS = { type: TypePreviewCell, layout: LayoutPreviewCell, motion: MotionPreviewCell }
+
 function Group({ group }: { group: TokenMapGroup }) {
+  const Preview = group.previews && PREVIEW_CELLS[group.previews]
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <h3 style={{ margin: 0, fontSize: 'var(--text-16)' }}>
@@ -154,8 +165,10 @@ function Group({ group }: { group: TokenMapGroup }) {
                 </td>
                 <td style={cell}>{row.value}</td>
                 <td style={cell}>{withCode(row.replaces)}</td>
-                {group.previews && (
-                  <td style={cell}>{group.previews === 'type' ? <TypePreviewCell row={row} /> : <LayoutPreviewCell row={row} />}</td>
+                {Preview && (
+                  <td style={cell}>
+                    <Preview row={row} />
+                  </td>
                 )}
               </tr>
             ))}

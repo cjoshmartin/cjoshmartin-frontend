@@ -305,7 +305,7 @@ describe('the token map type previews', () => {
 
   it('adds no preview column to the tables without previews', () => {
     for (const [group, html] of tables) if (!group.previews) assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
-    assert.deepEqual(TOKEN_MAP.filter((group) => !group.previews).map((group) => group.title), ['Colors', 'Code', 'Motion'])
+    assert.deepEqual(TOKEN_MAP.filter((group) => !group.previews).map((group) => group.title), ['Colors', 'Code'])
   })
 })
 
@@ -352,5 +352,34 @@ describe('the token map spacing, radius and layout previews', () => {
     assert.match(style('--content-max'), /width:calc\(var\(--content-max\) \/ 10\)/)
     assert.match(style('--breakpoint-desktop'), /left:calc\(var\(--breakpoint-desktop\) \/ 10\)/)
     assert.match(style('--footer-height'), /height:var\(--footer-height\)/)
+  })
+})
+
+describe('the token map motion previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const index = TOKEN_MAP.findIndex((group) => group.title === 'Motion')
+  const group = TOKEN_MAP[index]!
+  const html = markup.split('<table')[index + 1]!.split('</table>')[0]!
+  const rows = html.split('<tr').slice(2)
+  const preview = (row: string) => row.match(/data-preview="([^"]+)" data-preview-token="([^"]+)" style="([^"]+)"/)
+  const style = (token: string) => preview(rows.find((row) => row.includes(`data-tokens="${token}"`))!)![3]!
+
+  it('ends every row with an example that runs the row’s token', () => {
+    assert.match(html, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows.length, group.rows.length)
+    rows.forEach((row, i) => {
+      const token = group.rows[i]!.tokens[0]!
+      const found = preview(row)
+      assert.ok(found, token)
+      assert.equal(found[2], token)
+      assert.ok(found[3]!.includes(`var(${token})`), `${token} in ${found[3]}`)
+    })
+  })
+
+  it('runs durations and eases as transitions, and scales as the hover transform', () => {
+    assert.match(style('--duration-slow'), /transition:transform var\(--duration-slow\) var\(--ease-standard\)/)
+    assert.match(style('--ease-out'), /transition:transform 1s var\(--ease-out\)/)
+    assert.match(style('--scale-link-hover'), /--to:var\(--scale-link-hover\)/)
+    assert.match(style('--scale-card-hover'), /--to:var\(--scale-card-hover\)/)
   })
 })

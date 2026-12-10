@@ -24,9 +24,10 @@ export interface TokenMapGroup {
   swatches?: boolean
   /**
    * Show a last Preview column: "type" sets each type token on sample text (see rowTypePreview);
-   * "layout" draws each spacing, radius, border or layout token (see rowLayoutPreview).
+   * "layout" draws each spacing, radius, border or layout token (see rowLayoutPreview);
+   * "motion" runs each motion token as a looping transition (see rowMotionPreview).
    */
-  previews?: 'type' | 'layout'
+  previews?: 'type' | 'layout' | 'motion'
   /** Code shown in a CodeBlock under the table, to preview the group's colors together. */
   example?: string
   rows: TokenMapRow[]
@@ -96,6 +97,26 @@ const layoutKinds: Array<[prefix: string, kind: LayoutPreviewKind]> = [
 export function rowLayoutPreview(row: TokenMapRow): { kind: LayoutPreviewKind; token: string } | null {
   const token = row.tokens[0]
   const match = token && layoutKinds.find(([prefix]) => token.startsWith(prefix))
+  return match ? { kind: match[1], token } : null
+}
+
+/** How the Motion table's Preview column runs a row's token. */
+export type MotionPreviewKind = 'duration' | 'easing' | 'scale-link' | 'scale-card'
+
+const motionKinds: Array<[prefix: string, kind: MotionPreviewKind]> = [
+  ['--duration-', 'duration'],
+  ['--ease-', 'easing'],
+  ['--scale-link-', 'scale-link'],
+  ['--scale-card-', 'scale-card'],
+]
+
+/**
+ * What the Motion table's Preview column runs for a row: a dot crossing a track (a duration, or
+ * an ease over 1s), or a link or card scaling to its hover scale. Null for a row with no such token.
+ */
+export function rowMotionPreview(row: TokenMapRow): { kind: MotionPreviewKind; token: string } | null {
+  const token = row.tokens[0]
+  const match = token && motionKinds.find(([prefix]) => token.startsWith(prefix))
   return match ? { kind: match[1], token } : null
 }
 
@@ -246,6 +267,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Motion',
     source: 'tokens/motion.css',
+    previews: 'motion',
     rows: [
       { tokens: ['--duration-fast'], value: '150ms', replaces: '`.nav-link` transitions (0.15s)' },
       { tokens: ['--duration-base'], value: '300ms', replaces: 'navFadeIn 0.3s; card hover 0.2s / 0.3s' },
