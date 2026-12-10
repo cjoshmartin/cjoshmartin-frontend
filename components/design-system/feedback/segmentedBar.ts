@@ -17,22 +17,22 @@ export const barSegments = (ink: string) => `repeating-linear-gradient(90deg, ${
 /** The glow around the frame and the fill. */
 export const barGlow = (ink: string) => `0 0 6px ${ink}`
 
-/** The frame: a 1px `ink` border with a 2px inset around the fill and a glow, `height` tall in all. */
-export const barFrameStyle = (ink: string, height: number): CSSProperties => ({
+/** The frame: a 1px `ink` border with a 2px inset around the fill and a glow (unless `glow` is false), `height` tall in all. */
+export const barFrameStyle = (ink: string, height: number, glow = true): CSSProperties => ({
   position: 'relative',
   boxSizing: 'border-box',
   height,
   padding: 2,
   border: `1px solid ${ink}`,
-  boxShadow: barGlow(ink),
+  ...(glow ? { boxShadow: barGlow(ink) } : {}),
 })
 
-/** The fill, as wide as `width` (a CSS width) of the frame's inside. */
-export const barFillStyle = (ink: string, width: string): CSSProperties => ({
+/** The fill, as wide as `width` (a CSS width) of the frame's inside, glowing unless `glow` is false. */
+export const barFillStyle = (ink: string, width: string, glow = true): CSSProperties => ({
   height: '100%',
   width,
   background: barSegments(ink),
-  boxShadow: barGlow(ink),
+  ...(glow ? { boxShadow: barGlow(ink) } : {}),
 })
 
 /*

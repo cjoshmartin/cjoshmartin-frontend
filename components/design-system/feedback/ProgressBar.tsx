@@ -26,6 +26,8 @@ export interface ProgressBarProps {
   track?: boolean
   /** "mint" (default) on dark surfaces, "black" on light ones (mint, paper), or "white". */
   tone?: BarTone
+  /** The phosphor glow around the frame and the blocks, and the frame's flare when it starts over. Default true. */
+  glow?: boolean
   /** Start over each time the bar fills (onComplete still fires every lap). Default false. */
   loop?: boolean
   /** Called when the bar fills, `duration` seconds after it starts (also with reduced motion). */
@@ -34,7 +36,7 @@ export interface ProgressBarProps {
   cycleKey?: string | number
 }
 
-export function ProgressBar({ duration = 30, value, height = 16, track = true, tone = 'mint', loop = false, onComplete, cycleKey }: ProgressBarProps) {
+export function ProgressBar({ duration = 30, value, height = 16, track = true, tone = 'mint', glow = true, loop = false, onComplete, cycleKey }: ProgressBarProps) {
   const ink = BAR_TONES[tone] ?? BAR_TONES.mint
   const [lap, setLap] = useState(0)
   // The latest onComplete, so a parent passing a new function each render doesn't restart the timer.
@@ -57,9 +59,9 @@ export function ProgressBar({ duration = 30, value, height = 16, track = true, t
   const wrapped = value == null && start !== firstStart
   const inset = track ? 2 : 0
   return (
-    <div style={track ? { width: '100%', ...barFrameStyle(ink, height) } : { position: 'relative', width: '100%', height }}>
+    <div style={track ? { width: '100%', ...barFrameStyle(ink, height, glow) } : { position: 'relative', width: '100%', height }}>
       <style>{'@keyframes ' + anim + '{from{width:0%}to{width:100%}}' + BAR_WRAP_KEYFRAMES}</style>
-      {wrapped && track && (
+      {wrapped && track && glow && (
         <div
           key={'flare:' + start}
           aria-hidden="true"
@@ -76,8 +78,8 @@ export function ProgressBar({ duration = 30, value, height = 16, track = true, t
       <div
         key={start}
         style={value != null
-          ? barFillStyle(ink, Math.max(0, Math.min(1, value)) * 100 + '%')
-          : { ...barFillStyle(ink, '0'), animation: anim + ' ' + duration + 's linear forwards' + (wrapped ? ', ' + barWrapAnimation.blink : '') }}
+          ? barFillStyle(ink, Math.max(0, Math.min(1, value)) * 100 + '%', glow)
+          : { ...barFillStyle(ink, '0', glow), animation: anim + ' ' + duration + 's linear forwards' + (wrapped ? ', ' + barWrapAnimation.blink : '') }}
       ></div>
     </div>
   )

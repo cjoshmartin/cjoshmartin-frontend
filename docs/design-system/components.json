@@ -1124,7 +1124,7 @@
               "name": "duration",
               "type": "number",
               "required": false,
-              "doc": "Seconds to fill. Default 30 (testimonials); the kiosk uses 15."
+              "doc": "Seconds to fill. Default 30; the home page testimonials use 20 and the kiosk 15."
             },
             {
               "name": "value",
@@ -1149,6 +1149,12 @@
               "type": "\"mint\" | \"white\" | \"black\"",
               "required": false,
               "doc": "\"mint\" (default) on dark surfaces, \"black\" on light ones (mint, paper), or \"white\"."
+            },
+            {
+              "name": "glow",
+              "type": "boolean",
+              "required": false,
+              "doc": "The phosphor glow around the frame and the blocks, and the frame's flare when it starts over. Default true."
             },
             {
               "name": "loop",

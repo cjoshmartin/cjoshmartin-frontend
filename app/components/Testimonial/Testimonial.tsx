@@ -8,13 +8,13 @@ import { sameOriginImageUrl } from "@/components/design-system/media/imageSrc";
 import type { TestimonialSummary } from "./lazyAsciiArt.ts";
 import { FIRST_TURN, nextTurn, type RotationState } from "./rotation.ts";
 
-const TESTIMONIAL_CYCLE_DURATION_SECONDS = 30;
+const TESTIMONIAL_CYCLE_DURATION_SECONDS = 20;
 
 interface TestimonialProps {
   /**
    * The testimonials, without their ASCII art (`toTestimonialSummary`): the design-system card draws
    * the dithered photo, so no portrait art reaches the page. The first one shows first; with two or
-   * more they rotate (rotation.ts), one every 30 seconds under a progress bar.
+   * more they rotate (rotation.ts), one every 20 seconds under a progress bar.
    */
   testimonials: TestimonialSummary[];
   title?: string,

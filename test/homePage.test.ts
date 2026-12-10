@@ -146,9 +146,9 @@ describe('the site Testimonial (design-system card + ProgressBar)', () => {
     assert.match(markup, /data-surface="paper"/)
   })
 
-  it('shows a 30-second progress bar only when there is more than one to rotate', () => {
+  it('shows a 20-second progress bar only when there is more than one to rotate', () => {
     assert.doesNotMatch(render(), /ds-progress/)
-    assert.match(render({ testimonials: [SUMMARY, { ...SUMMARY, key: 'testimonial-2', firstName: 'Bea' }] }), /@keyframes ds-progress-30\{/)
+    assert.match(render({ testimonials: [SUMMARY, { ...SUMMARY, key: 'testimonial-2', firstName: 'Bea' }] }), /@keyframes ds-progress-20\{/)
   })
 
   it('draws the bar in black on the home page\u2019s white block and in mint on black', () => {

@@ -93,6 +93,15 @@ describe('ProgressBar looks like the STL viewer bar (segmentedBar.ts)', () => {
     assert.doesNotMatch(bare, /border:/)
   })
 
+  it('drops the glow (frame, blocks and the wrap flare) with glow={false}', () => {
+    const flat = renderToStaticMarkup(createElement(ProgressBar, { value: 0.5, tone: 'black', glow: false }))
+    assert.match(flat, /^<div style="width:100%;position:relative;box-sizing:border-box;height:16px;padding:2px;border:1px solid var\(--black\)">/)
+    assert.ok(flat.includes(`width:50%;${SEGMENTS('var(--black)')}"`))
+    assert.doesNotMatch(flat, /style="[^"]*box-shadow/)
+    const source = readFileSync(join(import.meta.dirname, '../components/design-system/feedback/ProgressBar.tsx'), 'utf8')
+    assert.match(source, /wrapped && track && glow/)
+  })
+
   it('grows the blocks over the timer', () => {
     const markup = renderToStaticMarkup(createElement(ProgressBar, { duration: 15 }))
     assert.ok(markup.includes(`width:0;${SEGMENTS('var(--mint)')};box-shadow:0 0 6px var(--mint);animation:ds-progress-15 15s linear forwards`))
