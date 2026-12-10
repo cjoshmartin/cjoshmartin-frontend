@@ -182,10 +182,13 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
       geom.center();
       geom.computeBoundingSphere();
       const group = new THREE.Group();
-      // A black body hides the back edges, so the wireframe reads like a solid object.
-      group.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+      // A black body hides the back edges, so the wireframe reads like a solid object. It is pushed
+      // well back (offset 4, not 1), or it covers the edges along the outline and they break up.
+      group.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 })));
       const lineMat = new THREE.LineBasicMaterial({ color, transparent: true });
-      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, 15), lineMat));
+      // An edge is drawn where its two faces meet at 10° or more. At 15° the shallow creases and
+      // the rounded parts lost their lines; at 5° every facet of a fillet is drawn, as solid hatching.
+      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, 10), lineMat));
       const wipeScene = new THREE.Scene(), wipeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       wipeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })));
       group.scale.setScalar(scale != null ? scale : 15 / Math.max(geom.boundingSphere ? geom.boundingSphere.radius : 0, 0.0001));

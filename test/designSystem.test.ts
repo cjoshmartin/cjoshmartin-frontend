@@ -164,6 +164,15 @@ describe('the ModelViewer demos', () => {
     assert.ok(usages.length >= 3, 'expected the two media demos and the RichText block')
     for (const { file, tag } of usages) assert.doesNotMatch(tag, /\bscale=/, file)
   })
+
+  // The wireframe lost lines (the 3D blog post's key holder had broken outlines and bare rounded
+  // parts): edges are drawn from 10°, and the black body behind them is pushed back far enough
+  // not to cover them. Checked by eye in a browser; WebGL doesn't run under node --test.
+  it('draws edges from 10° and keeps the black body behind them', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /new THREE\.EdgesGeometry\(geom, 10\)/)
+    assert.match(source, /polygonOffsetFactor: 4, polygonOffsetUnits: 4/)
+  })
 })
 
 describe('the page is hidden', () => {
