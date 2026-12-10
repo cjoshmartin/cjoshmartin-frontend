@@ -7,5 +7,5 @@ Testimonial: a white card with the person's dithered portrait (Floyd–Steinberg
 - Pair with ProgressBar (30s) to rotate testimonials (the site does it in app/components/Testimonial/Testimonial.tsx).
 - The card is a white `data-surface="paper"` block wherever it sits, so the name links teal.
 - `photoAlt` is the photo's alt text (default: the name).
-- The site passes the photo, never the ASCII art: no portrait art reaches the page (REP-255).
+- The site passes the photo, never the ASCII art: no portrait art reaches the page (REP-255). The pages don't fetch the art either (`testimonialCardProjection` in sanity/lib/queries.ts); only /api/testimonials serves it.
 - Stacks, portrait centered, when the row gets too narrow.

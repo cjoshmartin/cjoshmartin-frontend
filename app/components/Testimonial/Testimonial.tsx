@@ -12,8 +12,8 @@ const TESTIMONIAL_CYCLE_DURATION_SECONDS = 30;
 
 interface TestimonialProps {
   /**
-   * The testimonials, without their ASCII art (`withoutAsciiArt`): the design-system card draws the
-   * dithered photo, so no portrait art reaches the page. The first one shows first; with two or
+   * The testimonials, without their ASCII art (`toTestimonialSummary`): the design-system card draws
+   * the dithered photo, so no portrait art reaches the page. The first one shows first; with two or
    * more they rotate (rotation.ts), one every 30 seconds under a progress bar.
    */
   testimonials: TestimonialSummary[];

@@ -12,10 +12,9 @@ import { Esty } from './__compoents/Esty'
 import { FocusModes } from './components/Context/FocusMode'
 import { RichText } from '@/components/design-system/content/RichText'
 import { ProfileIntro } from '@/components/design-system/content/ProfileIntro'
-import { toTestimonialViews } from './components/Testimonial/testimonialView'
-import { withoutAsciiArt } from './components/Testimonial/lazyAsciiArt'
+import { toTestimonialSummaries } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
-import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIALS_QUERY } from '@/sanity/lib/queries'
+import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIAL_CARDS_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
 import { documentTitle, homePageTitle, pageMetadata } from '@/lib/seo'
 import { homePageJsonLd } from '@/lib/structuredData'
@@ -63,7 +62,7 @@ export default async function Home() {
     sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false }),
     getSiteSettings(),
     // Every published testimonial, newest first: they are not chosen on the home page.
-    sanityFetch({ query: TESTIMONIALS_QUERY }),
+    sanityFetch({ query: TESTIMONIAL_CARDS_QUERY }),
   ])
 
   if (!content) {
@@ -71,7 +70,7 @@ export default async function Home() {
   }
 
   const { author, bio, services } = content
-  const testimonials = toTestimonialViews(allTestimonials)
+  const testimonials = toTestimonialSummaries(allTestimonials)
 
   // Attribute values (the links, the photo) have stega removed.
   const authorImage = hasAsset(author?.image) ? author.image : undefined
@@ -112,7 +111,7 @@ export default async function Home() {
         {/* No ASCII portraits in the page: the cards draw each person's dithered photo. */}
         <Testimonial
           title="What People Have To Say,"
-          testimonials={testimonials.map(withoutAsciiArt)}
+          testimonials={testimonials}
           surface="paper"
         />
 

@@ -3,6 +3,7 @@ import type { StegaBranded } from '@sanity/client/stega'
 import type {
   BLOG_POST_QUERY_RESULT,
   PROJECTS_LIST_QUERY_RESULT,
+  TESTIMONIAL_CARDS_QUERY_RESULT,
   TESTIMONIALS_QUERY_RESULT,
 } from '@/sanity.types'
 
@@ -23,11 +24,19 @@ export type PortableTextBodyValue = NonNullable<BlogPost['body']>
 type Testimonial = TESTIMONIALS_QUERY_RESULT[number]
 
 /**
- * A testimonial as every query projects it (testimonialProjection): branded when fetched with
- * stega, plain when fetched without it (/api/testimonials). Null where a reference names a missing
- * or unpublished testimonial.
+ * A testimonial with its ASCII art (testimonialProjection, /api/testimonials): branded when fetched
+ * with stega, plain when fetched without it (/api/testimonials). Null where a reference names a
+ * missing or unpublished testimonial.
  */
 export type TestimonialData = StegaBranded<Testimonial> | Testimonial | null
+
+type TestimonialCard = TESTIMONIAL_CARDS_QUERY_RESULT[number]
+
+/**
+ * A testimonial as the site's pages fetch it (testimonialCardProjection): TestimonialData without
+ * the ASCII art. Null where a reference names a missing or unpublished testimonial.
+ */
+export type TestimonialCardData = StegaBranded<TestimonialCard> | TestimonialCard | null
 
 /** The hero media array of a blog post or project. */
 export type HeroMediaValue = NonNullable<BlogPost['heroMedia']>

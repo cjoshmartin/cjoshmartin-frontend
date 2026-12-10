@@ -10,8 +10,7 @@ import HeaderGenerator from "@/app/components/HeaderGenerator";
 import { Banner } from '@/components/design-system/feedback/Banner';
 import { RichText } from '@/components/design-system/content/RichText';
 import { tagTitles } from '@/lib/projects';
-import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
-import { withoutAsciiArt } from '@/app/components/Testimonial/lazyAsciiArt';
+import { toTestimonialSummaries } from '@/app/components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
 import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image';
@@ -108,7 +107,7 @@ export default async function Page(props: Props) {
   } = project;
   const medium = tagTitles(project.mediums);
   const technologies = tagTitles(project.technologies);
-  const testimonials = toTestimonialViews(project.testimonials);
+  const testimonials = toTestimonialSummaries(project.testimonials);
 
   return (
     <div className={styles.container}>
@@ -154,7 +153,7 @@ export default async function Page(props: Props) {
       </div>
       <div className={styles.testimonials}>
         {testimonials.map((testimonial) => (
-          <Testimonial testimonials={[withoutAsciiArt(testimonial)]} key={testimonial.key} />
+          <Testimonial testimonials={[testimonial]} key={testimonial.key} />
         ))}
       </div>
       <div className={styles.contentArea}>

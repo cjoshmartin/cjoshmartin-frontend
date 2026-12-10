@@ -17,9 +17,11 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import Testimonial from '../app/components/Testimonial/Testimonial.tsx'
-import { withoutAsciiArt, type TestimonialSummary } from '../app/components/Testimonial/lazyAsciiArt.ts'
+import type { TestimonialSummary } from '../app/components/Testimonial/lazyAsciiArt.ts'
 import { parseAsciiArt } from '../app/components/Testimonial/asciiArt.ts'
-import type { TestimonialView } from '../app/components/Testimonial/testimonialView.ts'
+import { toTestimonialSummaries, toTestimonialSummary, toTestimonialView, type TestimonialView } from '../app/components/Testimonial/testimonialView.ts'
+import { PROJECT_QUERY, SCREEN_PROJECTS_QUERY, TESTIMONIAL_CARDS_QUERY, TESTIMONIALS_QUERY } from '../sanity/lib/queries.ts'
+import type { TestimonialData } from '../sanity/lib/types.ts'
 import { Services, type ServiceData } from '../app/components/Services/Services.tsx'
 import ResumeSection from '../app/components/ResumeSection/ResumeSection.tsx'
 import { Button, type ButtonProps } from '../components/design-system/actions/Button.tsx'
@@ -116,7 +118,7 @@ describe('the home page sections', () => {
     assert.doesNotMatch(css, /nth-child|background-color/)
     const page = read('app/page.tsx')
     assert.match(page, /<div data-surface="mint" style=\{\{ width: '100%' \}\}>\s*<ProfileIntro/)
-    assert.match(page, /<Testimonial\s+title="What People Have To Say,"\s+testimonials=\{testimonials\.map\(withoutAsciiArt\)\}\s+surface="paper"\s*\/>/)
+    assert.match(page, /<Testimonial\s+title="What People Have To Say,"\s+testimonials=\{testimonials\}\s+surface="paper"\s*\/>/)
     assert.match(read('app/components/PortfolioPreview/ProjectPreviewSection.tsx'), /data-surface=\{surface\}/)
     // The order of the blocks: mint, white, mint, white, mint, white.
     const order = ['<ProfileIntro', '<Testimonial', '<Services', '<PortfolioPreview', '<PersonalPortfolioPreview', '<ResumeSection']
@@ -167,7 +169,8 @@ describe('the site Testimonial (design-system card + ProgressBar)', () => {
 })
 
 describe('no ASCII portraits in the page (REP-255)', () => {
-  const parsed = parseAsciiArt('<span><span style="color: #373737">:</span><br/><span style="color: #dad3dc">&amp;</span></span>')
+  const ART_MARKUP = '<span><span style="color: #373737">:</span><br/><span style="color: #dad3dc">&amp;</span></span>'
+  const parsed = parseAsciiArt(ART_MARKUP)
   assert.ok(parsed.ok)
   const view: TestimonialView = { ...SUMMARY, asciiArt: parsed.art }
 
@@ -176,11 +179,50 @@ describe('no ASCII portraits in the page (REP-255)', () => {
     assert.doesNotMatch(markup, /#373737|#dad3dc/)
   })
 
-  it('every page hands the client component summaries without the art', () => {
-    assert.match(read('app/page.tsx'), /testimonials=\{testimonials\.map\(withoutAsciiArt\)\}/)
-    assert.match(read('app/projects/[slug]/page.tsx'), /<Testimonial testimonials=\{\[withoutAsciiArt\(testimonial\)\]\}/)
-    assert.match(read('app/screen/page.tsx'), /testimonial: project\.testimonial \? withoutAsciiArt\(toTestimonialView\(project\.testimonial\)\) : undefined/)
-    assert.ok(!JSON.stringify(withoutAsciiArt(view)).includes('#373737'))
+  /** A testimonial as Sanity returns it, with stored art (valid generator markup unless given). */
+  const stored = (asciiArt: string | null = ART_MARKUP): NonNullable<TestimonialData> => ({
+    _id: 'testimonial-1',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    jobTitle: 'Analyst @ Engine Co',
+    relationship: 'client',
+    link: 'https://example.com/ada',
+    body: null,
+    image: null,
+    asciiArt,
+  })
+
+  it('the pages fetch testimonials without the art: their queries leave it out', () => {
+    for (const [name, query] of Object.entries({ TESTIMONIAL_CARDS_QUERY, PROJECT_QUERY, SCREEN_PROJECTS_QUERY })) {
+      assert.match(query, /firstName/, name)
+      assert.doesNotMatch(query, /asciiArt/, name)
+    }
+  })
+
+  it('/api/testimonials still serves the art (other sites read it)', () => {
+    assert.match(TESTIMONIALS_QUERY, /asciiArt/)
+    assert.match(read('app/api/testimonials/route.ts'), /query: TESTIMONIALS_QUERY/)
+    assert.deepEqual(toTestimonialView(stored()).asciiArt, parsed.art)
+  })
+
+  it('a summary has no art and does not parse it, even when the data has some', (t) => {
+    const errors = t.mock.method(console, 'error', () => {})
+    for (const testimonial of [stored(), stored('not generator markup')]) {
+      const summary = toTestimonialSummary(testimonial)
+      assert.ok(!('asciiArt' in summary))
+      assert.ok(!JSON.stringify(summary).includes('#373737'))
+    }
+    assert.deepEqual(toTestimonialSummaries([stored(), null]).map((s) => s.key), ['testimonial-1'])
+    // Parsing bad markup logs an error; a summary never parses, so nothing is logged.
+    assert.equal(errors.mock.callCount(), 0)
+  })
+
+  it('every page builds summaries for the client component, from the queries without art', () => {
+    const home = read('app/page.tsx')
+    assert.match(home, /sanityFetch\(\{ query: TESTIMONIAL_CARDS_QUERY \}\)/)
+    assert.match(home, /const testimonials = toTestimonialSummaries\(allTestimonials\)/)
+    assert.match(read('app/projects/[slug]/page.tsx'), /const testimonials = toTestimonialSummaries\(project\.testimonials\);/)
+    assert.match(read('app/screen/page.tsx'), /testimonial: project\.testimonial \? toTestimonialSummary\(project\.testimonial\) : undefined/)
   })
 })
 
