@@ -3,6 +3,7 @@
 import * as React from "react";
 import type * as Three from "three";
 
+import { barFillStyle, barFrameStyle, barGlow, barSegments } from "../feedback/segmentedBar.ts";
 import { silhouette, smoothEdges } from "./silhouette.ts";
 
 /*
@@ -272,7 +273,7 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
             s.wrap = null;
             if (fill.current) fill.current.style.opacity = "1";
             ghost.current.style.opacity = "0";
-            bar.current.style.boxShadow = "0 0 6px " + ink;
+            bar.current.style.boxShadow = barGlow(ink);
           }
         }
         setBarFrom(a / TAU, String(Math.round((a / TAU) * 360) % 360).padStart(3, "0") + "°");
@@ -381,10 +382,11 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
                 onPointerMove={onMove}
                 onPointerUp={onUp}
                 onPointerCancel={onUp}
-                style={{ position: "relative", height: 16, padding: 2, border: "1px solid " + ink, boxShadow: glow, cursor: phase === "ready" ? "ew-resize" : "default", touchAction: "none" }}
+                // The shared segmented bar (feedback/segmentedBar.ts), which ProgressBar draws too.
+                style={{ ...barFrameStyle(ink, 16), cursor: phase === "ready" ? "ew-resize" : "default", touchAction: "none" }}
               >
-                <div ref={ghost} aria-hidden="true" style={{ position: "absolute", top: 2, bottom: 2, left: 2, width: 0, opacity: 0, background: "repeating-linear-gradient(90deg, " + ink + " 0 7px, transparent 7px 9px)", pointerEvents: "none" }}></div>
-                <div ref={fill} style={{ height: "100%", width: 0, background: "repeating-linear-gradient(90deg, " + ink + " 0 7px, transparent 7px 9px)", boxShadow: glow }}></div>
+                <div ref={ghost} aria-hidden="true" style={{ position: "absolute", top: 2, bottom: 2, left: 2, width: 0, opacity: 0, background: barSegments(ink), pointerEvents: "none" }}></div>
+                <div ref={fill} style={barFillStyle(ink, "0")}></div>
               </div>
             </div>
           </div>

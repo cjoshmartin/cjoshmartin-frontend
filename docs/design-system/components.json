@@ -1112,7 +1112,7 @@
       "group": "feedback",
       "path": "components/design-system/feedback/ProgressBar.tsx",
       "docs": "docs/design-system/components/feedback/ProgressBar.prompt.md",
-      "description": "Mint timer bar that fills over a set time (testimonial rotation, kiosk).",
+      "description": "Timer bar drawn like ModelViewer's LOADING bar: glowing segmented blocks in a 1px frame that fill over `duration` seconds, then call onComplete (testimonial rotation, /screen kiosk).",
       "exports": [
         "ProgressBar"
       ],
@@ -1136,13 +1136,19 @@
               "name": "height",
               "type": "number",
               "required": false,
-              "doc": "px. 16 for testimonials, 20 for the kiosk."
+              "doc": "px, frame included. 16 for testimonials, 20 for the kiosk."
             },
             {
               "name": "track",
               "type": "boolean",
               "required": false,
-              "doc": "Show the 15% black track. Default true."
+              "doc": "Draw the frame around the fill. Default true."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\" | \"black\"",
+              "required": false,
+              "doc": "\"mint\" (default) on dark surfaces, \"black\" on light ones (mint, paper), or \"white\"."
             },
             {
               "name": "loop",

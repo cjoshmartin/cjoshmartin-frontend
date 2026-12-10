@@ -84,6 +84,8 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
       {rotates && (
         <ProgressBar
           duration={TESTIMONIAL_CYCLE_DURATION_SECONDS}
+          // Black on the home page's white block, where mint would barely show; mint on black.
+          tone={surface ? "black" : "mint"}
           cycleKey={turn.index}
           onComplete={() => {
             if (upcoming.current) setTurn(upcoming.current);

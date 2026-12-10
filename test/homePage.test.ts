@@ -151,6 +151,12 @@ describe('the site Testimonial (design-system card + ProgressBar)', () => {
     assert.match(render({ testimonials: [SUMMARY, { ...SUMMARY, key: 'testimonial-2', firstName: 'Bea' }] }), /@keyframes ds-progress-30\{/)
   })
 
+  it('draws the bar in black on the home page\u2019s white block and in mint on black', () => {
+    const two = [SUMMARY, { ...SUMMARY, key: 'testimonial-2', firstName: 'Bea' }]
+    assert.match(render({ testimonials: two, surface: 'paper' }), /border:1px solid var\(--black\)/)
+    assert.match(render({ testimonials: two }), /border:1px solid var\(--mint\)/)
+  })
+
   it('keeps the heading outside the rotating card, on the section’s surface', () => {
     const markup = render({ title: 'What People Have To Say,', surface: 'paper' })
     // (React puts a <link rel="preload"> for the photo first.)

@@ -16,6 +16,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { RecommendedPostCard } from '../components/design-system/cards/RecommendedPostCard.tsx'
 import { Typewriter } from '../components/design-system/content/Typewriter.tsx'
+import { ProgressBar } from '../components/design-system/feedback/ProgressBar.tsx'
 import { startProgressTimer, type TimerApi } from '../components/design-system/feedback/progressTimer.ts'
 import { DitheredImage } from '../components/design-system/media/DitheredImage.tsx'
 import { Testimonial } from '../components/design-system/testimonial/Testimonial.tsx'
@@ -72,6 +73,34 @@ describe('ProgressBar timer (progressTimer.ts)', () => {
     let done = false
     await new Promise<void>((resolve) => startProgressTimer(0.01, () => { done = true; resolve() }))
     assert.ok(done)
+  })
+})
+
+describe('ProgressBar looks like the STL viewer bar (segmentedBar.ts)', () => {
+  const SEGMENTS = (ink: string) => `background:repeating-linear-gradient(90deg, ${ink} 0 7px, transparent 7px 9px)`
+
+  it('draws glowing mint blocks in a 1px frame, height included', () => {
+    const markup = renderToStaticMarkup(createElement(ProgressBar, { value: 0.5 }))
+    assert.match(markup, /^<div style="width:100%;position:relative;box-sizing:border-box;height:16px;padding:2px;border:1px solid var\(--mint\);box-shadow:0 0 6px var\(--mint\)">/)
+    assert.ok(markup.includes(`width:50%;${SEGMENTS('var(--mint)')};box-shadow:0 0 6px var(--mint)`))
+  })
+
+  it('draws in black on light surfaces, and without the frame when asked', () => {
+    assert.ok(renderToStaticMarkup(createElement(ProgressBar, { value: 1, tone: 'black' })).includes(SEGMENTS('var(--black)')))
+    const bare = renderToStaticMarkup(createElement(ProgressBar, { value: 1, track: false, height: 20 }))
+    assert.match(bare, /^<div style="width:100%;height:20px">/)
+    assert.doesNotMatch(bare, /border:/)
+  })
+
+  it('grows the blocks over the timer', () => {
+    const markup = renderToStaticMarkup(createElement(ProgressBar, { duration: 15 }))
+    assert.ok(markup.includes(`width:0;${SEGMENTS('var(--mint)')};box-shadow:0 0 6px var(--mint);animation:ds-progress-15 15s linear forwards`))
+  })
+
+  it('is the same bar ModelViewer draws', () => {
+    const source = readFileSync(join(import.meta.dirname, '../components/design-system/media/ModelViewer.tsx'), 'utf8')
+    assert.match(source, /\.\.\.barFrameStyle\(ink, 16\)/)
+    assert.match(source, /style=\{barFillStyle\(ink, "0"\)\}/)
   })
 })
 
