@@ -303,8 +303,9 @@ describe('the token map type previews', () => {
     assert.match(weights, /font-weight:var\(--font-weight-bold\)[^>]*>Aa<\/span><span[^>]*>bold</)
   })
 
-  it('adds no preview column to the other tables', () => {
-    for (const [group, html] of tables) if (group.title !== 'Type') assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
+  it('adds no preview column to the tables without previews', () => {
+    for (const [group, html] of tables) if (!group.previews) assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
+    assert.deepEqual(TOKEN_MAP.filter((group) => !group.previews).map((group) => group.title), ['Colors', 'Code', 'Motion'])
   })
 })
 
@@ -319,5 +320,37 @@ describe('the token map code example', () => {
     const tokens = TOKEN_MAP.find((group) => group.title === 'Code')!.rows.flatMap((row) => row.tokens)
     const example = examples[0]!.split('</pre>')[0]!
     for (const token of tokens) assert.ok(example.includes(`var(${token})`), token)
+  })
+})
+
+describe('the token map spacing, radius and layout previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const index = TOKEN_MAP.findIndex((group) => group.title === 'Spacing, radius, layout')
+  const group = TOKEN_MAP[index]!
+  const html = markup.split('<table')[index + 1]!.split('</table>')[0]!
+  const rows = html.split('<tr').slice(2)
+  const preview = (row: string) => row.match(/data-preview="([^"]+)" data-preview-token="([^"]+)" style="([^"]+)"/)
+
+  it('ends every row with a drawing that uses the row’s token', () => {
+    assert.match(html, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows.length, group.rows.length)
+    rows.forEach((row, i) => {
+      const token = group.rows[i]!.tokens[0]!
+      const found = preview(row)
+      assert.ok(found, token)
+      assert.equal(found[2], token)
+      assert.ok(found[3]!.includes(`var(${token})`), `${token} in ${found[3]}`)
+    })
+  })
+
+  it('draws each kind of token with the property it sets', () => {
+    const style = (token: string) => preview(rows.find((row) => row.includes(`data-tokens="${token}"`))!)![3]!
+    assert.match(style('--space-4'), /width:var\(--space-4\)/)
+    assert.match(style('--radius-photo'), /border-radius:var\(--radius-photo\)/)
+    assert.match(style('--border-frame'), /border-width:var\(--border-frame\)/)
+    assert.match(style('--border-ascii'), /border-width:var\(--border-ascii\)/)
+    assert.match(style('--content-max'), /width:calc\(var\(--content-max\) \/ 10\)/)
+    assert.match(style('--breakpoint-desktop'), /left:calc\(var\(--breakpoint-desktop\) \/ 10\)/)
+    assert.match(style('--footer-height'), /height:var\(--footer-height\)/)
   })
 })

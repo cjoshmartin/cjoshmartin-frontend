@@ -22,8 +22,11 @@ export interface TokenMapGroup {
   note?: string
   /** Show a column of color swatches (see rowSwatches). */
   swatches?: boolean
-  /** Show a last column previewing each type token on sample text (see rowTypePreview). */
-  previews?: boolean
+  /**
+   * Show a last Preview column: "type" sets each type token on sample text (see rowTypePreview);
+   * "layout" draws each spacing, radius, border or layout token (see rowLayoutPreview).
+   */
+  previews?: 'type' | 'layout'
   /** Code shown in a CodeBlock under the table, to preview the group's colors together. */
   example?: string
   rows: TokenMapRow[]
@@ -70,6 +73,30 @@ export function rowTypePreview(row: TokenMapRow): TypePreview | null {
   if (row.label) return { property, text: 'Aa', samples: row.tokens.map((token) => ({ token, label: token.slice(prefix.length) })) }
   const text = property === 'lineHeight' ? 'Two lines\nof text' : property === 'fontSize' ? 'Who Am I?' : 'Who Am I? [Blog] 0123'
   return { property, text, samples: [{ token: first }] }
+}
+
+/** How the Spacing, radius, layout table's Preview column draws a row's token. */
+export type LayoutPreviewKind = 'space' | 'radius' | 'frame' | 'ascii-frame' | 'width' | 'breakpoint' | 'height'
+
+const layoutKinds: Array<[prefix: string, kind: LayoutPreviewKind]> = [
+  ['--space-', 'space'],
+  ['--radius', 'radius'],
+  ['--border-frame', 'frame'],
+  ['--border-ascii', 'ascii-frame'],
+  ['--content-max', 'width'],
+  ['--breakpoint-', 'breakpoint'],
+  ['--footer-height', 'height'],
+]
+
+/**
+ * What the Spacing, radius, layout table's Preview column draws for a row: a bar as wide as a
+ * space, a box with a radius or a border, a 1:10 bar or track for the 1200px widths, a bar as
+ * tall as the footer. Null for a row with no such token.
+ */
+export function rowLayoutPreview(row: TokenMapRow): { kind: LayoutPreviewKind; token: string } | null {
+  const token = row.tokens[0]
+  const match = token && layoutKinds.find(([prefix]) => token.startsWith(prefix))
+  return match ? { kind: match[1], token } : null
 }
 
 /**
@@ -148,7 +175,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Type',
     source: 'tokens/typography.css, tokens/fonts.css',
-    previews: true,
+    previews: 'type',
     note: 'IBM type scale: 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60. Roles point at scale steps.',
     rows: [
       { tokens: ['--font-mono'], value: '"IBM Plex Mono", ui-monospace, …', replaces: '`IBM_Plex_Mono` className in app/layout.tsx' },
@@ -199,6 +226,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Spacing, radius, layout',
     source: 'tokens/spacing.css',
+    previews: 'layout',
     rows: [
       { tokens: ['--space-1'], value: '0.25rem', replaces: '`5px`, `0.3rem` gaps' },
       { tokens: ['--space-2'], value: '0.5rem', replaces: '`0.5rem`, `8px`, `0.4rem`' },
