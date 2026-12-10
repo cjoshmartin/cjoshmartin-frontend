@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 
-import { REMOVED_TOKENS, TOKEN_MAP, type TokenMapGroup } from '../../../components/design-system/tokenMap.ts'
+import { REMOVED_TOKENS, rowSwatches, TOKEN_MAP, type TokenMapGroup } from '../../../components/design-system/tokenMap.ts'
 import { lbl } from './ui.tsx'
 
 /*
@@ -10,6 +10,8 @@ import { lbl } from './ui.tsx'
 
 const cell = { padding: '6px 12px 6px 0', borderBottom: '1px solid var(--gray-2)', verticalAlign: 'top', textAlign: 'left' } as const
 const code = { fontFamily: 'var(--font-mono)', color: 'var(--mint)' } as const
+// A gray border, so black and near-black swatches still show on the black page.
+const swatch = { display: 'inline-block', width: 16, height: 16, border: '1px solid var(--gray-3)', verticalAlign: 'middle' } as const
 
 /** Text with `backticks` as code. */
 function withCode(text: string): ReactNode {
@@ -35,6 +37,11 @@ function Group({ group }: { group: TokenMapGroup }) {
         <table data-token-map="" style={{ borderCollapse: 'collapse', width: '100%', minWidth: 640, fontSize: 'var(--text-caption)' }}>
           <thead>
             <tr>
+              {group.swatches && (
+                <th style={{ ...cell, width: 1 }}>
+                  <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>Color</span>
+                </th>
+              )}
               <th style={{ ...cell, color: 'var(--gray-5)', width: '30%' }}>Token</th>
               <th style={{ ...cell, color: 'var(--gray-5)', width: '25%' }}>Value</th>
               <th style={{ ...cell, color: 'var(--gray-5)' }}>Replaces</th>
@@ -43,6 +50,16 @@ function Group({ group }: { group: TokenMapGroup }) {
           <tbody>
             {group.rows.map((row) => (
               <tr key={row.label ?? row.tokens.join(',')} data-tokens={row.tokens.join(' ')}>
+                {group.swatches && (
+                  <td style={cell}>
+                    {/* At most three squares a line (the chart row has five), so the column stays narrow. */}
+                    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, width: 56 }}>
+                      {rowSwatches(row).map((color) => (
+                        <span key={color} data-swatch={color} aria-hidden="true" style={{ ...swatch, background: color }}></span>
+                      ))}
+                    </span>
+                  </td>
+                )}
                 <td style={cell}>
                   <code style={code}>{row.label ?? row.tokens.join(', ')}</code>
                 </td>
