@@ -38,7 +38,7 @@ export interface TokenMapGroup {
  *  - A range (a row with a `label`, like --chart-1 … --chart-5): one per token, since they differ.
  *  - Aliases that share a value (--card, --popover, --sidebar): one, for the first token.
  *  - No token: the row's value itself (a color-mix()).
- * `var(--token)` resolves inside [data-design-system], so the swatch is the color the page uses.
+ * `var(--token)` resolves to the token on :root, so the swatch is the color the site uses.
  */
 export function rowSwatches(row: TokenMapRow): string[] {
   if (row.tokens.length === 0) return [row.value]

@@ -1,6 +1,6 @@
 /**
  * The /design-system page (REP-273): the token map covers every token, every component has a TSX
- * port and a demo, the tokens stay scoped to the page, the page is hidden, the site's nav and
+ * port and a demo, the tokens apply site-wide, the page is hidden, the site's nav and
  * footer stay off it, and a demo with no Sanity document shows a note. Nothing here reads Sanity.
  */
 import assert from 'node:assert/strict'
@@ -54,18 +54,31 @@ describe('the token map', () => {
 })
 
 describe('the tokens', () => {
-  it('apply only inside [data-design-system]: every rule in tokens.css is scoped to it', () => {
-    const css = read('components/design-system/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '')
-    const selectors = Array.from(css.matchAll(/([^{};]+)\{/g), ([, selector]) => selector!.trim())
-      // At-rules (@media, @keyframes) and keyframe steps are not selectors.
-      .filter((selector) => selector && !selector.startsWith('@') && !/^(from|to|\d+%)$/.test(selector))
-    assert.ok(selectors.length > 0)
-    for (const selector of selectors) {
-      for (const part of selector.split(/,(?![^(]*\))/)) {
-        assert.match(part.trim(), /^\[data-design-system\]/, `unscoped selector: ${part.trim()}`)
-      }
-    }
-    assert.doesNotMatch(css, /:root/)
+  const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const tokens = strip(read('components/design-system/tokens.css'))
+  const globals = strip(read('app/globals.css'))
+
+  it('apply to the whole site: tokens.css declares them on :root and app/globals.css imports it (REP-242)', () => {
+    assert.match(tokens, /^:root \{[^}]*--mint: #85ffa7;/m)
+    assert.match(globals, /@import "\.\.\/components\/design-system\/tokens\.css";/)
+    assert.doesNotMatch(tokens, /data-design-system/)
+  })
+
+  it('leave app/globals.css no palette, radius or heading sizes of its own: its variables only alias tokens', () => {
+    const declared = Array.from(globals.matchAll(/(--[\w-]+):\s*([^;]+);/g), ([, name, value]) => [name!, value!.trim()] as const)
+      // The `desktop:` breakpoint and @theme inline's Tailwind mappings (--color-*, --radius-*) point Tailwind at the tokens.
+      .filter(([name, value]) => name !== '--breakpoint-desktop' && !(/^--(color|radius)-/.test(name) && /var\(--|calc\(var\(--radius\)/.test(value)))
+    for (const [name, value] of declared) assert.match(value, /^var\(--[\w-]+\)$/, `${name}: ${value} is not an alias of a token`)
+    assert.doesNotMatch(globals, /(^|\})\s*h[1-6]\s*\{/, 'heading sizes come from tokens.css')
+  })
+
+  it('set the element defaults in @layer base, so Tailwind utility classes still override them', () => {
+    const base = tokens.slice(tokens.indexOf('@layer base'))
+    for (const rule of [/body \{/, /:is\(h1, h2, h3\) \{ font-family: var\(--font-display\)/, /a \{ color: var\(--color-link\)/]) assert.match(base, rule)
+  })
+
+  it('resolve their fonts: app/layout.tsx puts both font variables on <html>, where the tokens are', () => {
+    assert.match(read('app/layout.tsx'), /<html [^>]*className=\{`\$\{inter\.variable\} \$\{silkscreen\.variable\}`\}/)
   })
 })
 

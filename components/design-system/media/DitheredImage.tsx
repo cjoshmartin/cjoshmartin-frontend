@@ -72,8 +72,8 @@ const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,3
 
 /**
  * Resolves any CSS color (including var(--token)) to RGB by letting the browser compute it. The
- * probe goes inside `scope`, the image's own element, because the tokens are defined on the
- * design-system wrapper ([data-design-system]), not on :root, so var(--mint) means nothing in <body>.
+ * probe goes inside `scope`, the image's own element, so it sees whatever the tokens resolve to
+ * there.
  */
 function hex(c: string, scope: HTMLElement): Rgb {
   const el = document.createElement("span");

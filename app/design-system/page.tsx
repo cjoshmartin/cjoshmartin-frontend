@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
-import { DesignSystemRoot } from '@/components/design-system/DesignSystemRoot'
 import { sanityFetch } from '@/sanity/lib/live'
 import { DESIGN_SYSTEM_QUERY } from '@/sanity/lib/queries'
 import { getSiteSettings } from '@/sanity/lib/siteSettings'
@@ -25,7 +24,7 @@ import { TokenMap } from './sections/TokenMap'
 
 /*
  * /design-system (REP-273): the whole design system on one page, standalone (the site's nav and
- * footer are hidden here, lib/siteChrome.ts). Its tokens apply only inside DesignSystemRoot.
+ * footer are hidden here, lib/siteChrome.ts). Its tokens apply site-wide (app/globals.css, REP-242).
  * Demos that show content use the newest matching published document in Sanity, of any audience,
  * listed or not; with none, a one-line note shows in place of the demo.
  */
@@ -92,32 +91,30 @@ export default async function DesignSystemPage() {
   ]
 
   return (
-    <DesignSystemRoot>
-      <div className={styles.page}>
-        <SectionNav
-          groups={groups.map((group) => ({ title: group.title, sections: group.sections.map(({ id, title }) => ({ id, title })) }))}
-        />
-        <main className={styles.main}>
-          <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h1 style={{ margin: 0, fontSize: 'var(--text-32)' }}>cjoshmartin.com design system</h1>
-            <p style={{ margin: 0, color: 'var(--gray-5)', maxWidth: 640 }}>
-              Black page, white text, one mint accent, IBM Plex Mono everywhere. The tokens live in components/design-system/tokens.css and
-              apply only on this page; the token map below shows what each one replaces in app/globals.css. The components are in
-              components/design-system/, and the docs in docs/design-system/.
-            </p>
-          </header>
-          {groups.flatMap((group) =>
-            group.sections.map((section) => (
-              <section key={section.id} id={section.id} className={styles.section}>
-                <h2 style={{ margin: 0, alignSelf: 'flex-start', background: 'var(--mint)', color: '#000', padding: '4px 8px', fontSize: 'var(--text-20)' }}>
-                  {section.title}
-                </h2>
-                {section.content}
-              </section>
-            )),
-          )}
-        </main>
-      </div>
-    </DesignSystemRoot>
+    <div className={styles.page}>
+      <SectionNav
+        groups={groups.map((group) => ({ title: group.title, sections: group.sections.map(({ id, title }) => ({ id, title })) }))}
+      />
+      <main className={styles.main}>
+        <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <h1 style={{ margin: 0, fontSize: 'var(--text-32)' }}>cjoshmartin.com design system</h1>
+          <p style={{ margin: 0, color: 'var(--gray-5)', maxWidth: 640 }}>
+            Black page, white text, one mint accent, IBM Plex Mono everywhere. The tokens live in components/design-system/tokens.css and
+            apply to the whole site; the token map below shows what each one replaced in app/globals.css. The components are in
+            components/design-system/, and the docs in docs/design-system/.
+          </p>
+        </header>
+        {groups.flatMap((group) =>
+          group.sections.map((section) => (
+            <section key={section.id} id={section.id} className={styles.section}>
+              <h2 style={{ margin: 0, alignSelf: 'flex-start', background: 'var(--mint)', color: '#000', padding: '4px 8px', fontSize: 'var(--text-20)' }}>
+                {section.title}
+              </h2>
+              {section.content}
+            </section>
+          )),
+        )}
+      </main>
+    </div>
   )
 }

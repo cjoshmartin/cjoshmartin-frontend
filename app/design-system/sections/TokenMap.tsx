@@ -7,7 +7,7 @@ import { lbl } from './ui.tsx'
 
 /*
  * The token map (components/design-system/tokenMap.ts): every token, its value, and the
- * app/globals.css variable or hardcoded value it replaces when REP-242 applies the tokens.
+ * app/globals.css variable or hardcoded value it replaced when REP-242 applied the tokens site-wide.
  */
 
 const cell = { padding: '6px 12px 6px 0', borderBottom: '1px solid var(--gray-2)', verticalAlign: 'top', textAlign: 'left' } as const
@@ -189,8 +189,8 @@ export function TokenMap() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
       <p style={{ margin: 0, color: 'var(--gray-5)', maxWidth: 720 }}>
-        Every token in components/design-system/tokens.css, with the app/globals.css variable or hardcoded value it replaces. The tokens
-        apply only inside this page until REP-242 rolls them out.
+        Every token in components/design-system/tokens.css, with the app/globals.css variable or hardcoded value it replaced. The tokens
+        apply to the whole site since REP-242.
       </p>
       {TOKEN_MAP.map((group) => (
         <Group key={group.title} group={group} />

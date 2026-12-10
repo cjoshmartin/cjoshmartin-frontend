@@ -20,6 +20,7 @@ import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode
 import { LOCALE, SITE_URL } from '@/lib/seo';
 import { getSiteSettings } from '@/sanity/lib/siteSettings';
 import { showsSiteFooter } from '@/lib/siteChrome';
+import { silkscreen } from '@/components/design-system/fonts';
 
 config.autoAddCss = false;
 
@@ -29,6 +30,7 @@ const inter = IBM_Plex_Mono({
   weight: ["100", "200", "300", "400", "500", "600", "700"],
   display: 'swap',
   // Lets the design system's tokens name this font (`--font-mono` in components/design-system/tokens.css).
+  // Its variable is set on <html>, where the tokens are, so --font-mono resolves (REP-242).
   variable: '--font-ibm-plex-mono',
 });
 
@@ -74,8 +76,8 @@ export default async function RootLayout({
   const pathname = (await headers()).get('x-pathname') ?? '/';
 
   return (
-    <html lang="en">
-      <body className={`${inter.className} ${inter.variable}`}>
+    <html lang="en" className={`${inter.variable} ${silkscreen.variable}`}>
+      <body className={inter.className}>
         <LazyAsciiFluid
           className="fixed inset-0 -z-10"
           theme="dark"
