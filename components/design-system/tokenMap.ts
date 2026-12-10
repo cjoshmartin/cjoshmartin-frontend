@@ -22,6 +22,8 @@ export interface TokenMapGroup {
   note?: string
   /** Show a column of color swatches (see rowSwatches). */
   swatches?: boolean
+  /** Show a last column previewing each type token on sample text (see rowTypePreview). */
+  previews?: boolean
   rows: TokenMapRow[]
 }
 
@@ -36,6 +38,36 @@ export function rowSwatches(row: TokenMapRow): string[] {
   if (row.tokens.length === 0) return [row.value]
   if (row.label) return row.tokens.map((token) => `var(${token})`)
   return [`var(${row.tokens[0]})`]
+}
+
+/** A type token's preview: sample text with one CSS property set to each token. */
+export interface TypePreview {
+  property: 'fontFamily' | 'fontWeight' | 'fontSize' | 'lineHeight'
+  text: string
+  /** One per token. A range labels each with its step (light, 12, …). */
+  samples: Array<{ token: string; label?: string }>
+}
+
+const typeProperties: Array<[prefix: string, property: TypePreview['property']]> = [
+  ['--font-weight-', 'fontWeight'],
+  ['--font-', 'fontFamily'],
+  ['--text-', 'fontSize'],
+  ['--leading-', 'lineHeight'],
+]
+
+/**
+ * What the Type table's Preview column shows for a row: the property the row's tokens set, and
+ * the sample text it's set on. A range (a row with a `label`) gets "Aa" per token, labeled; one
+ * token gets a phrase. Null for a row with no type token.
+ */
+export function rowTypePreview(row: TokenMapRow): TypePreview | null {
+  const first = row.tokens[0]
+  const match = first && typeProperties.find(([prefix]) => first.startsWith(prefix))
+  if (!match) return null
+  const [prefix, property] = match
+  if (row.label) return { property, text: 'Aa', samples: row.tokens.map((token) => ({ token, label: token.slice(prefix.length) })) }
+  const text = property === 'lineHeight' ? 'Two lines\nof text' : property === 'fontSize' ? 'Who Am I?' : 'Who Am I? [Blog] 0123'
+  return { property, text, samples: [{ token: first }] }
 }
 
 const textScale = [12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60]
@@ -103,6 +135,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Type',
     source: 'tokens/typography.css, tokens/fonts.css',
+    previews: true,
     note: 'IBM type scale: 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60. Roles point at scale steps.',
     rows: [
       { tokens: ['--font-mono'], value: '"IBM Plex Mono", ui-monospace, …', replaces: '`IBM_Plex_Mono` className in app/layout.tsx' },

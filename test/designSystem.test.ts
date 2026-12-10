@@ -270,3 +270,40 @@ describe('the token map color swatches', () => {
     for (const [title, html] of tables) if (title !== 'Colors') assert.doesNotMatch(html, /data-swatch/, title)
   })
 })
+
+describe('the token map type previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const tables = TOKEN_MAP.map((group, i) => [group, markup.split('<table')[i + 1]!.split('</table>')[0]!] as const)
+  const [typeGroup, type] = tables.find(([group]) => group.title === 'Type')!
+  const rows = (html: string) => html.split('<tr').slice(2)
+  // Each preview sample in a row, as [token, its style attribute].
+  const samples = (row: string) =>
+    Array.from(row.matchAll(/data-preview="[^"]+" data-preview-token="([^"]+)" style="([^"]+)"/g), ([, token, style]) => [token!, style!] as const)
+
+  it('ends every row of the Type table with a preview that applies the row’s property through its token', () => {
+    assert.match(type, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows(type).length, typeGroup.rows.length)
+    rows(type).forEach((row, i) => {
+      const tokens = typeGroup.rows[i]!.tokens
+      assert.ok(row.lastIndexOf('data-preview') > row.lastIndexOf('<code'), `preview after the token, ${tokens[0]}`)
+      for (const [token, style] of samples(row)) assert.ok(style.includes(`var(${token})`), `${token} in ${style}`)
+    })
+    const style = (token: string) => samples(type).find(([t]) => t === token)![1]
+    assert.match(style('--font-display'), /font-family:var\(--font-display\)/)
+    assert.match(style('--text-h1'), /font-size:var\(--text-h1\)/)
+    assert.match(style('--leading-body'), /line-height:var\(--leading-body\)/)
+  })
+
+  it('shows one labeled sample per token on the weight and scale rows', () => {
+    const scale = rows(type).find((row) => row.includes('data-tokens="--text-12'))!
+    assert.deepEqual(samples(scale).map(([token]) => token), typeGroup.rows.find((r) => r.label === '--text-12 … --text-60')!.tokens)
+    assert.match(scale, /font-size:var\(--text-60\)/)
+    const weights = rows(type).find((row) => row.includes('data-tokens="--font-weight-light'))!
+    assert.equal(samples(weights).length, 5)
+    assert.match(weights, /font-weight:var\(--font-weight-bold\)[^>]*>Aa<\/span><span[^>]*>bold</)
+  })
+
+  it('adds no preview column to the other tables', () => {
+    for (const [group, html] of tables) if (group.title !== 'Type') assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
+  })
+})
