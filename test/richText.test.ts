@@ -120,6 +120,8 @@ describe('RichText', () => {
     const html = render([image('fullwidth')])
     assert.match(html, /aspect-ratio:800 \/ 600/)
     assert.match(html, /max-width:800px/)
+    assert.match(html, /<img [^>]*object-fit:cover/, 'a photo, like the left and right images')
+    assert.doesNotMatch(html, /<canvas/)
     assert.ok(html.includes(encodeURIComponent('https://cdn.sanity.io/images/abc123/production/5893cbb9-1000x750.png?')))
   })
 

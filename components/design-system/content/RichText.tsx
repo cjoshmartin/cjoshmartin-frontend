@@ -122,7 +122,11 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
   return out
 }
 
-/** A full-width body image: centered, padded 1rem, at most its 800px rendition wide, never cropped. */
+/**
+ * A full-width body image: centered, padded 1rem, at most its 800px rendition wide, never cropped.
+ * A photo, not dithered, like the left and right images MediaWrap draws: body images are often
+ * screenshots that have to stay readable, and one post shouldn't mix both looks (REP-242).
+ */
 function BodyImage({ image }: { image: ImageBlock }) {
   if (!hasAsset(image)) {
     console.error(`RichText: image block ${image._key} has no image`)
@@ -137,6 +141,7 @@ function BodyImage({ image }: { image: ImageBlock }) {
         width="100%"
         height="auto"
         style={{ maxWidth: width, aspectRatio: `${width} / ${height}`, margin: '0 auto' }}
+        treatment="photo"
       />
     </div>
   )
