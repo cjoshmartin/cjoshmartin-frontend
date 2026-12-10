@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { SiteImage } from '../media/SiteImage.tsx'
 
+import { mediaWrapHeight } from './mediaHeight.ts'
+
 /*
  * Text that flows around an image or video, laid out line by line with Pretext's
  * layoutNextLineRange (github.com/chenglou/pretext): lines beside the media get the narrower
@@ -33,7 +35,7 @@ export interface MediaWrapProps {
   caption?: string
   /** Media width: a fraction of the column (0–1, default 0.42) or px. Ignored for "full". */
   mediaWidth?: number
-  /** Media height in px. Default 220. */
+  /** Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows. */
   mediaHeight?: number
   /** Gap between media and text, px. Default 24. */
   gap?: number
@@ -57,6 +59,8 @@ interface Flow {
   out: FlowLine[]
   lh: number
   mw: number
+  /** Media height in px (a side video's comes from its aspect ratio). */
+  mh: number
   mediaTop: number
   mediaBottom: number
 }
@@ -82,7 +86,10 @@ export function MediaWrap({
   const box = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
   const [flow, setFlow] = useState<Flow | null>(null)
-  const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine) ? flow : null
+  // The video's height / width, read from its metadata, for the src it was read from.
+  const [video, setVideo] = useState<{ src: string; aspect: number } | null>(null)
+  const aspect = kind === 'video' && video?.src === src ? video.aspect : undefined
+  const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect) ? flow : null
 
   useEffect(() => {
     let cancelled = false
@@ -91,7 +98,7 @@ export function MediaWrap({
     const boxEl = box.current
     const probeEl = probe.current
     if (!boxEl || !probeEl) return
-    const key = flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine)
+    const key = flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect)
 
     void (async () => {
       let P: Pretext
@@ -113,9 +120,10 @@ export function MediaWrap({
       const run = () => {
         const W = Math.floor(boxEl.clientWidth)
         const mw = Math.round(mediaWidth <= 1 ? W * mediaWidth : mediaWidth)
+        const mh = mediaWrapHeight({ kind, align, width: mw, mediaHeight, aspect })
         // Even spacing: the same `gap` above, beside and below the media.
         const mediaTop = startLine > 0 ? startLine * lh + gap : 0
-        const mediaBottom = mediaTop + mediaHeight + (caption ? 28 : 0)
+        const mediaBottom = mediaTop + mh + (caption ? 28 : 0)
         const narrow = W - mw - gap
         const out: FlowLine[] = []
         let cursor = { segmentIndex: 0, graphemeIndex: 0 }
@@ -134,7 +142,7 @@ export function MediaWrap({
           cursor = range.end
           y += lh
         }
-        if (!cancelled) setFlow({ key, out, lh, mw, mediaTop, mediaBottom })
+        if (!cancelled) setFlow({ key, out, lh, mw, mh, mediaTop, mediaBottom })
       }
       run()
       ro = new ResizeObserver(run)
@@ -145,9 +153,10 @@ export function MediaWrap({
       cancelled = true
       ro?.disconnect()
     }
-  }, [text, align, mediaWidth, mediaHeight, gap, caption, startLine])
+  }, [text, align, kind, mediaWidth, mediaHeight, gap, caption, startLine, aspect])
 
-  const media = (w: number | string, h: number) => (
+  // `h` "auto": the video's own height at width `w` (the CSS-float fallback, before Pretext measures).
+  const media = (w: number | string, h: number | 'auto') => (
     <figure style={{ margin: 0, width: w, display: 'flex', flexDirection: 'column', gap: 6 }}>
       {kind === 'video' ? (
         <video
@@ -156,10 +165,16 @@ export function MediaWrap({
           loop
           muted
           playsInline
-          style={{ display: 'block', width: '100%', height: h, objectFit: 'cover', background: '#000' }}
+          onLoadedMetadata={(e) => {
+            const { videoWidth, videoHeight } = e.currentTarget
+            if (videoWidth > 0 && videoHeight > 0) setVideo({ src, aspect: videoHeight / videoWidth })
+          }}
+          // maxHeight: app/globals.css caps every video at 550px, which would crop a tall side video
+          // back down and leave the text wrapping around space the video no longer fills.
+          style={{ display: 'block', width: '100%', height: h, maxHeight: 'none', objectFit: 'cover', background: '#000' }}
         ></video>
       ) : (
-        <SiteImage src={src} alt={alt} width="100%" height={h} tone={tone} treatment="photo" />
+        <SiteImage src={src} alt={alt} width="100%" height={h === 'auto' ? mediaHeight : h} tone={tone} treatment="photo" />
       )}
       {caption && (
         <figcaption style={{ fontSize: 'var(--text-caption)', color: 'var(--gray-5)', lineHeight: '22px' }}>{caption}</figcaption>
@@ -186,7 +201,7 @@ export function MediaWrap({
       </span>
       {lines ? (
         <>
-          <div style={{ position: 'absolute', top: lines.mediaTop, ...side }}>{media(lines.mw, mediaHeight)}</div>
+          <div style={{ position: 'absolute', top: lines.mediaTop, ...side }}>{media(lines.mw, lines.mh)}</div>
           <p
             style={{
               margin: 0,
@@ -211,7 +226,7 @@ export function MediaWrap({
         // can't hold the <figure> (the browser would split it and React would fail to hydrate).
         <div style={{ margin: 0 }}>
           <span style={{ float: align, margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
-            {media(mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, mediaHeight)}
+            {media(mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, kind === 'video' ? 'auto' : mediaHeight)}
           </span>
           {text}
         </div>
