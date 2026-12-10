@@ -683,7 +683,7 @@
               "name": "align",
               "type": "\"left\" | \"right\" | \"full\"",
               "required": false,
-              "doc": "\"left\" | \"right\": media on that side, text wraps around it. \"full\": media spans the column, text below."
+              "doc": "\"left\" | \"right\": media on that side, text wraps around it. \"full\": media spans the column (at most `mediaMaxWidth`), text below; with no text, just the media."
             },
             {
               "name": "kind",
@@ -716,7 +716,7 @@
               "name": "mediaHeight",
               "type": "number",
               "required": false,
-              "doc": "Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows."
+              "doc": "Media height in px. Default 220. A video ignores it and takes its own aspect ratio, so the whole frame shows (full width: at most 550px tall)."
             },
             {
               "name": "mediaAspect",
@@ -747,6 +747,18 @@
               "type": "\"mint\" | \"white\"",
               "required": false,
               "doc": "Dither dot color for images."
+            },
+            {
+              "name": "controls",
+              "type": "boolean",
+              "required": false,
+              "doc": "Video: show the player controls (play, pause, seek, full screen). Default false."
+            },
+            {
+              "name": "mediaMaxWidth",
+              "type": "number",
+              "required": false,
+              "doc": "Full: the widest the media gets, px, centered in the column (an image's own width, so it is never blown up)."
             }
           ]
         }
@@ -898,7 +910,7 @@
       "group": "content",
       "path": "components/design-system/content/RichText.tsx",
       "docs": "docs/design-system/components/content/RichText.prompt.md",
-      "description": "Renderer for every Sanity Portable Text body on the site (posts, projects, flex pages, bios, service descriptions): paragraphs, lists, anchored headings, links, code, images (left and right ones wrapped with MediaWrap), video, YouTube embeds, 3D models and dividers.",
+      "description": "Renderer for every Sanity Portable Text body on the site (posts, projects, flex pages, bios, service descriptions): paragraphs, lists, anchored headings, links, code, images and videos (MediaWrap, laid out by each block's Layout and Caption in Sanity), YouTube embeds, 3D models and dividers.",
       "exports": [
         "RichText"
       ],

@@ -8,7 +8,6 @@ import type { PortableTextBodyValue } from '@/sanity/lib/types'
 import type { BLOG_POST_QUERY_RESULT } from '@/sanity.types'
 
 import { ModelViewer } from '../media/ModelViewer.tsx'
-import { SiteImage } from '../media/SiteImage.tsx'
 import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock } from './CodeBlock.tsx'
 import { HeadingAnchor } from './HeadingAnchor.tsx'
@@ -22,9 +21,10 @@ import { MediaWrap } from './MediaWrap.tsx'
  * The export's RichText took its own list of blocks with HTML strings. This port takes the Sanity
  * body itself (Portable Text, as `portableTextItemProjection` in sanity/lib/queries.ts projects
  * it) and renders it with @portabletext/react, so it can show a real post (REP-273). Each custom
- * block uses the design system's piece: `code` → CodeBlock, `imageBlock` → SiteImage (left and
- * right layouts → MediaWrap, with the paragraphs after the image flowing around it),
- * `stlModel` → ModelViewer, `video` → <video>, `youtube` → YouTubeEmbed, `divider` → <hr>.
+ * block uses the design system's piece: `code` → CodeBlock, `imageBlock` and `video` → MediaWrap
+ * (laid out by the block's Layout setting in Sanity: left and right put the paragraphs after it
+ * around it, full width puts it on its own; its Caption shows under it), `stlModel` →
+ * ModelViewer, `youtube` → YouTubeEmbed, `divider` → <hr>.
  *
  * It renders on the server like PortableTextBody did; only the heading's "#" (HeadingAnchor) and
  * the media pieces run in the browser. Text keeps its stega characters, so Visual Editing can
@@ -41,16 +41,17 @@ export interface RichTextProps {
 type BodyItem = NonNullable<RichTextProps['value']>[number]
 type TextBlock = Extract<BodyItem, { _type: 'block' }>
 type ImageBlock = Extract<BodyItem, { _type: 'imageBlock' }>
+type VideoItem = Extract<BodyItem, { _type: 'video' }>
 type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
 type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
 type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** A left or right image with the paragraphs that flow around it (MediaWrap). Made by `withMediaWraps`. */
+/** A left or right image or video with the paragraphs that flow around it (MediaWrap). Made by `withMediaWraps`. */
 interface MediaWrapItem {
   _type: 'richTextMediaWrap'
   _key: string
-  image: ImageBlock
+  media: ImageBlock | VideoItem
   align: 'left' | 'right'
   blocks: TextBlock[]
 }
@@ -96,17 +97,23 @@ function isParagraph(item: BodyItem): item is TextBlock {
   return item._type === 'block' && (item.style ?? 'normal') === 'normal' && !item.listItem
 }
 
+/** True for an image with its file, or a video with its converted MP4: media MediaWrap can show. */
+function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
+  if (item._type === 'imageBlock') return hasAsset(item)
+  return item._type === 'video' && Boolean(stegaClean(item.url))
+}
+
 /**
- * Groups each left or right image with the paragraphs right after it, for MediaWrap. An image with
- * no paragraph after it (a heading, a list or another block follows) has nothing to wrap, so it
- * stays a full-width image.
+ * Groups each left or right image or video with the paragraphs right after it, for MediaWrap. One
+ * with no paragraph after it (a heading, a list or another block follows) has nothing to wrap, so
+ * it stays full width. A video without its layout (added before the setting) is full width.
  */
 function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
   const out: Array<BodyItem | MediaWrapItem> = []
   for (let i = 0; i < value.length; i++) {
     const item = value[i]!
-    const align = item._type === 'imageBlock' ? stegaClean(item.layout) : undefined
-    if (item._type !== 'imageBlock' || !hasAsset(item) || (align !== 'left' && align !== 'right')) {
+    const align = isShowableMedia(item) ? stegaClean(item.layout) : undefined
+    if (!isShowableMedia(item) || (align !== 'left' && align !== 'right')) {
       out.push(item)
       continue
     }
@@ -116,49 +123,62 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
       out.push(item)
       continue
     }
-    out.push({ _type: 'richTextMediaWrap', _key: item._key, image: item, align, blocks })
+    out.push({ _type: 'richTextMediaWrap', _key: item._key, media: item, align, blocks })
     i += blocks.length
   }
   return out
 }
 
+/** Space above and below a full-width image or video, and above a wrap. */
+const MEDIA_MARGIN = 'var(--space-4) 0'
+
 /**
- * A full-width body image: centered, padded 1rem, at most its 800px rendition wide, never cropped.
- * A photo, not dithered, like the left and right images MediaWrap draws: body images are often
- * screenshots that have to stay readable, and one post shouldn't mix both looks (REP-242).
+ * MediaWrap's props for a body image: its 800px rendition, alt, caption and aspect ratio, so it
+ * shows whole, never cropped. MediaWrap draws it as a photo, not dithered: body images are often
+ * screenshots that have to stay readable (REP-242).
  */
+function imageMedia(image: ImageBlock & { asset: { _ref: string } }) {
+  const { width, height } = scaledDimensions(image, INLINE_IMAGE_WIDTH)
+  return {
+    kind: 'image' as const,
+    src: imageUrl(image, INLINE_IMAGE_WIDTH),
+    alt: stegaClean(image.alt) ?? '',
+    caption: image.caption ?? undefined,
+    mediaAspect: height / width,
+    mediaMaxWidth: width,
+  }
+}
+
+/**
+ * MediaWrap's props for a body video: the converted MP4 from the Sanity CDN, autoplaying, muted and
+ * looping, with the player controls, as the site's body videos always were.
+ */
+function videoMedia(video: VideoItem, url: string) {
+  return { kind: 'video' as const, src: url, caption: video.caption ?? undefined, controls: true }
+}
+
+/** A full-width body image: centered, at most its 800px rendition wide, never cropped, its caption below. */
 function BodyImage({ image }: { image: ImageBlock }) {
   if (!hasAsset(image)) {
     console.error(`RichText: image block ${image._key} has no image`)
     return null
   }
-  const { width, height } = scaledDimensions(image, INLINE_IMAGE_WIDTH)
   return (
-    <div style={{ padding: 'var(--space-4)' }}>
-      <SiteImage
-        src={imageUrl(image, INLINE_IMAGE_WIDTH)}
-        alt={stegaClean(image.alt) ?? ''}
-        width="100%"
-        height="auto"
-        style={{ maxWidth: width, aspectRatio: `${width} / ${height}`, margin: '0 auto' }}
-        treatment="photo"
-      />
+    <div style={{ margin: MEDIA_MARGIN }}>
+      <MediaWrap align="full" {...imageMedia(image)} />
     </div>
   )
 }
 
-/** MIME type of the converted files (`OUTPUT_MIME_TYPE` in studio/functions/video-to-mp4/settings.ts). */
-const MP4_MIME_TYPE = 'video/mp4'
-
 /**
- * The block's converted MP4 from the Sanity CDN, `<video autoPlay loop playsInline controls muted>`
- * as before: the column's width, at most 550px tall, and always the whole frame (a phone recording
- * is letterboxed, never cropped). The query only gives a URL for a block whose `file` is its
- * converted MP4 (video contract v2), so a block that is still being converted, or whose conversion
- * failed, renders nothing: its `file` is then the original upload, which the site never serves.
- * The Studio shows the editor where each video stands, and a failed conversion blocks publishing.
+ * A full-width body video, the block's converted MP4 in MediaWrap: the column's width, at most
+ * 550px tall, and always the whole frame (a phone recording is letterboxed, never cropped), its
+ * caption below. The query only gives a URL for a block whose `file` is its converted MP4 (video
+ * contract v2), so a block that is still being converted, or whose conversion failed, renders
+ * nothing: its `file` is then the original upload, which the site never serves. The Studio shows
+ * the editor where each video stands, and a failed conversion blocks publishing.
  */
-function VideoBlock({ video }: { video: Extract<BodyItem, { _type: 'video' }> }) {
+function VideoBlock({ video }: { video: VideoItem }) {
   const url = stegaClean(video.url)
   if (!url) {
     const status = stegaClean(video.status)
@@ -173,23 +193,12 @@ function VideoBlock({ video }: { video: Extract<BodyItem, { _type: 'video' }> })
     }
     return null
   }
-  const filename = stegaClean(video.filename) ?? 'the video'
   return (
-    // Keyed by the URL: a <source> change does not reload a <video>, so when a conversion finishes
-    // (and SanityLive re-renders the page with the MP4) React mounts a new element instead.
-    <video
-      key={url}
-      autoPlay
-      loop
-      muted
-      playsInline
-      controls
-      preload="metadata"
-      style={{ display: 'block', width: '100%', maxHeight: 550, objectFit: 'contain' }}
-    >
-      <source src={url} type={MP4_MIME_TYPE} />
-      <a href={url}>Download {filename}</a>
-    </video>
+    // Keyed by the URL: when a conversion finishes (and SanityLive re-renders the page with the
+    // MP4), React mounts a new player instead of reusing the old one.
+    <div key={url} style={{ margin: MEDIA_MARGIN }}>
+      <MediaWrap align="full" {...videoMedia(video, url)} />
+    </div>
   )
 }
 
@@ -258,15 +267,14 @@ function components(ids: Map<string, string>): PortableTextComponents {
       ),
       imageBlock: ({ value }: { value: ImageBlock }) => <BodyImage image={value} />,
       richTextMediaWrap: ({ value }: { value: MediaWrapItem }) => {
-        const { width, height } = scaledDimensions(value.image as ImageBlock & { asset: { _ref: string } }, INLINE_IMAGE_WIDTH)
+        // withMediaWraps only wraps an image with its file or a video with its MP4.
+        const media =
+          value.media._type === 'imageBlock'
+            ? imageMedia(value.media as ImageBlock & { asset: { _ref: string } })
+            : videoMedia(value.media as VideoItem, stegaClean(value.media.url) ?? '')
         return (
-          <div style={{ marginTop: '1rem' }}>
-            <MediaWrap
-              align={value.align}
-              src={imageUrl(value.image as ImageBlock & { asset: { _ref: string } }, INLINE_IMAGE_WIDTH)}
-              alt={stegaClean(value.image.alt) ?? ''}
-              mediaAspect={height / width}
-            >
+          <div key={media.src} style={{ marginTop: '1rem' }}>
+            <MediaWrap align={value.align} {...media}>
               <PortableText value={value.blocks} components={wrapped} />
             </MediaWrap>
           </div>

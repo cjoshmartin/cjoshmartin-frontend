@@ -87,7 +87,7 @@ Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`.
 - Every page uses these components; the `app/components` pieces they replaced are deleted.
 - Every image on the site follows `IMAGE_STYLE` (heroes, cards, tiles, the intro photo, service images, testimonials), so with `"dither"` they show dithered. Set it to `"photo"` to go back to plain photos everywhere. Images inside post and project bodies are always photos, full width as well as left and right, so screenshots stay readable.
 - Testimonial cards show the dithered photo, not the ASCII portrait. The ASCII-art API route still answers but the site no longer calls it, and the Studio's testimonial preview still draws the ASCII card.
-- In post bodies, left and right images wrap the text after them; videos stay column-wide, because video blocks have no layout field.
+- In post and project bodies, every image and video renders with MediaWrap, laid out by its Layout setting in Sanity (Full width, Left or Right): left and right ones wrap the paragraphs after them. Video blocks gained a Layout and a Caption field for this (existing videos have no layout and show full width), and image captions, which the site never showed, now show under the image.
 - Links in components go through `navigation/SiteLink.tsx`: `next/link` for paths on the site, a plain `<a>` for everything else.
 
 ## Caveats

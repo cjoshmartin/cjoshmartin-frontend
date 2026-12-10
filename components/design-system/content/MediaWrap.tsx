@@ -12,7 +12,8 @@ import { mediaWrapHeight } from './mediaHeight.ts'
  * width, lines below get the full width. Same layouts the site's rich text had (Wagtail's
  * richtext-image left / right / full-width).
  *  - align "left" | "right": media floats to that side at `mediaWidth`, text wraps around it
- *  - align "full": media spans the column, text continues below
+ *  - align "full": media spans the column (at most `mediaMaxWidth`), text continues below; with no
+ *    text, just the media (RichText's full-width images and videos)
  * Falls back to CSS float until Pretext and the font are ready.
  * Rich content (`children`: paragraphs with links, bold and so on, as RichText passes them) can't
  * be laid out line by line, so it always uses the CSS float (REP-242).
@@ -43,7 +44,7 @@ export interface MediaWrapProps {
   caption?: string
   /** Media width: a fraction of the column (0–1, default 0.42) or px. Ignored for "full". */
   mediaWidth?: number
-  /** Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows. */
+  /** Media height in px. Default 220. A video ignores it and takes its own aspect ratio, so the whole frame shows (full width: at most 550px tall). */
   mediaHeight?: number
   /** An image's height / width. Given, the image ignores mediaHeight and shows whole at that ratio instead of cropped. */
   mediaAspect?: number
@@ -55,6 +56,10 @@ export interface MediaWrapProps {
   textBefore?: string
   /** Dither dot color for images. */
   tone?: 'mint' | 'white'
+  /** Video: show the player controls (play, pause, seek, full screen). Default false. */
+  controls?: boolean
+  /** Full: the widest the media gets, px, centered in the column (an image's own width, so it is never blown up). */
+  mediaMaxWidth?: number
 }
 
 interface FlowLine {
@@ -94,6 +99,8 @@ export function MediaWrap({
   textBefore,
   children,
   mediaAspect,
+  controls = false,
+  mediaMaxWidth,
 }: MediaWrapProps) {
   const box = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
@@ -172,7 +179,16 @@ export function MediaWrap({
 
   // `h` "auto": the video's own height at width `w` (the CSS-float fallback, before Pretext measures).
   const media = (w: number | string, h: number | 'auto') => (
-    <figure style={{ margin: 0, width: w, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <figure
+      style={{
+        margin: align === 'full' ? '0 auto' : 0,
+        width: w,
+        maxWidth: align === 'full' ? mediaMaxWidth : undefined,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+      }}
+    >
       {kind === 'video' ? (
         <video
           src={src}
@@ -180,13 +196,21 @@ export function MediaWrap({
           loop
           muted
           playsInline
+          controls={controls}
+          preload="metadata"
           onLoadedMetadata={(e) => {
             const { videoWidth, videoHeight } = e.currentTarget
             if (videoWidth > 0 && videoHeight > 0) setVideo({ src, aspect: videoHeight / videoWidth })
           }}
-          // maxHeight: app/globals.css caps every video at 550px, which would crop a tall side video
-          // back down and leave the text wrapping around space the video no longer fills.
-          style={{ display: 'block', width: '100%', height: h, maxHeight: 'none', objectFit: 'cover', background: '#000' }}
+          style={
+            align === 'full'
+              ? // Full: the column's width, at most 550px tall, and always the whole frame (a phone
+                // recording is letterboxed, never cropped), as the site's body videos always were.
+                { display: 'block', width: '100%', height: 'auto', maxHeight: 550, objectFit: 'contain', background: '#000' }
+              : // maxHeight: app/globals.css caps every video at 550px, which would crop a tall side video
+                // back down and leave the text wrapping around space the video no longer fills.
+                { display: 'block', width: '100%', height: h, maxHeight: 'none', objectFit: 'cover', background: '#000' }
+          }
         ></video>
       ) : imageAspect && h === 'auto' ? (
         // Whole, at its own aspect ratio (the CSS float, before or instead of Pretext).
@@ -204,8 +228,8 @@ export function MediaWrap({
     return (
       <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap }}>
         {textBefore && <p style={{ margin: 0 }}>{textBefore}</p>}
-        {media('100%', imageAspect ? 'auto' : mediaHeight)}
-        {rich ? children : <p style={{ margin: 0 }}>{text}</p>}
+        {media('100%', imageAspect || kind === 'video' ? 'auto' : mediaHeight)}
+        {rich ? children : text ? <p style={{ margin: 0 }}>{text}</p> : null}
       </div>
     )
   }

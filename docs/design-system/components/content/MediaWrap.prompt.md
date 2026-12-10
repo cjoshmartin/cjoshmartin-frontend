@@ -11,7 +11,9 @@ Media wrap: an image or video in a post with the paragraph flowing around it. Le
 - For blog post bodies; shown at the 720px article width.
 - Matches the site's three rich-text image layouts (left, right, full-width).
 - Images show as plain photos here for now (SiteImage `treatment="photo"`), not dithered; videos play muted on loop.
-- A video beside text (left, right) is as tall as its own aspect ratio needs at the media width, so a phone recording shows whole instead of cropped to `mediaHeight`. Full-width videos, and images without `mediaAspect`, keep `mediaHeight`.
+- A video is as tall as its own aspect ratio needs, so a phone recording shows whole instead of cropped to `mediaHeight`: beside text (left, right) at the media width; full width across the column, at most 550px tall and letterboxed. Images without `mediaAspect` keep `mediaHeight`.
+- Full with no `text` or `children` renders just the media (RichText's full-width images and videos). `mediaMaxWidth` caps full-width media, centered, so a small image is never blown up.
+- `controls` gives a video the player controls (RichText's body videos have them).
 - Below about 80px of room beside the media, lines go full width under it.
 - Falls back to CSS float until Pretext loads.
 - Rich content: pass `children` in place of `text` (paragraphs with links and marks, as RichText does for left and right images). Pretext only measures plain text, so rich content always uses the CSS float, contained so the media never hangs into what follows.

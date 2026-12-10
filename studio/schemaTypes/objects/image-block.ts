@@ -17,10 +17,12 @@ export const imageBlock = defineType({
   components: {input: ImagePrivacyInput},
   fields: [
     altField(),
-    defineField({name: 'caption', type: 'string'}),
+    defineField({name: 'caption', type: 'string', description: 'Shown under the image.'}),
     defineField({
       name: 'layout',
       type: 'string',
+      description:
+        'Left or right puts the image beside the paragraphs that follow it, and they wrap around it. Full width puts it on its own across the column.',
       options: {list: [...IMAGE_LAYOUT_OPTIONS], layout: 'radio', direction: 'horizontal'},
       initialValue: DEFAULT_IMAGE_LAYOUT,
       validation: (rule) => rule.required(),

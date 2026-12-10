@@ -16,7 +16,8 @@ import { defineQuery } from 'next-sanity'
  * blocks and annotations need on the page: link targets and file URLs.
  *
  * Video blocks are not spread: they only return the file the site plays (after conversion, the
- * MP4). `original`, the upload kept as a reference, is never served, so it is never queried.
+ * MP4), with its caption and layout. `original`, the upload kept as a reference, is never served,
+ * so it is never queried.
  */
 const portableTextItemProjection = /* groq */ `{
   _type != "video" => {...},
@@ -38,6 +39,8 @@ const portableTextItemProjection = /* groq */ `{
   _type == "video" => {
     _type,
     _key,
+    caption,
+    layout,
     "hasFile": defined(file.asset._ref),
     "status": conversion.status,
     // Only the converted MP4 is ever played (video contract v2). While a block waits for its

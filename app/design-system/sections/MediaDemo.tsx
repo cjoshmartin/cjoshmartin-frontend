@@ -85,7 +85,7 @@ function MediaWrapDemo({ wrap, video }: Pick<DemoData, 'wrap' | 'video'>) {
             <MediaWrap align="right" startLine={3} kind="video" src={video.url} caption={video.source.title} text={wrap.text} />
           </Spec>
           <Spec label={sourced('MediaWrap · video full width', video.source)} style={stretch}>
-            <MediaWrap align="full" kind="video" src={video.url} mediaHeight={300} textBefore={wrap.textBefore} text={wrap.textAfter} />
+            <MediaWrap align="full" kind="video" src={video.url} textBefore={wrap.textBefore} text={wrap.textAfter} />
           </Spec>
         </>
       ) : (

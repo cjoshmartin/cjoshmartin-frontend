@@ -31,12 +31,25 @@ const span = (text: string, marks: string[] = []) => ({ _type: 'span' as const, 
 function block(style: string, children: ReturnType<typeof span>[], extra: Record<string, unknown> = {}) {
   return { _type: 'block', _key: key(), style, markDefs: [], children, ...extra }
 }
-const image = (layout: string, ref = 'image-5893cbb9-1000x750-png') => ({
+const image = (layout: string, ref = 'image-5893cbb9-1000x750-png', extra: Record<string, unknown> = {}) => ({
   _type: 'imageBlock',
   _key: key(),
   asset: { _ref: ref, _type: 'reference' },
   alt: 'A photo',
   layout,
+  ...extra,
+})
+const CLIP_URL = 'https://cdn.sanity.io/files/p/d/clip.mp4'
+const video = (layout: string | null, extra: Record<string, unknown> = {}) => ({
+  _type: 'video',
+  _key: key(),
+  hasFile: true,
+  status: 'ready',
+  url: CLIP_URL,
+  filename: 'clip.mp4',
+  caption: null,
+  layout,
+  ...extra,
 })
 
 const render = (body: unknown[]) => renderToStaticMarkup(createElement(RichText, { value: body as Body }))
@@ -122,11 +135,12 @@ describe('RichText', () => {
     assert.match(html, /<span class="token token" style="color:var\(--code-keyword\)">const<\/span>/)
   })
 
-  it('renders a full-width image with SiteImage at its own aspect ratio, never cropped', () => {
+  it('renders a full-width image with MediaWrap at its own aspect ratio, never cropped, at most its 800px rendition wide', () => {
     const html = render([image('fullwidth')])
-    assert.match(html, /aspect-ratio:800 \/ 600/)
-    assert.match(html, /max-width:800px/)
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0 auto;width:100%;max-width:800px[^"]*">/, 'MediaWrap, full width')
+    assert.match(html, /aspect-ratio:1 \/ 0.75/)
     assert.match(html, /<img [^>]*object-fit:cover/, 'a photo, like the left and right images')
+    assert.doesNotMatch(html, /<figcaption/, 'no caption set, none shown')
     assert.doesNotMatch(html, /<canvas/)
     assert.ok(html.includes(encodeURIComponent('https://cdn.sanity.io/images/abc123/production/5893cbb9-1000x750.png?')))
   })
@@ -146,14 +160,33 @@ describe('RichText', () => {
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
     const html = render([image('left'), block('h2', [span('Migration')])])
     assert.doesNotMatch(html, /flow-root/)
-    assert.match(html, /aspect-ratio:800 \/ 600/)
+    assert.match(html, /<figure style="margin:0 auto;width:100%;max-width:800px/)
   })
 
-  it('plays a converted video whole (letterboxed, not cropped), with the download link as fallback', () => {
-    const url = 'https://cdn.sanity.io/files/p/d/clip.mp4'
-    const html = render([{ _type: 'video', _key: key(), hasFile: true, status: 'ready', url, filename: 'clip.mp4' }])
-    assert.match(html, /<video autoPlay="" loop="" muted="" playsInline="" controls="" preload="metadata" style="[^"]*max-height:550px;object-fit:contain">/)
-    assert.ok(html.includes(`<source src="${url}" type="video/mp4"/><a href="${url}">Download clip.mp4</a></video>`))
+  it('shows the caption set in Sanity under an image, full width or beside text', () => {
+    const full = render([image('fullwidth', undefined, { caption: 'The old app' })])
+    assert.match(full, /<img [^>]*\/><figcaption[^>]*>The old app<\/figcaption><\/figure>/)
+    const left = render([image('left', undefined, { caption: 'Beside' }), block('normal', [span('Text.')])])
+    assert.match(left, /float:left[^>]*><figure[^>]*><img [^>]*\/><figcaption[^>]*>Beside<\/figcaption>/)
+  })
+
+  it('plays a converted video full width with MediaWrap: whole (letterboxed, not cropped), with controls and its caption', () => {
+    for (const layout of ['fullwidth', null]) {
+      const html = render([video(layout, { caption: 'A recording' })])
+      assert.match(html, /<figure style="margin:0 auto;width:100%[^"]*"><video src="https:\/\/cdn.sanity.io\/files\/p\/d\/clip.mp4" autoPlay="" loop="" muted="" playsInline="" controls="" preload="metadata" style="[^"]*max-height:550px;object-fit:contain[^"]*"><\/video><figcaption[^>]*>A recording<\/figcaption>/, `layout ${layout}`)
+      assert.doesNotMatch(html, /flow-root/)
+    }
+  })
+
+  it('wraps the paragraphs after a left or right video around it, the whole frame at its own aspect ratio', () => {
+    const left = render([video('left'), block('normal', [span('First.')]), block('normal', [span('Second.')]), block('h2', [span('After')])])
+    assert.match(left, /<div style="display:flow-root"><div style="float:left;width:42%[^"]*"><figure[^>]*><video src="https:\/\/cdn.sanity.io\/files\/p\/d\/clip.mp4"[^>]*controls=""[^>]*style="[^"]*height:auto;max-height:none[^"]*"><\/video><\/figure><\/div><p style="margin:0 0 1rem">First.<\/p><p style="margin:0 0 1rem">Second.<\/p><\/div>/)
+    assert.match(left, /<\/div><\/div><h2 id="after"/, 'the heading comes after the wrap')
+    assert.match(render([video('right'), block('normal', [span('Text.')])]), /<div style="display:flow-root"><div style="float:right;width:42%/)
+    // Nothing to wrap: full width.
+    const alone = render([video('right'), block('h2', [span('Next')])])
+    assert.doesNotMatch(alone, /flow-root/)
+    assert.match(alone, /max-height:550px;object-fit:contain/)
   })
 
   it('renders nothing for a video that is not converted yet', () => {
@@ -161,6 +194,8 @@ describe('RichText', () => {
     console.warn = () => {}
     try {
       assert.equal(render([{ _type: 'video', _key: key(), hasFile: true, status: 'processing', url: null, filename: 'clip.mov' }]), '<div></div>')
+      // A left one too: the paragraphs after it render as usual, with no empty wrap.
+      assert.equal(render([video('left', { status: 'processing', url: null }), block('normal', [span('Text.')])]), '<div><p style="margin:1rem 0">Text.</p></div>')
     } finally {
       console.warn = warn
     }
