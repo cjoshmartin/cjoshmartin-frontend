@@ -38,9 +38,13 @@
     padding: 1rem;
 }
 
-/* The author's bio paragraphs (rich text), spaced as before. */
+/*
+  The author's bio paragraphs (rich text), spaced as before: 2rem apart. RichText gives each one
+  1rem margins (they collapse to 1rem between paragraphs), so half a rem of padding on each side
+  makes up the rest.
+*/
 .authorBio p {
-    padding: 1rem 0;
+    padding: 0.5rem 0;
 }
 
 /* The three "read next" cards: a row, stacked below 1200px. */

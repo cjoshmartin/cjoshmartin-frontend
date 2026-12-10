@@ -11,7 +11,7 @@ import { Services } from './components/Services/Services'
 import { Meetup } from './__compoents/Meetup'
 import { Esty } from './__compoents/Esty'
 import { FocusModes } from './components/Context/FocusMode'
-import PortableTextBody from './components/PortableTextBody/PortableTextBody'
+import { RichText } from '@/components/design-system/content/RichText'
 import { toTestimonialViews } from './components/Testimonial/testimonialView'
 import { withoutAsciiArt } from './components/Testimonial/lazyAsciiArt'
 import { sanityFetch } from '@/sanity/lib/live'
@@ -109,7 +109,7 @@ export default async function Home() {
       <div className={styles.body}>
         <DesktopIntro
           author={introAuthor}
-          bio={<PortableTextBody value={bio} />}
+          bio={<RichText value={bio} />}
         />
         {/* Only the first portrait is in the page: the browser loads the others as they rotate in. */}
         <Testimonial

@@ -1,7 +1,7 @@
 import { stegaClean } from '@sanity/client/stega'
 
 /*
- * Helpers that read Portable Text bodies. They are shared by the renderer (PortableTextBody), the
+ * Helpers that read Portable Text bodies. They are shared by the renderer (RichText), the
  * blog outline and the read-time label, so anchors and estimates always agree.
  */
 

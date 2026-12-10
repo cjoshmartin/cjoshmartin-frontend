@@ -34,10 +34,11 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Any image | `SiteImage` | Never a raw `<img>`. Follows the global dither switch. |
 | Image that must always be dithered | `DitheredImage` | Floyd–Steinberg, mint on black, stepped-fade photo reveal on hover. |
 | 3D model (STL) | `ModelViewer` | CRT terminal: power-on, boot log, phosphor wireframe, rotation bar. |
-| Blog post body | `RichText` | Takes the Sanity Portable Text body. Code, image, video, YouTube, 3D model and divider blocks use the pieces in this table. |
-| Image or video with text wrapping around it | `MediaWrap` | `align` left / right / full; Pretext flows each line; 24px gap all round. |
+| YouTube video | `YouTubeEmbed` (`media/YouTubeEmbed.tsx`) | Full width at 16:9, full screen allowed. A helper RichText and the post/project hero share, not a listed component. |
+| Any Portable Text body (post, project, flex page, bio, service) | `RichText` | Takes the Sanity Portable Text body. Code, image, video, YouTube, 3D model and divider blocks use the pieces in this table; left and right images use `MediaWrap`. |
+| Image or video with text wrapping around it | `MediaWrap` | `align` left / right / full; Pretext flows each line of `text`; rich `children` use a CSS float; 24px gap all round. |
 | Balanced title, clamped intro, shrink-wrapped label | `WrapText` | `mode` balance / clamp / shrink. Pretext. |
-| Code | `CodeBlock` | Phosphor theme (`--code-*`). JS/TS and C/C++/Arduino highlighting. |
+| Code | `CodeBlock` | Phosphor theme (`--code-*`) on react-syntax-highlighter (Prism), highlighted for the block's language. |
 | Citations at the end of a post | `Sources` + `Cite` | `[01]` rows; `Cite n` jumps down, "↩ back" jumps up. |
 | Links inside a post ("docs here", "code here") | `LinkList` | Title as the link, short URL under it. Never a bare URL as link text. |
 | Page title, post date/read time | `PageTitle`, `PostMeta` | |

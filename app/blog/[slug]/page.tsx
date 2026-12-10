@@ -5,7 +5,7 @@ import { Metadata } from "next"
 import { notFound } from 'next/navigation'
 import { stegaClean } from '@sanity/client/stega'
 import HeaderGenerator from '@/app/components/HeaderGenerator'
-import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody'
+import { RichText } from '@/components/design-system/content/RichText'
 import { minutesLabel } from '@/components/design-system/cards/readTime'
 import { RecommendedPostCard } from '@/components/design-system/cards/RecommendedPostCard'
 import { AuthorBio } from '@/components/design-system/content/AuthorBio'
@@ -163,7 +163,7 @@ export default async function Page(props: Props) {
             ]}
           />
           <div className={styles.content}>
-            <PortableTextBody value={body} />
+            <RichText value={body} />
           </div>
           <hr
             style={{
@@ -179,7 +179,7 @@ export default async function Page(props: Props) {
               location={author.location ?? undefined}
               bio={
                 <div className={styles.authorBio}>
-                  <PortableTextBody value={author.bio} />
+                  <RichText value={author.bio} />
                 </div>
               }
               image={hasAsset(author.image) ? imageUrl(author.image, AUTHOR_IMAGE_WIDTH) : undefined}

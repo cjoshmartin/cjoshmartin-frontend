@@ -1,7 +1,7 @@
 import { stegaClean, type StegaBranded } from "@sanity/client/stega";
 import type { HOME_PAGE_QUERY_RESULT } from "@/sanity.types";
 import { getImageDimensions, hasAsset, originalImageUrl } from "@/sanity/lib/image";
-import PortableTextBody from "../PortableTextBody/PortableTextBody";
+import { RichText } from "@/components/design-system/content/RichText";
 import LoadingImage from "../LoadingImage/LoadingImage";
 import styles from "./service.module.css";
 
@@ -65,7 +65,7 @@ function Service({service, index }: ServiceProps) {
             {title}
           </h3>
           <div>
-            <PortableTextBody value={description} />
+            <RichText value={description} />
           </div>
           {link && link.length > 0 && (
             <div

@@ -83,8 +83,7 @@ Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`.
 
 ## Caveats
 
-- `RichText` renders left and right image layouts full width; wrapping text around them with `MediaWrap` is REP-242. Sources and link lists aren't Portable Text blocks yet.
-- `CodeBlock` ignores a code block's language: its tokenizer covers JS/TS and C/C++ (Arduino).
+- `RichText` wraps left and right images with `MediaWrap`'s CSS float (`children`), not Pretext, because the paragraphs beside them carry links and marks. Sources and link lists aren't Portable Text blocks yet.
 - `ModelViewer` loads STL files straight from the Sanity CDN, so it only works on origins in the Sanity project's CORS list.
 - Disqus comments and the HubSpot form are placeholders.
 - Components use inline styles and can't do media queries; they wrap with flexbox instead of switching at exactly 1200px.

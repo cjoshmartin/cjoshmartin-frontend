@@ -1,129 +1,303 @@
-'use client'
-
-import { useState, type ReactNode } from 'react'
-import { PortableText, type PortableTextComponents } from '@portabletext/react'
+import type { ReactNode } from 'react'
+import { PortableText, type PortableTextBlock, type PortableTextComponentProps, type PortableTextComponents } from '@portabletext/react'
 import { stegaClean } from '@sanity/client/stega'
 
 import { getHeadings } from '@/lib/portableText'
-import { getYouTubeEmbedUrl } from '@/lib/youtube'
-import { hasAsset, imageUrl } from '@/sanity/lib/image'
+import { hasAsset, imageUrl, scaledDimensions } from '@/sanity/lib/image'
 import type { PortableTextBodyValue } from '@/sanity/lib/types'
 import type { BLOG_POST_QUERY_RESULT } from '@/sanity.types'
 
 import { ModelViewer } from '../media/ModelViewer.tsx'
 import { SiteImage } from '../media/SiteImage.tsx'
+import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock } from './CodeBlock.tsx'
+import { HeadingAnchor } from './HeadingAnchor.tsx'
+import { MediaWrap } from './MediaWrap.tsx'
 
 /*
- * Post body, from app/components/PortableTextBody: paragraphs (1rem margins), headings with a "#"
- * that appears on hover, code blocks, images, dividers, videos, 16:9 embeds and 3D models.
+ * Post body, from app/components/PortableTextBody, which REP-242 replaced with this: paragraphs
+ * (1rem margins), headings with a "#" that appears on hover, code blocks, images, dividers, videos,
+ * YouTube embeds and 3D models.
  *
  * The export's RichText took its own list of blocks with HTML strings. This port takes the Sanity
  * body itself (Portable Text, as `portableTextItemProjection` in sanity/lib/queries.ts projects
  * it) and renders it with @portabletext/react, so it can show a real post (REP-273). Each custom
- * block uses the design system's piece: `code` → CodeBlock, `imageBlock` → SiteImage,
- * `stlModel` → ModelViewer, `video` → <video>, `youtube` → a 16:9 iframe, `divider` → <hr>.
- * Images keep a full-width layout; flowing text around left or right images (MediaWrap) needs
- * the paragraph text next to them, which is left for REP-242.
+ * block uses the design system's piece: `code` → CodeBlock, `imageBlock` → SiteImage (left and
+ * right layouts → MediaWrap, with the paragraphs after the image flowing around it),
+ * `stlModel` → ModelViewer, `video` → <video>, `youtube` → YouTubeEmbed, `divider` → <hr>.
+ *
+ * It renders on the server like PortableTextBody did; only the heading's "#" (HeadingAnchor) and
+ * the media pieces run in the browser. Text keeps its stega characters, so Visual Editing can
+ * still point at each block; values that go into attributes or code are cleaned.
  */
 /** The same body fetched with `stega: false`: its strings are plain. */
 type PlainBodyValue = NonNullable<NonNullable<BLOG_POST_QUERY_RESULT>['body']>
 
 export interface RichTextProps {
-  /** A Portable Text body (blog post, project or flex page `body`), with or without stega. */
-  value: PortableTextBodyValue | PlainBodyValue
+  /** A Portable Text body (blog post, project or flex page `body`, a bio, a service description), with or without stega. Renders nothing when empty. */
+  value: PortableTextBodyValue | PlainBodyValue | null | undefined
 }
 
-type BodyItem = RichTextProps['value'][number]
+type BodyItem = NonNullable<RichTextProps['value']>[number]
+type TextBlock = Extract<BodyItem, { _type: 'block' }>
+type ImageBlock = Extract<BodyItem, { _type: 'imageBlock' }>
+type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
+type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
+type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
+type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** Widest rendition of an inline image, the same width PortableTextBody uses. */
+/** A left or right image with the paragraphs that flow around it (MediaWrap). Made by `withMediaWraps`. */
+interface MediaWrapItem {
+  _type: 'richTextMediaWrap'
+  _key: string
+  image: ImageBlock
+  align: 'left' | 'right'
+  blocks: TextBlock[]
+}
+
+/** Widest rendition of an inline image, the same width PortableTextBody used. */
 const INLINE_IMAGE_WIDTH = 800
 
-function Heading({ level, id, children }: { level: 2 | 3 | 4; id?: string; children: ReactNode }) {
-  const [hover, setHover] = useState(false)
-  const Tag = (['h2', 'h3', 'h4'] as const)[level - 2]
-  return (
-    <Tag id={id} style={{ margin: '1rem 0' }}>
-      <a href={'#' + id} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}>
-        <span>{children}</span>
-        <span style={{ opacity: hover ? 1 : 0, transition: 'opacity 0.3s ease-in-out' }}> #</span>
-      </a>
-    </Tag>
-  )
+/** Room left above a heading its #anchor scrolls to, so the sticky site header doesn't cover it. */
+const HEADING_SCROLL_MARGIN = 100
+
+type HeadingLevel = 2 | 3 | 4 | 5 | 6
+
+const INTERNAL_LINK_PATHS: Record<string, (slug: string) => string> = {
+  blogPost: (slug) => `/blog/${slug}`,
+  project: (slug) => `/projects/${slug}`,
+  flexPage: (slug) => `/flex/${slug}`,
 }
 
-function headingIdsByKey(value: RichTextProps['value']): Map<string, string> {
+/** Where an internal link goes: the home page, or a post, project or flex page by slug. Null if it points nowhere. */
+function internalLinkHref(target: { _type?: string; slug?: string | null } | null | undefined): string | null {
+  if (!target?._type) return null
+  if (target._type === 'homePage') return '/'
+  const slug = stegaClean(target.slug)
+  const path = INTERNAL_LINK_PATHS[target._type]
+  return slug && path ? path(slug) : null
+}
+
+/** True when a text block contains an annotation that renders as a link. */
+function blockHasLink(block: {
+  markDefs?: ReadonlyArray<{ _key: string }> | null
+  children?: ReadonlyArray<{ _type: string; marks?: unknown }>
+}): boolean {
+  const linkKeys = new Set((block.markDefs ?? []).map((definition) => definition._key))
+  return (block.children ?? []).some((child) => Array.isArray(child.marks) && child.marks.some((mark) => linkKeys.has(mark)))
+}
+
+function headingIdsByKey(value: NonNullable<RichTextProps['value']>): Map<string, string> {
   return new Map(getHeadings(value).map((heading) => [heading.key, heading.id]))
 }
 
-function components(ids: Map<string, string>): PortableTextComponents {
-  const heading = (level: 2 | 3 | 4) =>
-    function RichTextHeading({ value, children }: { value: { _key?: string }; children?: ReactNode }) {
-      return <Heading level={level} id={value._key ? ids.get(value._key) : undefined}>{children}</Heading>
+/** A plain paragraph (not a heading, quote or list item): the text a left or right image wraps. */
+function isParagraph(item: BodyItem): item is TextBlock {
+  return item._type === 'block' && (item.style ?? 'normal') === 'normal' && !item.listItem
+}
+
+/**
+ * Groups each left or right image with the paragraphs right after it, for MediaWrap. An image with
+ * no paragraph after it (a heading, a list or another block follows) has nothing to wrap, so it
+ * stays a full-width image.
+ */
+function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
+  const out: Array<BodyItem | MediaWrapItem> = []
+  for (let i = 0; i < value.length; i++) {
+    const item = value[i]!
+    const align = item._type === 'imageBlock' ? stegaClean(item.layout) : undefined
+    if (item._type !== 'imageBlock' || !hasAsset(item) || (align !== 'left' && align !== 'right')) {
+      out.push(item)
+      continue
     }
-  return {
-    block: {
-      normal: ({ children }) => <p style={{ margin: '1rem 0' }}>{children}</p>,
-      // The page's own heading is the h1, so body h1 renders as h2, as on the site.
-      h1: heading(2),
-      h2: heading(2),
-      h3: heading(3),
-      h4: heading(4),
-    },
+    const blocks: TextBlock[] = []
+    for (let next = value[i + 1]; next && isParagraph(next); next = value[i + 1 + blocks.length]) blocks.push(next)
+    if (blocks.length === 0) {
+      out.push(item)
+      continue
+    }
+    out.push({ _type: 'richTextMediaWrap', _key: item._key, image: item, align, blocks })
+    i += blocks.length
+  }
+  return out
+}
+
+/** A full-width body image: centered, padded 1rem, at most its 800px rendition wide, never cropped. */
+function BodyImage({ image }: { image: ImageBlock }) {
+  if (!hasAsset(image)) {
+    console.error(`RichText: image block ${image._key} has no image`)
+    return null
+  }
+  const { width, height } = scaledDimensions(image, INLINE_IMAGE_WIDTH)
+  return (
+    <div style={{ padding: 'var(--space-4)' }}>
+      <SiteImage
+        src={imageUrl(image, INLINE_IMAGE_WIDTH)}
+        alt={stegaClean(image.alt) ?? ''}
+        width="100%"
+        height="auto"
+        style={{ maxWidth: width, aspectRatio: `${width} / ${height}`, margin: '0 auto' }}
+      />
+    </div>
+  )
+}
+
+/** MIME type of the converted files (`OUTPUT_MIME_TYPE` in studio/functions/video-to-mp4/settings.ts). */
+const MP4_MIME_TYPE = 'video/mp4'
+
+/**
+ * The block's converted MP4 from the Sanity CDN, `<video autoPlay loop playsInline controls muted>`
+ * as before: the column's width, at most 550px tall, and always the whole frame (a phone recording
+ * is letterboxed, never cropped). The query only gives a URL for a block whose `file` is its
+ * converted MP4 (video contract v2), so a block that is still being converted, or whose conversion
+ * failed, renders nothing: its `file` is then the original upload, which the site never serves.
+ * The Studio shows the editor where each video stands, and a failed conversion blocks publishing.
+ */
+function VideoBlock({ video }: { video: Extract<BodyItem, { _type: 'video' }> }) {
+  const url = stegaClean(video.url)
+  if (!url) {
+    const status = stegaClean(video.status)
+    if (!video.hasFile) {
+      // Validation requires a file, but a draft can be saved without one, and the asset can be deleted.
+      console.error(`RichText: video block ${video._key} has no video file`)
+    } else if (status === 'failed') {
+      console.error(`RichText: video block ${video._key} is not shown: its MP4 conversion failed`)
+    } else {
+      // A new upload: the video-to-mp4 Function is converting it, and SanityLive shows it when done.
+      console.warn(`RichText: video block ${video._key} is not shown until its MP4 conversion is ready`)
+    }
+    return null
+  }
+  const filename = stegaClean(video.filename) ?? 'the video'
+  return (
+    // Keyed by the URL: a <source> change does not reload a <video>, so when a conversion finishes
+    // (and SanityLive re-renders the page with the MP4) React mounts a new element instead.
+    <video
+      key={url}
+      autoPlay
+      loop
+      muted
+      playsInline
+      controls
+      preload="metadata"
+      style={{ display: 'block', width: '100%', maxHeight: 550, objectFit: 'contain' }}
+    >
+      <source src={url} type={MP4_MIME_TYPE} />
+      <a href={url}>Download {filename}</a>
+    </video>
+  )
+}
+
+function components(ids: Map<string, string>): PortableTextComponents {
+  const heading = (level: HeadingLevel) =>
+    function RichTextHeading({ value, children }: PortableTextComponentProps<PortableTextBlock>) {
+      const Tag = `h${level}` as const
+      const id = value._key ? ids.get(value._key) : undefined
+      // A link inside a heading can't be wrapped in another link, so those headings only get an id
+      // (PortableTextBody and the Wagtail renderer before it did the same).
+      return (
+        <Tag id={id} style={{ margin: '1rem 0', scrollMarginTop: HEADING_SCROLL_MARGIN }}>
+          {id && !blockHasLink(value) ? <HeadingAnchor id={id}>{children}</HeadingAnchor> : children}
+        </Tag>
+      )
+    }
+
+  const paragraph = ({ children }: { children?: ReactNode }) => <p style={{ margin: '1rem 0' }}>{children}</p>
+
+  const blocks = {
+    normal: paragraph,
+    // The page's own heading is the h1, so body h1 renders as h2, as on the site.
+    h1: heading(2),
+    h2: heading(2),
+    h3: heading(3),
+    h4: heading(4),
+    h5: heading(5),
+    h6: heading(6),
+  }
+
+  const self: PortableTextComponents = {
+    block: blocks,
     marks: {
-      link: ({ value, children }) => {
-        const href = stegaClean(value?.href as string | undefined)
+      link: ({ value, children }: { value?: LinkDefinition; children: ReactNode }) => {
+        const href = stegaClean(value?.href)
         if (!href) return <>{children}</>
-        return value?.openInNewTab
-          ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
-          : <a href={href}>{children}</a>
+        return value?.openInNewTab ? (
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            {children}
+          </a>
+        ) : (
+          <a href={href}>{children}</a>
+        )
       },
-      internalLink: ({ value, children }) => {
-        const target = value?.target as { _type?: string; slug?: string } | undefined
-        const slug = stegaClean(target?.slug)
-        const href = target?._type === 'homePage' ? '/' : target?._type === 'blogPost' && slug ? `/blog/${slug}` : target?._type === 'project' && slug ? `/projects/${slug}` : target?._type === 'flexPage' && slug ? `/flex/${slug}` : null
-        return href ? <a href={href}>{children}</a> : <>{children}</>
+      internalLink: ({ value, children }: { value?: InternalLinkDefinition; children: ReactNode }) => {
+        const href = internalLinkHref(value?.target)
+        if (!href) {
+          // Validation requires the reference, but it can point at a page that is not published yet.
+          console.error(`RichText: internal link ${value?._key} points to a missing or unpublished page`)
+          return <>{children}</>
+        }
+        return <a href={href}>{children}</a>
       },
-      fileLink: ({ value, children }) => {
-        const href = stegaClean(value?.url as string | undefined)
-        return href ? <a href={href}>{children}</a> : <>{children}</>
+      fileLink: ({ value, children }: { value?: FileLinkDefinition; children: ReactNode }) => {
+        const href = stegaClean(value?.url)
+        if (!href) {
+          console.error(`RichText: file link ${value?._key} has no file`)
+          return <>{children}</>
+        }
+        return <a href={href}>{children}</a>
       },
     },
     types: {
       code: ({ value }: { value: Extract<BodyItem, { _type: 'code' }> }) => (
         <CodeBlock code={stegaClean(value.code ?? '')} language={stegaClean(value.language) ?? undefined} />
       ),
-      imageBlock: ({ value }: { value: Extract<BodyItem, { _type: 'imageBlock' }> }) => {
-        if (!hasAsset(value)) return null
+      imageBlock: ({ value }: { value: ImageBlock }) => <BodyImage image={value} />,
+      richTextMediaWrap: ({ value }: { value: MediaWrapItem }) => {
+        const { width, height } = scaledDimensions(value.image as ImageBlock & { asset: { _ref: string } }, INLINE_IMAGE_WIDTH)
         return (
-          <div style={{ padding: 'var(--space-4)' }}>
-            <SiteImage src={imageUrl(value, INLINE_IMAGE_WIDTH)} alt={stegaClean(value.alt) ?? ''} height={420} />
+          <div style={{ marginTop: '1rem' }}>
+            <MediaWrap
+              align={value.align}
+              src={imageUrl(value.image as ImageBlock & { asset: { _ref: string } }, INLINE_IMAGE_WIDTH)}
+              alt={stegaClean(value.image.alt) ?? ''}
+              mediaAspect={height / width}
+            >
+              <PortableText value={value.blocks} components={wrapped} />
+            </MediaWrap>
           </div>
         )
       },
       stlModel: ({ value }: { value: Extract<BodyItem, { _type: 'stlModel' }> }) => {
         const src = stegaClean(value.fileUrl)
-        // Not value.scale: the site's own viewer ignores it, and ModelViewer, which scales after
+        if (!src) {
+          console.error(`RichText: STL block ${value._key} has no file`)
+          return null
+        }
+        // Not value.scale: the site's own viewer ignored it, and ModelViewer, which scales after
         // fitting the model, would blow it up past the screen. Let ModelViewer fit it.
-        return src ? <ModelViewer src={src} name={stegaClean(value.fileName) ?? undefined} /> : null
+        return <ModelViewer src={src} name={stegaClean(value.fileName) ?? undefined} />
       },
-      video: ({ value }: { value: Extract<BodyItem, { _type: 'video' }> }) => {
-        const src = stegaClean(value.url)
-        return src ? <video key={src} src={src} autoPlay loop muted playsInline controls preload="metadata" style={{ display: 'block', width: '100%', maxHeight: 550 }}></video> : null
-      },
-      youtube: ({ value }: { value: Extract<BodyItem, { _type: 'youtube' }> }) => {
-        const src = value.url ? getYouTubeEmbedUrl(stegaClean(value.url)) : null
-        return src ? <iframe src={src} title="Embedded video" style={{ width: '100%', aspectRatio: '16 / 9', border: 0 }}></iframe> : null
-      },
+      video: ({ value }: { value: Extract<BodyItem, { _type: 'video' }> }) => <VideoBlock video={value} />,
+      youtube: ({ value }: { value: Extract<BodyItem, { _type: 'youtube' }> }) => <YouTubeEmbed url={value.url} />,
       divider: () => <hr style={{ border: 0, borderTop: '1px solid var(--border)' }} />,
     },
   }
+
+  // The paragraphs beside a left or right image: 1rem below each and none above, so the first line
+  // starts level with the top of the image.
+  const wrapped: PortableTextComponents = {
+    ...self,
+    block: { ...blocks, normal: ({ children }) => <p style={{ margin: '0 0 1rem' }}>{children}</p> },
+  }
+
+  return self
 }
 
 export function RichText({ value }: RichTextProps) {
+  if (!value || value.length === 0) return null
   return (
     <div>
-      <PortableText value={value} components={components(headingIdsByKey(value))} />
+      <PortableText value={withMediaWraps(value)} components={components(headingIdsByKey(value))} />
     </div>
   )
 }

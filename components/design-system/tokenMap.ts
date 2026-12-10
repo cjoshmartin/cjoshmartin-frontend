@@ -122,7 +122,7 @@ export function rowMotionPreview(row: TokenMapRow): { kind: MotionPreviewKind; t
 
 /**
  * The Code table's example: short enough to read at a glance, and it uses every --code-* color
- * (CodeBlock's tokenizer: comment, keyword, function, string, number, type, line numbers).
+ * (CodeBlock's Prism theme: comment, keyword, function, string, number, type, line numbers).
  */
 export const CODE_EXAMPLE = `// Teaser for a post card: the first 280 characters
 async function teaser(slug: string): Promise<string> {
@@ -230,7 +230,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Code',
     source: 'tokens/colors.css',
-    note: 'REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.',
+    note: 'REP-242: CodeBlock highlights with react-syntax-highlighter (Prism) and a style object built from these tokens (`PHOSPHOR_PRISM_STYLE`), in place of CodeArea.tsx and `gruvboxDark`.',
     example: CODE_EXAMPLE,
     rows: [
       { tokens: ['--code-bg', '--code-border'], value: 'var(--gray-1), var(--gray-2)', replaces: '`gruvboxDark` background in CodeArea.tsx' },

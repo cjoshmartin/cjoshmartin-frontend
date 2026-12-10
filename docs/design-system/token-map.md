@@ -83,7 +83,7 @@ IBM type scale: 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60 → `--text-1
 | `--code-comment` | var(--gray-5) | gruvbox comment |
 | `--code-line-number` | var(--gray-4) | gruvbox line numbers |
 
-REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.
+REP-242: CodeBlock highlights with react-syntax-highlighter (Prism) and a style object built from these tokens (`PHOSPHOR_PRISM_STYLE`), in place of CodeArea.tsx and `gruvboxDark`.
 
 ## Spacing, radius, layout (tokens/spacing.css)
 

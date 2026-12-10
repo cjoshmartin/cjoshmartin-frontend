@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { SiteImage } from '../media/SiteImage.tsx'
 
@@ -14,6 +14,8 @@ import { mediaWrapHeight } from './mediaHeight.ts'
  *  - align "left" | "right": media floats to that side at `mediaWidth`, text wraps around it
  *  - align "full": media spans the column, text continues below
  * Falls back to CSS float until Pretext and the font are ready.
+ * Rich content (`children`: paragraphs with links, bold and so on, as RichText passes them) can't
+ * be laid out line by line, so it always uses the CSS float (REP-242).
  * Pretext is the npm package @chenglou/pretext, loaded on first use.
  */
 type Pretext = typeof import('@chenglou/pretext')
@@ -25,7 +27,13 @@ const getLib = (): Promise<Pretext> => (libPromise ??= import('@chenglou/pretext
  */
 export interface MediaWrapProps {
   /** Paragraph text that flows around the media. */
-  text: string
+  text?: string
+  /**
+   * Rich content that flows around the media in place of `text` (left, right): paragraphs with
+   * links and marks, as RichText renders them. Laid out with a CSS float, not Pretext, which only
+   * measures plain text.
+   */
+  children?: ReactNode
   /** "left" | "right": media on that side, text wraps around it. "full": media spans the column, text below. */
   align?: 'left' | 'right' | 'full'
   /** "image" (dithered via SiteImage) or "video" (muted autoplay loop). */
@@ -37,6 +45,8 @@ export interface MediaWrapProps {
   mediaWidth?: number
   /** Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows. */
   mediaHeight?: number
+  /** An image's height / width. Given, the image ignores mediaHeight and shows whole at that ratio instead of cropped. */
+  mediaAspect?: number
   /** Gap between media and text, px. Default 24. */
   gap?: number
   /** Left/right: lines of text before the media starts, so text runs above, beside and below it. Default 0. */
@@ -82,6 +92,8 @@ export function MediaWrap({
   tone = 'mint',
   startLine = 0,
   textBefore,
+  children,
+  mediaAspect,
 }: MediaWrapProps) {
   const box = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
@@ -89,16 +101,19 @@ export function MediaWrap({
   // The video's height / width, read from its metadata, for the src it was read from.
   const [video, setVideo] = useState<{ src: string; aspect: number } | null>(null)
   const aspect = kind === 'video' && video?.src === src ? video.aspect : undefined
-  const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect) ? flow : null
+  // An image's height / width, when given: it then shows whole instead of cropped to mediaHeight.
+  const imageAspect = kind === 'image' && mediaAspect && Number.isFinite(mediaAspect) && mediaAspect > 0 ? mediaAspect : undefined
+  const rich = children !== undefined && children !== null
+  const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect) ? flow : null
 
   useEffect(() => {
     let cancelled = false
     let ro: ResizeObserver | undefined
-    if (align === 'full') return
+    if (align === 'full' || rich) return
     const boxEl = box.current
     const probeEl = probe.current
     if (!boxEl || !probeEl) return
-    const key = flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect)
+    const key = flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect)
 
     void (async () => {
       let P: Pretext
@@ -120,7 +135,7 @@ export function MediaWrap({
       const run = () => {
         const W = Math.floor(boxEl.clientWidth)
         const mw = Math.round(mediaWidth <= 1 ? W * mediaWidth : mediaWidth)
-        const mh = mediaWrapHeight({ kind, align, width: mw, mediaHeight, aspect })
+        const mh = imageAspect ? Math.round(mw * imageAspect) : mediaWrapHeight({ kind, align, width: mw, mediaHeight, aspect })
         // Even spacing: the same `gap` above, beside and below the media.
         const mediaTop = startLine > 0 ? startLine * lh + gap : 0
         const mediaBottom = mediaTop + mh + (caption ? 28 : 0)
@@ -153,7 +168,7 @@ export function MediaWrap({
       cancelled = true
       ro?.disconnect()
     }
-  }, [text, align, kind, mediaWidth, mediaHeight, gap, caption, startLine, aspect])
+  }, [text, align, kind, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect, rich])
 
   // `h` "auto": the video's own height at width `w` (the CSS-float fallback, before Pretext measures).
   const media = (w: number | string, h: number | 'auto') => (
@@ -173,6 +188,9 @@ export function MediaWrap({
           // back down and leave the text wrapping around space the video no longer fills.
           style={{ display: 'block', width: '100%', height: h, maxHeight: 'none', objectFit: 'cover', background: '#000' }}
         ></video>
+      ) : imageAspect && h === 'auto' ? (
+        // Whole, at its own aspect ratio (the CSS float, before or instead of Pretext).
+        <SiteImage src={src} alt={alt} width="100%" height="auto" style={{ aspectRatio: `1 / ${imageAspect}` }} tone={tone} treatment="photo" />
       ) : (
         <SiteImage src={src} alt={alt} width="100%" height={h === 'auto' ? mediaHeight : h} tone={tone} treatment="photo" />
       )}
@@ -186,13 +204,24 @@ export function MediaWrap({
     return (
       <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap }}>
         {textBefore && <p style={{ margin: 0 }}>{textBefore}</p>}
-        {media('100%', mediaHeight)}
-        <p style={{ margin: 0 }}>{text}</p>
+        {media('100%', imageAspect ? 'auto' : mediaHeight)}
+        {rich ? children : <p style={{ margin: 0 }}>{text}</p>}
       </div>
     )
   }
 
   const left = align === 'left'
+  if (rich) {
+    // Rich content: a CSS float, contained (flow-root) so the media never hangs into what follows.
+    return (
+      <div ref={box} style={{ display: 'flow-root' }}>
+        <div style={{ float: align, width: mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
+          {media('100%', kind === 'video' || imageAspect ? 'auto' : mediaHeight)}
+        </div>
+        {children}
+      </div>
+    )
+  }
   const side: CSSProperties = left ? { left: 0 } : { right: 0 }
   return (
     <div ref={box} style={{ position: 'relative' }}>
@@ -226,7 +255,7 @@ export function MediaWrap({
         // can't hold the <figure> (the browser would split it and React would fail to hydrate).
         <div style={{ margin: 0 }}>
           <span style={{ float: align, margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
-            {media(mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, kind === 'video' ? 'auto' : mediaHeight)}
+            {media(mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, kind === 'video' || imageAspect ? 'auto' : mediaHeight)}
           </span>
           {text}
         </div>

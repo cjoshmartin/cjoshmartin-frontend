@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
 import { Banner } from '@/components/design-system/feedback/Banner';
-import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody';
+import { RichText } from '@/components/design-system/content/RichText';
 import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
 import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
@@ -144,7 +144,7 @@ export default async function Page(props: Props) {
         ))}
       </div>
       <div className={styles.contentArea}>
-        <PortableTextBody value={body} />
+        <RichText value={body} />
       </div>
       {/* <AuthorBio {...author} /> */}
       <Comments

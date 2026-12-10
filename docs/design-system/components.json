@@ -618,7 +618,7 @@
       "group": "content",
       "path": "components/design-system/content/CodeBlock.tsx",
       "docs": "docs/design-system/components/content/CodeBlock.prompt.md",
-      "description": "Code block in the phosphor theme (--code-* tokens), with line numbers.",
+      "description": "Code block highlighted with react-syntax-highlighter (Prism) in the phosphor theme (--code-* tokens), with line numbers.",
       "exports": [
         "CodeBlock"
       ],
@@ -642,7 +642,7 @@
               "name": "language",
               "type": "string",
               "required": false,
-              "doc": "The language a Sanity code block stores (for example \"javascript\" or \"cpp\"). Accepted and ignored for now."
+              "doc": "The code's language, as a Sanity code block stores it: python, javascript, json, css, markup, html, go, bash, yaml or cpp (also typescript). None, or \"text\", shows plain text."
             }
           ]
         }
@@ -653,7 +653,7 @@
       "group": "content",
       "path": "components/design-system/content/MediaWrap.tsx",
       "docs": "docs/design-system/components/content/MediaWrap.prompt.md",
-      "description": "Text that wraps around an image or video (left, right) or sits below it (full), laid out with Pretext.",
+      "description": "Text that wraps around an image or video (left, right) or sits below it (full): plain text laid out with Pretext, or rich content (children) with a CSS float.",
       "exports": [
         "MediaWrap"
       ],
@@ -664,8 +664,14 @@
             {
               "name": "text",
               "type": "string",
-              "required": true,
-              "doc": "Paragraph text that flows around the media."
+              "required": false,
+              "doc": "Paragraph text that flows around the media, laid out line by line with Pretext."
+            },
+            {
+              "name": "children",
+              "type": "ReactNode",
+              "required": false,
+              "doc": "Rich content that flows around the media in place of `text` (left, right): paragraphs with links and marks, as RichText renders them. Laid out with a CSS float, not Pretext, which only measures plain text."
             },
             {
               "name": "align",
@@ -705,6 +711,12 @@
               "type": "number",
               "required": false,
               "doc": "Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows."
+            },
+            {
+              "name": "mediaAspect",
+              "type": "number",
+              "required": false,
+              "doc": "An image's height / width. Given, the image ignores mediaHeight and shows whole at that ratio instead of cropped."
             },
             {
               "name": "gap",
@@ -868,7 +880,7 @@
       "group": "content",
       "path": "components/design-system/content/RichText.tsx",
       "docs": "docs/design-system/components/content/RichText.prompt.md",
-      "description": "Post body renderer for Sanity Portable Text: paragraphs, anchored headings, code, images, video, YouTube embeds, 3D models and dividers.",
+      "description": "Renderer for every Sanity Portable Text body on the site (posts, projects, flex pages, bios, service descriptions): paragraphs, lists, anchored headings, links, code, images (left and right ones wrapped with MediaWrap), video, YouTube embeds, 3D models and dividers.",
       "exports": [
         "RichText"
       ],
@@ -878,9 +890,9 @@
           "props": [
             {
               "name": "value",
-              "type": "PortableTextBodyValue",
+              "type": "PortableTextBodyValue | null | undefined",
               "required": true,
-              "doc": "A Portable Text body (blog post, project or flex page `body`), as portableTextItemProjection in sanity/lib/queries.ts projects it, with or without stega."
+              "doc": "A Portable Text body (blog post, project or flex page `body`, a bio, a service description), as portableTextItemProjection in sanity/lib/queries.ts projects it, with or without stega. Renders nothing when empty."
             }
           ]
         }

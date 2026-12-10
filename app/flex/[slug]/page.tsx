@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { documentPath, documentTitle, pageMetadata, text } from '@/lib/seo'
 import { hasAsset, ogImage } from '@/sanity/lib/image'
 import { getSiteSettings } from '@/sanity/lib/siteSettings'
-import PortableTextBody from "@/app/components/PortableTextBody/PortableTextBody";
+import { RichText } from "@/components/design-system/content/RichText";
 import { sanityFetch } from "@/sanity/lib/live";
 import { FLEX_PAGE_QUERY, FLEX_PAGE_SEO_QUERY } from "@/sanity/lib/queries";
 import styles from './flexPage.module.css'
@@ -53,7 +53,7 @@ export default async function Page(props: Props) {
     return (
         <div className={styles.container}>
             <h1>{title}</h1>
-            <PortableTextBody value={body}/>
+            <RichText value={body}/>
         </div>
     )
 }

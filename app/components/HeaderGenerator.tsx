@@ -1,4 +1,4 @@
-import YouTubeEmbed from "./PortableTextBody/YouTubeEmbed";
+import { YouTubeEmbed } from "@/components/design-system/media/YouTubeEmbed";
 import { stegaClean } from "@sanity/client/stega";
 import { DEFAULT_IMAGE, DEFAULT_IMAGE_ALT } from "@/components/design-system/cards/defaultImage";
 import { SiteImage } from "@/components/design-system/media/SiteImage";
