@@ -2,7 +2,7 @@
 
 Every token in this design system as a CSS custom property, with the variable or hardcoded value it replaces in cjoshmartin-frontend. For REP-242.
 
-In this repo all the tokens are in `components/design-system/tokens.css`, scoped to `[data-design-system]` (the `/design-system` page), because names like `--background` and `--primary` already exist in `app/globals.css`. The export's `tokens/*.css` file names below say which group each token belongs to. `components/design-system/tokenMap.ts` holds this table as data for the page, and a test keeps it in step with tokens.css.
+In this repo all the tokens are in `components/design-system/tokens.css`, on `:root`, and `app/globals.css` imports it, so they apply to every page (REP-242). The "Replaces" column records what each token replaced in `app/globals.css` and the site's components. The export's `tokens/*.css` file names below say which group each token belongs to. `components/design-system/tokenMap.ts` holds this table as data for the page, and a test keeps it in step with tokens.css.
 
 ## Colors (tokens/colors.css)
 
