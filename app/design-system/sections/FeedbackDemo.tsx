@@ -47,9 +47,9 @@ export function FeedbackDemo() {
       <Spec label="ProgressBar · kiosk, 20px, no track · loop" style={stretch}>
         <ProgressBar duration={15} height={20} track={false} loop />
       </Spec>
-      <Spec label="ProgressBar · kiosk, 20px, no track, on white · tone black · loop" style={stretch}>
+      <Spec label="ProgressBar · kiosk, 20px, no track, on white · tone black · no glow · loop" style={stretch}>
         <div style={{ background: '#fff', padding: 12 }}>
-          <ProgressBar duration={15} height={20} track={false} tone="black" loop />
+          <ProgressBar duration={15} height={20} track={false} tone="black" glow={false} loop />
         </div>
       </Spec>
     </div>
