@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { designSystemMetadata, DESIGN_SYSTEM_PAGE } from '../app/design-system/metadata.ts'
 import { CardsDemo } from '../app/design-system/sections/CardsDemo.tsx'
 import { TestimonialDemo } from '../app/design-system/sections/TestimonialDemo.tsx'
+import { TokenMap } from '../app/design-system/sections/TokenMap.tsx'
 import { mediaWrapHeight } from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
@@ -235,5 +236,37 @@ describe('MediaWrap media height', () => {
   it('keeps mediaHeight for full-width videos and for images', () => {
     assert.equal(mediaWrapHeight({ kind: 'video', align: 'full', width: 720, mediaHeight: 300, aspect: phone }), 300)
     assert.equal(mediaWrapHeight({ kind: 'image', align: 'right', width: 302, mediaHeight: 220, aspect: phone }), 220)
+  })
+})
+
+describe('the token map color swatches', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  // Each table, as [title, its HTML].
+  const tables = TOKEN_MAP.map((group, i) => [group.title, markup.split('<table')[i + 1]!.split('</table>')[0]!] as const)
+  const rows = (html: string) => html.split('<tr').slice(2)
+  const swatches = (row: string) => Array.from(row.matchAll(/data-swatch="([^"]+)"/g), ([, color]) => color!.replace(/&#x27;/g, "'"))
+
+  it('puts a swatch first in every row of the Colors table, in that row’s color', () => {
+    const [, colors] = tables.find(([title]) => title === 'Colors')!
+    const group = TOKEN_MAP.find((g) => g.title === 'Colors')!
+    assert.equal(rows(colors).length, group.rows.length)
+    rows(colors).forEach((row, i) => {
+      const tokens = group.rows[i]!.tokens
+      assert.ok(row.indexOf('data-swatch') < row.indexOf('<code'), 'swatch is the first column')
+      assert.ok(swatches(row).length > 0, `row ${tokens.join(', ') || group.rows[i]!.label}`)
+      if (tokens.length > 0) assert.equal(swatches(row)[0], `var(${tokens[0]})`)
+    })
+    assert.match(colors, /data-swatch="var\(--mint\)"/)
+    assert.match(colors, /color-mix\(in srgb, var\(--background\) 85%, transparent\)/)
+  })
+
+  it('shows one swatch per chart color', () => {
+    const [, colors] = tables.find(([title]) => title === 'Colors')!
+    const chart = rows(colors).find((row) => row.includes('data-tokens="--chart-1'))!
+    assert.deepEqual(swatches(chart), ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'])
+  })
+
+  it('adds no swatch column to the other tables', () => {
+    for (const [title, html] of tables) if (title !== 'Colors') assert.doesNotMatch(html, /data-swatch/, title)
   })
 })

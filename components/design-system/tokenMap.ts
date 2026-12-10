@@ -20,7 +20,22 @@ export interface TokenMapGroup {
   /** Source file in the export. */
   source: string
   note?: string
+  /** Show a column of color swatches (see rowSwatches). */
+  swatches?: boolean
   rows: TokenMapRow[]
+}
+
+/**
+ * The colors a row's swatch column shows, as CSS colors.
+ *  - A range (a row with a `label`, like --chart-1 … --chart-5): one per token, since they differ.
+ *  - Aliases that share a value (--card, --popover, --sidebar): one, for the first token.
+ *  - No token: the row's value itself (a color-mix()).
+ * `var(--token)` resolves inside [data-design-system], so the swatch is the color the page uses.
+ */
+export function rowSwatches(row: TokenMapRow): string[] {
+  if (row.tokens.length === 0) return [row.value]
+  if (row.label) return row.tokens.map((token) => `var(${token})`)
+  return [`var(${row.tokens[0]})`]
 }
 
 const textScale = [12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60]
@@ -29,6 +44,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Colors',
     source: 'tokens/colors.css',
+    swatches: true,
     rows: [
       { tokens: ['--black'], value: '#000000', replaces: '`black` literals (layout.module.css .header, .nav-link, Footer)' },
       { tokens: ['--white'], value: '#ffffff', replaces: '`white` literals' },
