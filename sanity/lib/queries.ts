@@ -324,3 +324,104 @@ export const SITEMAP_QUERY = defineQuery(`
     _updatedAt
   }
 `)
+
+/** Documents that have a body (Portable Text) a design-system demo can show a block from. */
+const designSystemBodyTypes = /* groq */ `_type in ["blogPost", "project"]`
+
+/**
+ * The live content of the demos on /design-system (REP-273): for each demo, the newest published
+ * document that has what it needs, of any audience, listed or not. Blog posts and projects sort by
+ * their date, testimonials and services by when they were created. A demo whose field comes back
+ * null shows a one-line note instead.
+ */
+export const DESIGN_SYSTEM_QUERY = defineQuery(`{
+  "post": *[_type == "blogPost" && defined(slug.current)]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    _id,
+    title,
+    "slug": slug.current,
+    date,
+    intro,
+    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],
+    ${readingProjection}
+  },
+  "postWithHeadings": *[_type == "blogPost" && count(body[_type == "block" && style in ["h1", "h2", "h3", "h4", "h5", "h6"]]) > 0]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    title,
+    "slug": slug.current,
+    "body": body[]${portableTextItemProjection}
+  },
+  "codeBlock": *[${designSystemBodyTypes} && count(body[_type == "code"]) > 0]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    _type,
+    title,
+    "slug": slug.current,
+    "code": body[_type == "code"][0]{ code, language }
+  },
+  "model": *[${designSystemBodyTypes} && count(body[_type == "stlModel" && defined(file.asset)]) > 0]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    _type,
+    title,
+    "slug": slug.current,
+    "model": body[_type == "stlModel" && defined(file.asset)][0]{ scale, "fileUrl": file.asset->url, "fileName": file.asset->originalFilename }
+  },
+  "video": *[${designSystemBodyTypes} && count(body[_type == "video" && conversion.status == "ready"]) > 0]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    _type,
+    title,
+    "slug": slug.current,
+    "videos": body[_type == "video"]${portableTextItemProjection}
+  },
+  "clientProject": *[_type == "project" && defined(slug.current) && projectType == "CLI"]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    ${projectCardProjection},
+    contentImage,
+    "heroImages": heroMedia[_type == "imageWithAlt"],
+    ${readingProjection}
+  },
+  "personalProject": *[_type == "project" && defined(slug.current) && projectType == "PER"]
+    | order(date desc, legacy.wagtailId asc)[0]{
+    ${projectCardProjection},
+    contentImage,
+    "heroImages": heroMedia[_type == "imageWithAlt"],
+    ${readingProjection}
+  },
+  "projects": *[_type == "project" && defined(slug.current)]
+    | order(date desc, legacy.wagtailId asc)[0...3]{
+    ${projectCardProjection},
+    contentImage
+  },
+  "service": *[_type == "service"] | order(_createdAt desc, _id desc)[0]{
+    _id,
+    title,
+    "description": pt::text(description),
+    link,
+    linkText,
+    image
+  },
+  "home": *[_id == "homePage"][0]{
+    "bio": pt::text(bio),
+    author->{
+      firstName,
+      lastName,
+      jobTitle,
+      location,
+      email,
+      github,
+      image,
+      "bio": pt::text(bio)
+    }
+  },
+  "testimonial": *[_type == "testimonial" && defined(image.asset)] | order(_createdAt desc, _id desc)[0]{
+    _id,
+    firstName,
+    lastName,
+    jobTitle,
+    relationship,
+    link,
+    "body": pt::text(body),
+    image
+  },
+  "technologies": *[_type == "technology"]{ title, "count": count(*[_type == "project" && references(^._id)]) },
+  "mediums": *[_type == "medium"]{ title, "count": count(*[_type == "project" && references(^._id)]) }
+}`)

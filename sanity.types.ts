@@ -1988,6 +1988,328 @@ export type SITEMAP_QUERY_RESULT = Array<
     }
 >;
 
+// Source: ../sanity/lib/queries.ts
+// Variable: DESIGN_SYSTEM_QUERY
+// Query: {  "post": *[_type == "blogPost" && defined(slug.current)]    | order(date desc, legacy.wagtailId asc)[0]{    _id,    title,    "slug": slug.current,    date,    intro,    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],      "readingText": pt::text(body),  "codeTexts": body[_type == "code"].code  },  "postWithHeadings": *[_type == "blogPost" && count(body[_type == "block" && style in ["h1", "h2", "h3", "h4", "h5", "h6"]]) > 0]    | order(date desc, legacy.wagtailId asc)[0]{    title,    "slug": slug.current,    "body": body[]{  _type != "video" => {...},  _type == "block" => {    markDefs[]{      ...,      _type == "internalLink" => {        "target": reference->{_type, "slug": slug.current}      },      _type == "fileLink" => {        "url": file.asset->url      }    }  },  _type == "stlModel" => {    "fileUrl": file.asset->url,    "fileName": file.asset->originalFilename  },  _type == "video" => {    _type,    _key,    "hasFile": defined(file.asset._ref),    "status": conversion.status,    // Only the converted MP4 is ever played (video contract v2). While a block waits for its    // conversion, or after the conversion failed, file is the original upload, which the site    // never serves, so url is null.    "url": select(      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url    ),    "filename": file.asset->originalFilename  }}  },  "codeBlock": *[_type in ["blogPost", "project"] && count(body[_type == "code"]) > 0]    | order(date desc, legacy.wagtailId asc)[0]{    _type,    title,    "slug": slug.current,    "code": body[_type == "code"][0]{ code, language }  },  "model": *[_type in ["blogPost", "project"] && count(body[_type == "stlModel" && defined(file.asset)]) > 0]    | order(date desc, legacy.wagtailId asc)[0]{    _type,    title,    "slug": slug.current,    "model": body[_type == "stlModel" && defined(file.asset)][0]{ scale, "fileUrl": file.asset->url, "fileName": file.asset->originalFilename }  },  "video": *[_type in ["blogPost", "project"] && count(body[_type == "video" && conversion.status == "ready"]) > 0]    | order(date desc, legacy.wagtailId asc)[0]{    _type,    title,    "slug": slug.current,    "videos": body[_type == "video"]{  _type != "video" => {...},  _type == "block" => {    markDefs[]{      ...,      _type == "internalLink" => {        "target": reference->{_type, "slug": slug.current}      },      _type == "fileLink" => {        "url": file.asset->url      }    }  },  _type == "stlModel" => {    "fileUrl": file.asset->url,    "fileName": file.asset->originalFilename  },  _type == "video" => {    _type,    _key,    "hasFile": defined(file.asset._ref),    "status": conversion.status,    // Only the converted MP4 is ever played (video contract v2). While a block waits for its    // conversion, or after the conversion failed, file is the original upload, which the site    // never serves, so url is null.    "url": select(      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url    ),    "filename": file.asset->originalFilename  }}  },  "clientProject": *[_type == "project" && defined(slug.current) && projectType == "CLI"]    | order(date desc, legacy.wagtailId asc)[0]{      _id,  title,  "slug": slug.current,  intro,  client,  website,  projectType,  previewImage,  "mediums": mediums[]->title,  "technologies": technologies[]->title,  "hasBody": coalesce(count(body), 0) > 0,    contentImage,    "heroImages": heroMedia[_type == "imageWithAlt"],      "readingText": pt::text(body),  "codeTexts": body[_type == "code"].code  },  "personalProject": *[_type == "project" && defined(slug.current) && projectType == "PER"]    | order(date desc, legacy.wagtailId asc)[0]{      _id,  title,  "slug": slug.current,  intro,  client,  website,  projectType,  previewImage,  "mediums": mediums[]->title,  "technologies": technologies[]->title,  "hasBody": coalesce(count(body), 0) > 0,    contentImage,    "heroImages": heroMedia[_type == "imageWithAlt"],      "readingText": pt::text(body),  "codeTexts": body[_type == "code"].code  },  "projects": *[_type == "project" && defined(slug.current)]    | order(date desc, legacy.wagtailId asc)[0...3]{      _id,  title,  "slug": slug.current,  intro,  client,  website,  projectType,  previewImage,  "mediums": mediums[]->title,  "technologies": technologies[]->title,  "hasBody": coalesce(count(body), 0) > 0,    contentImage  },  "service": *[_type == "service"] | order(_createdAt desc, _id desc)[0]{    _id,    title,    "description": pt::text(description),    link,    linkText,    image  },  "home": *[_id == "homePage"][0]{    "bio": pt::text(bio),    author->{      firstName,      lastName,      jobTitle,      location,      email,      github,      image,      "bio": pt::text(bio)    }  },  "testimonial": *[_type == "testimonial" && defined(image.asset)] | order(_createdAt desc, _id desc)[0]{    _id,    firstName,    lastName,    jobTitle,    relationship,    link,    "body": pt::text(body),    image  },  "technologies": *[_type == "technology"]{ title, "count": count(*[_type == "project" && references(^._id)]) },  "mediums": *[_type == "medium"]{ title, "count": count(*[_type == "project" && references(^._id)]) }}
+export type DESIGN_SYSTEM_QUERY_RESULT = {
+  post: {
+    _id: string;
+    title: string | null;
+    slug: string;
+    date: string | null;
+    intro: string | null;
+    heroImage:
+      | ({
+          _key: string;
+        } & ImageWithAlt)
+      | null;
+    readingText: string;
+    codeTexts: Array<string | null> | null;
+  } | null;
+  postWithHeadings: {
+    title: string | null;
+    slug: string | null;
+    body: Array<
+      | {
+          children?: Array<{
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }>;
+          style?:
+            "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
+          listItem?: "bullet" | "number";
+          markDefs: Array<
+            | {
+                file?: FileLinkFile;
+                _type: "fileLink";
+                _key: string;
+                url: string | null;
+              }
+            | {
+                reference?:
+                  | BlogPostReference
+                  | FlexPageReference
+                  | HomePageReference
+                  | ProjectReference;
+                _type: "internalLink";
+                _key: string;
+                target:
+                  | {
+                      _type: "blogPost";
+                      slug: string | null;
+                    }
+                  | {
+                      _type: "flexPage";
+                      slug: string | null;
+                    }
+                  | {
+                      _type: "homePage";
+                      slug: null;
+                    }
+                  | {
+                      _type: "project";
+                      slug: string | null;
+                    }
+                  | null;
+              }
+            | {
+                href?: string;
+                openInNewTab?: boolean;
+                _type: "link";
+                _key: string;
+              }
+          > | null;
+          level?: number;
+          _type: "block";
+          _key: string;
+        }
+      | {
+          _key: string;
+          _type: "code";
+          language?: string;
+          filename?: string;
+          code?: string;
+          highlightedLines?: Array<number>;
+        }
+      | {
+          _key: string;
+          _type: "divider";
+          style?: string;
+        }
+      | {
+          _key: string;
+          _type: "imageBlock";
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          alt?: string;
+          caption?: string;
+          layout?: "fullwidth" | "left" | "right";
+        }
+      | {
+          _key: string;
+          _type: "stlModel";
+          file?: {
+            asset?: SanityFileAssetReference;
+            media?: unknown;
+            _type: "file";
+          };
+          scale?: number;
+          fileUrl: string | null;
+          fileName: string | null;
+        }
+      | {
+          _type: "video";
+          _key: string;
+          hasFile: false | true;
+          status: "failed" | "pending" | "processing" | "ready" | null;
+          url: string | null;
+          filename: string | null;
+        }
+      | {
+          _key: string;
+          _type: "youtube";
+          url?: string;
+        }
+    > | null;
+  } | null;
+  codeBlock:
+    | {
+        _type: "blogPost";
+        title: string | null;
+        slug: string | null;
+        code: {
+          code: string | null;
+          language: string | null;
+        } | null;
+      }
+    | {
+        _type: "project";
+        title: string | null;
+        slug: string | null;
+        code: {
+          code: string | null;
+          language: string | null;
+        } | null;
+      }
+    | null;
+  model:
+    | {
+        _type: "blogPost";
+        title: string | null;
+        slug: string | null;
+        model: {
+          scale: number | null;
+          fileUrl: string | null;
+          fileName: string | null;
+        } | null;
+      }
+    | {
+        _type: "project";
+        title: string | null;
+        slug: string | null;
+        model: {
+          scale: number | null;
+          fileUrl: string | null;
+          fileName: string | null;
+        } | null;
+      }
+    | null;
+  video:
+    | {
+        _type: "blogPost";
+        title: string | null;
+        slug: string | null;
+        videos: Array<{
+          _type: "video";
+          _key: string;
+          hasFile: false | true;
+          status: "failed" | "pending" | "processing" | "ready" | null;
+          url: string | null;
+          filename: string | null;
+        }> | null;
+      }
+    | {
+        _type: "project";
+        title: string | null;
+        slug: string | null;
+        videos: Array<{
+          _type: "video";
+          _key: string;
+          hasFile: false | true;
+          status: "failed" | "pending" | "processing" | "ready" | null;
+          url: string | null;
+          filename: string | null;
+        }> | null;
+      }
+    | null;
+  clientProject: {
+    _id: string;
+    title: string | null;
+    slug: string;
+    intro: string | null;
+    client: string | null;
+    website: string | null;
+    projectType: "CLI";
+    previewImage: ImageWithAlt | null;
+    mediums: Array<string | null> | null;
+    technologies: Array<string | null> | null;
+    hasBody: boolean | false;
+    contentImage: ImageWithAlt | null;
+    heroImages: Array<
+      {
+        _key: string;
+      } & ImageWithAlt
+    > | null;
+    readingText: string;
+    codeTexts: Array<string | null> | null;
+  } | null;
+  personalProject: {
+    _id: string;
+    title: string | null;
+    slug: string;
+    intro: string | null;
+    client: string | null;
+    website: string | null;
+    projectType: "PER";
+    previewImage: ImageWithAlt | null;
+    mediums: Array<string | null> | null;
+    technologies: Array<string | null> | null;
+    hasBody: boolean | false;
+    contentImage: ImageWithAlt | null;
+    heroImages: Array<
+      {
+        _key: string;
+      } & ImageWithAlt
+    > | null;
+    readingText: string;
+    codeTexts: Array<string | null> | null;
+  } | null;
+  projects: Array<{
+    _id: string;
+    title: string | null;
+    slug: string;
+    intro: string | null;
+    client: string | null;
+    website: string | null;
+    projectType: "CLI" | "PER" | null;
+    previewImage: ImageWithAlt | null;
+    mediums: Array<string | null> | null;
+    technologies: Array<string | null> | null;
+    hasBody: boolean | false;
+    contentImage: ImageWithAlt | null;
+  }>;
+  service: {
+    _id: string;
+    title: string | null;
+    description: string;
+    link: string | null;
+    linkText: string | null;
+    image: {
+      asset?: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      _type: "image";
+    } | null;
+  } | null;
+  home:
+    | {
+        bio: string;
+        author: null;
+      }
+    | {
+        bio: string;
+        author: {
+          firstName: string | null;
+          lastName: string | null;
+          jobTitle: string | null;
+          location: string | null;
+          email: string | null;
+          github: string | null;
+          image: {
+            asset?: SanityImageAssetReference;
+            media?: unknown;
+            hotspot?: SanityImageHotspot;
+            crop?: SanityImageCrop;
+            alt?: string;
+            _type: "image";
+          } | null;
+          bio: string;
+        } | null;
+      }
+    | null;
+  testimonial: {
+    _id: string;
+    firstName: string | null;
+    lastName: string | null;
+    jobTitle: string | null;
+    relationship: string | null;
+    link: string | null;
+    body: string;
+    image: {
+      asset: SanityImageAssetReference;
+      media?: unknown;
+      hotspot?: SanityImageHotspot;
+      crop?: SanityImageCrop;
+      alt?: string;
+      _type: "image";
+    };
+  } | null;
+  technologies: Array<{
+    title: string | null;
+    count: number;
+  }>;
+  mediums: Array<{
+    title: string | null;
+    count: number;
+  }>;
+};
+
 // Source: ../sanity/lib/redirects.ts
 // Variable: REDIRECTS_QUERY
 // Query: *[_type == "redirect" && defined(source) && defined(destination)] | order(source asc){    source,    destination,    permanent  }
@@ -2022,6 +2344,7 @@ declare global {
     '\n  *[_type == "flexPage" && slug.current == $slug][0]{\n    title,\n    seo\n  }\n': FLEX_PAGE_SEO_QUERY_RESULT;
     '\n  *[_type == "project" && defined(slug.current) && isUnlisted != true]\n    | order(date desc, legacy.wagtailId asc){\n    _id,\n    title,\n    previewImage,\n    "mediums": mediums[]->title,\n    "technologies": technologies[]->title,\n    "testimonial": testimonials[0]->{\n  _id,\n  firstName,\n  lastName,\n  jobTitle,\n  relationship,\n  link,\n  body,\n  asciiArt,\n  image\n}\n  }\n': SCREEN_PROJECTS_QUERY_RESULT;
     '\n  *[\n    _type in ["homePage", "blogPost", "project"]\n    && (_type == "homePage" || (defined(slug.current) && isUnlisted != true))\n  ] | order(_type asc, date desc){\n    _type,\n    "slug": slug.current,\n    _updatedAt\n  }\n': SITEMAP_QUERY_RESULT;
+    '{\n  "post": *[_type == "blogPost" && defined(slug.current)]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    _id,\n    title,\n    "slug": slug.current,\n    date,\n    intro,\n    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  },\n  "postWithHeadings": *[_type == "blogPost" && count(body[_type == "block" && style in ["h1", "h2", "h3", "h4", "h5", "h6"]]) > 0]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    title,\n    "slug": slug.current,\n    "body": body[]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  },\n  "codeBlock": *[_type in ["blogPost", "project"] && count(body[_type == "code"]) > 0]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    _type,\n    title,\n    "slug": slug.current,\n    "code": body[_type == "code"][0]{ code, language }\n  },\n  "model": *[_type in ["blogPost", "project"] && count(body[_type == "stlModel" && defined(file.asset)]) > 0]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    _type,\n    title,\n    "slug": slug.current,\n    "model": body[_type == "stlModel" && defined(file.asset)][0]{ scale, "fileUrl": file.asset->url, "fileName": file.asset->originalFilename }\n  },\n  "video": *[_type in ["blogPost", "project"] && count(body[_type == "video" && conversion.status == "ready"]) > 0]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    _type,\n    title,\n    "slug": slug.current,\n    "videos": body[_type == "video"]{\n  _type != "video" => {...},\n  _type == "block" => {\n    markDefs[]{\n      ...,\n      _type == "internalLink" => {\n        "target": reference->{_type, "slug": slug.current}\n      },\n      _type == "fileLink" => {\n        "url": file.asset->url\n      }\n    }\n  },\n  _type == "stlModel" => {\n    "fileUrl": file.asset->url,\n    "fileName": file.asset->originalFilename\n  },\n  _type == "video" => {\n    _type,\n    _key,\n    "hasFile": defined(file.asset._ref),\n    "status": conversion.status,\n    // Only the converted MP4 is ever played (video contract v2). While a block waits for its\n    // conversion, or after the conversion failed, file is the original upload, which the site\n    // never serves, so url is null.\n    "url": select(\n      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url\n    ),\n    "filename": file.asset->originalFilename\n  }\n}\n  },\n  "clientProject": *[_type == "project" && defined(slug.current) && projectType == "CLI"]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n,\n    contentImage,\n    "heroImages": heroMedia[_type == "imageWithAlt"],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  },\n  "personalProject": *[_type == "project" && defined(slug.current) && projectType == "PER"]\n    | order(date desc, legacy.wagtailId asc)[0]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n,\n    contentImage,\n    "heroImages": heroMedia[_type == "imageWithAlt"],\n    \n  "readingText": pt::text(body),\n  "codeTexts": body[_type == "code"].code\n\n  },\n  "projects": *[_type == "project" && defined(slug.current)]\n    | order(date desc, legacy.wagtailId asc)[0...3]{\n    \n  _id,\n  title,\n  "slug": slug.current,\n  intro,\n  client,\n  website,\n  projectType,\n  previewImage,\n  "mediums": mediums[]->title,\n  "technologies": technologies[]->title,\n  "hasBody": coalesce(count(body), 0) > 0\n,\n    contentImage\n  },\n  "service": *[_type == "service"] | order(_createdAt desc, _id desc)[0]{\n    _id,\n    title,\n    "description": pt::text(description),\n    link,\n    linkText,\n    image\n  },\n  "home": *[_id == "homePage"][0]{\n    "bio": pt::text(bio),\n    author->{\n      firstName,\n      lastName,\n      jobTitle,\n      location,\n      email,\n      github,\n      image,\n      "bio": pt::text(bio)\n    }\n  },\n  "testimonial": *[_type == "testimonial" && defined(image.asset)] | order(_createdAt desc, _id desc)[0]{\n    _id,\n    firstName,\n    lastName,\n    jobTitle,\n    relationship,\n    link,\n    "body": pt::text(body),\n    image\n  },\n  "technologies": *[_type == "technology"]{ title, "count": count(*[_type == "project" && references(^._id)]) },\n  "mediums": *[_type == "medium"]{ title, "count": count(*[_type == "project" && references(^._id)]) }\n}': DESIGN_SYSTEM_QUERY_RESULT;
     '\n  *[_type == "redirect" && defined(source) && defined(destination)] | order(source asc){\n    source,\n    destination,\n    permanent\n  }\n': REDIRECTS_QUERY_RESULT;
     "\n  count(*[_type == $type && slug.current == $slug]) > 0\n": SLUG_EXISTS_QUERY_RESULT;
   }

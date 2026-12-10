@@ -1,0 +1,88 @@
+/*
+ * Page layout of /design-system, from the export's "Design System.html": a sticky 200px sidebar
+ * of sections beside the main column. On narrow screens the sidebar sits above the content.
+ */
+
+.page {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1280px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  width: 200px;
+  flex-shrink: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 32px 16px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.sidebar .link {
+  color: var(--gray-6);
+  padding: 2px 0;
+}
+
+.sidebar .link:hover {
+  color: var(--mint);
+}
+
+.sidebar .home {
+  color: var(--foreground);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.group {
+  color: var(--gray-5);
+  font-size: 12px;
+  margin-top: 12px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 32px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-margin-top: 24px;
+}
+
+@media (max-width: 800px) {
+  .page {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 24px 16px 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+
+  .group {
+    flex-basis: 100%;
+  }
+
+  .main {
+    padding: 24px 16px 64px;
+  }
+}

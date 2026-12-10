@@ -1,0 +1,201 @@
+/**
+ * The /design-system page (REP-273): the token map covers every token, every component has a TSX
+ * port and a demo, the tokens stay scoped to the page, the page is hidden, the site's nav and
+ * footer stay off it, and a demo with no Sanity document shows a note. Nothing here reads Sanity.
+ */
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { designSystemMetadata, DESIGN_SYSTEM_PAGE } from '../app/design-system/metadata.ts'
+import { CardsDemo } from '../app/design-system/sections/CardsDemo.tsx'
+import { TestimonialDemo } from '../app/design-system/sections/TestimonialDemo.tsx'
+import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
+import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
+import { isStandalonePage, showsSiteFooter, showsSiteNav } from '../lib/siteChrome.ts'
+
+const ROOT = join(import.meta.dirname, '..')
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+
+/** Custom properties declared (not just used) in a stylesheet. */
+function declaredTokens(css: string): Set<string> {
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return new Set(Array.from(withoutComments.matchAll(/(--[a-z0-9-]+)\s*:/g), ([, name]) => name!))
+}
+
+describe('the token map', () => {
+  const declared = declaredTokens(read('components/design-system/tokens.css'))
+  const mapped = mappedTokens()
+
+  it('has a row for every token declared in tokens.css', () => {
+    const missing = Array.from(declared).filter((token) => !mapped.has(token))
+    assert.deepEqual(missing, [])
+    assert.ok(declared.size > 100, `only ${declared.size} tokens found in tokens.css`)
+  })
+
+  it('has no row for a token tokens.css does not declare', () => {
+    assert.deepEqual(
+      Array.from(mapped).filter((token) => !declared.has(token)),
+      [],
+    )
+  })
+
+  it('gives every row a value and what it replaces', () => {
+    for (const row of TOKEN_MAP.flatMap((group) => group.rows)) {
+      assert.ok(row.value.trim() && row.replaces.trim(), `row ${row.label ?? row.tokens.join(', ')} is incomplete`)
+    }
+  })
+})
+
+describe('the tokens', () => {
+  it('apply only inside [data-design-system]: every rule in tokens.css is scoped to it', () => {
+    const css = read('components/design-system/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const selectors = Array.from(css.matchAll(/([^{};]+)\{/g), ([, selector]) => selector!.trim())
+      // At-rules (@media, @keyframes) and keyframe steps are not selectors.
+      .filter((selector) => selector && !selector.startsWith('@') && !/^(from|to|\d+%)$/.test(selector))
+    assert.ok(selectors.length > 0)
+    for (const selector of selectors) {
+      for (const part of selector.split(/,(?![^(]*\))/)) {
+        assert.match(part.trim(), /^\[data-design-system\]/, `unscoped selector: ${part.trim()}`)
+      }
+    }
+    assert.doesNotMatch(css, /:root/)
+  })
+})
+
+describe('the components', () => {
+  const manifest = JSON.parse(read('docs/design-system/components.json')) as {
+    components: { name: string; group: string; path: string; docs: string; exports: string[] }[]
+  }
+  const sectionsDir = join(ROOT, 'app/design-system/sections')
+  const demos = readdirSync(sectionsDir)
+    .filter((file) => file.endsWith('.tsx'))
+    .map((file) => readFileSync(join(sectionsDir, file), 'utf8'))
+    .join('\n')
+
+  it('lists every component of the export', () => {
+    assert.equal(manifest.components.length, 33)
+  })
+
+  for (const component of manifest.components) {
+    it(`${component.name} has a TSX port that exports it, prompt notes, and a demo on the page`, () => {
+      assert.equal(component.path, `components/design-system/${component.group}/${component.name}.tsx`)
+      const source = read(component.path)
+      for (const name of component.exports) {
+        assert.match(source, new RegExp(`export (function|const) ${name}\\b`), `${component.path} does not export ${name}`)
+      }
+      assert.ok(read(component.docs).trim(), `${component.docs} is empty`)
+      // Components (capitalized exports) are rendered by a demo; helpers like shortUrl are not.
+      for (const name of component.exports.filter((name) => /^[A-Z]/.test(name))) {
+        assert.match(demos, new RegExp(`<${name}[\\s/>]`), `no demo renders <${name}>`)
+      }
+    })
+  }
+})
+
+describe('a demo with no matching Sanity document', () => {
+  it('shows a one-line note in place of the testimonial', () => {
+    const markup = renderToStaticMarkup(createElement(TestimonialDemo, { testimonial: null }))
+    assert.match(markup, /data-empty-note/)
+    assert.match(markup, /No testimonial with a photo in Sanity\./)
+  })
+
+  it('shows a note for each card with no document, and no card', () => {
+    const markup = renderToStaticMarkup(
+      createElement(CardsDemo, { post: null, clientProject: null, personalProject: null, tiles: [], service: null }),
+    )
+    for (const note of ['No blog post in Sanity.', 'No client project in Sanity.', 'No personal project in Sanity.', 'No project in Sanity.', 'No service in Sanity.']) {
+      assert.ok(markup.includes(note), `missing note: ${note}`)
+    }
+    assert.doesNotMatch(markup, /Read More/)
+  })
+
+  it('shows the demo, and no note, when there is a document', () => {
+    const markup = renderToStaticMarkup(
+      createElement(TestimonialDemo, {
+        testimonial: {
+          source: { title: 'Ada Lovelace', href: '/' },
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          jobTitle: 'Analyst',
+          relationship: 'Client',
+          body: 'A fine engine.',
+          image: { url: 'https://cdn.sanity.io/images/p/d/a.jpg', alt: 'Ada Lovelace' },
+        },
+      }),
+    )
+    assert.doesNotMatch(markup, /data-empty-note/)
+    assert.match(markup, /A fine engine\./)
+    assert.ok(markup.includes('Ada Lovelace'))
+  })
+})
+
+describe('the page is hidden', () => {
+  const site = { name: "Josh Martin's Website", description: 'The work of Josh Martin.', sections: { blogPost: 'Blog', project: 'Projects' } }
+
+  it('asks search engines not to index it', () => {
+    const metadata = designSystemMetadata(site)
+    assert.deepEqual(metadata.robots, { index: false, follow: true })
+    assert.equal(metadata.title, "Design system - Josh Martin's Website")
+    assert.equal(metadata.description, DESIGN_SYSTEM_PAGE.description)
+  })
+
+  it('is disallowed in robots.txt', () => {
+    const lines = read('public/robots.txt').split('\n').map((line) => line.trim())
+    assert.ok(lines.includes('Disallow: /design-system'))
+  })
+
+  it('is not in the sitemap or the nav', () => {
+    assert.doesNotMatch(read('app/sitemap.ts'), /design-system/)
+    assert.doesNotMatch(read('app/components/layout/Nav.tsx'), /\/design-system/)
+  })
+})
+
+describe("the site's nav and footer", () => {
+  it('do not render on /design-system or under it', () => {
+    for (const path of ['/design-system', '/design-system/', '/design-system/tokens']) {
+      assert.equal(isStandalonePage(path), true, path)
+      assert.equal(showsSiteNav(path), false, path)
+      assert.equal(showsSiteFooter(path), false, path)
+    }
+  })
+
+  it('still render on other pages', () => {
+    for (const path of ['/', '/blog', '/blog/a-post', '/projects', '/design-systems', '/design']) {
+      assert.equal(showsSiteNav(path), true, path)
+      assert.equal(showsSiteFooter(path), true, path)
+    }
+  })
+
+  it('keep the /screen kiosk rule: no nav, but the footer', () => {
+    assert.equal(showsSiteNav('/screen'), false)
+    assert.equal(showsSiteFooter('/screen'), true)
+  })
+})
+
+describe('sameOriginImageUrl', () => {
+  it('serves Sanity and Unsplash images through the site’s image optimizer', () => {
+    const src = 'https://cdn.sanity.io/images/j3vdh6ti/production/abc-800x600.jpg?w=1080&h=810&fit=crop'
+    assert.equal(sameOriginImageUrl(src), `/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`)
+    assert.equal(
+      sameOriginImageUrl('https://images.unsplash.com/photo-1?w=1170', 700),
+      `/_next/image?url=${encodeURIComponent('https://images.unsplash.com/photo-1?w=1170')}&w=750&q=75`,
+    )
+  })
+
+  it('rounds up to an allowed width, at most 3840', () => {
+    const src = 'https://cdn.sanity.io/images/p/d/a.jpg'
+    assert.match(sameOriginImageUrl(src, 1), /&w=640&/)
+    assert.match(sameOriginImageUrl(src, 5000), /&w=3840&/)
+  })
+
+  it('leaves other URLs as they are', () => {
+    for (const src of ['/local.jpg', 'data:image/png;base64,AAAA', 'https://example.com/a.jpg']) {
+      assert.equal(sameOriginImageUrl(src), src)
+    }
+  })
+})
