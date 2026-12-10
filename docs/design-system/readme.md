@@ -17,7 +17,7 @@ The export's UI kit (seven page recreations) and its HTML preview cards weren't 
 
 Code lives in `components/design-system/`; these docs in `docs/design-system/`.
 
-- `tokens.css`: every token and the base element styles, scoped to `[data-design-system]`; `DesignSystemRoot.tsx` applies them
+- `tokens.css`: every token (on `:root`) and the base element styles; `app/globals.css` imports it, so it applies site-wide
 - `fonts.ts`, `fonts/`: Silkscreen (OFL) through `next/font/local`; IBM Plex Mono comes from `app/layout.tsx`
 - `<group>/<Name>.tsx`: React components, each with a `.prompt.md` in `docs/design-system/components/<group>/`
   - `navigation/`: BracketLink, SiteHeader, SiteFooter, BackLink, TableOfContents
@@ -76,15 +76,23 @@ Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`.
 ## Decisions taken for REP-273
 
 - Native Next.js page at `/design-system`, standalone (no site nav or footer), noindex, out of the sitemap and disallowed in robots.txt.
-- Tokens scoped to the page (`[data-design-system]`); `app/globals.css` is unchanged until REP-242.
+- Tokens scoped to the page (`[data-design-system]`); `app/globals.css` is unchanged until REP-242. (REP-242 has since made them global.)
 - Demos show the newest matching published document in Sanity, of any audience, listed or not; with none, a one-line note. Components with no Sanity content (PageTitle, Typewriter, Sources, LinkList, buttons, feedback) show sample text.
 - `RichText` takes Sanity Portable Text instead of the export's block list.
 - Images load through `/_next/image` so the canvas dither works from any origin. Storing dithered images in Sanity is REP-274.
 
+## Decisions taken for REP-242
+
+- The tokens are global: `tokens.css` declares them on `:root` with the element defaults in `@layer base`, `app/globals.css` imports it and keeps no palette, radius or heading sizes of its own, and the old aliases (`--primary-color` and the rest) are gone. `DesignSystemRoot` is gone too.
+- Every page uses these components; the `app/components` pieces they replaced are deleted.
+- Every image on the site follows `IMAGE_STYLE` (heroes, cards, tiles, the intro photo, service images, testimonials), so with `"dither"` they show dithered. Set it to `"photo"` to go back to plain photos everywhere. Images inside post and project bodies are always photos, full width as well as left and right, so screenshots stay readable.
+- Testimonial cards show the dithered photo, not the ASCII portrait. The ASCII-art API route still answers but the site no longer calls it, and the Studio's testimonial preview still draws the ASCII card.
+- In post and project bodies, every image and video renders with MediaWrap, laid out by its Layout setting in Sanity (Full width, Left or Right): left and right ones wrap the paragraphs after them. Video blocks gained a Layout and a Caption field for this (existing videos have no layout and show full width), and image captions, which the site never showed, now show under the image.
+- Links in components go through `navigation/SiteLink.tsx`: `next/link` for paths on the site, a plain `<a>` for everything else.
+
 ## Caveats
 
-- `RichText` renders left and right image layouts full width; wrapping text around them with `MediaWrap` is REP-242. Sources and link lists aren't Portable Text blocks yet.
-- `CodeBlock` ignores a code block's language: its tokenizer covers JS/TS and C/C++ (Arduino).
+- `RichText` wraps left and right images with `MediaWrap`'s CSS float (`children`), not Pretext, because the paragraphs beside them carry links and marks. Sources and link lists aren't Portable Text blocks yet.
 - `ModelViewer` loads STL files straight from the Sanity CDN, so it only works on origins in the Sanity project's CORS list.
 - Disqus comments and the HubSpot form are placeholders.
 - Components use inline styles and can't do media queries; they wrap with flexbox instead of switching at exactly 1200px.

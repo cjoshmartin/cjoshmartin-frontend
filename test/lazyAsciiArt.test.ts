@@ -11,10 +11,8 @@ import {
   asciiArtPath,
   createAsciiArtLoader,
   isTestimonialId,
-  withoutAsciiArt,
   type AsciiArtResponse,
 } from '../app/components/Testimonial/lazyAsciiArt.ts'
-import type { TestimonialView } from '../app/components/Testimonial/testimonialView.ts'
 
 function art(markup: string): AsciiArt {
   const parsed = parseAsciiArt(markup)
@@ -24,19 +22,6 @@ function art(markup: string): AsciiArt {
 
 const ART = art('<span><span style="color: #373737">:</span><br/><span style="color: #dad3dc">&amp;</span></span>')
 const OTHER_ART = art('<span style="color: #ffffff">#</span>')
-
-const VIEW: TestimonialView = {
-  key: 'testimonial-1',
-  firstName: 'Ada',
-  lastName: 'Lovelace',
-  jobTitle: 'Analyst',
-  relationship: 'worked together on the engine',
-  link: 'https://example.com/ada',
-  body: 'Josh made the numbers sing.',
-  asciiArt: ART,
-  imageUrl: 'https://cdn.example.com/ada.jpg',
-  imageAlt: 'Ada at her desk',
-}
 
 /** A fetch that answers from `responses` (by URL) and records every URL it is asked for. */
 function fakeFetch(responses: Record<string, () => Response | Promise<Response>>) {
@@ -57,22 +42,6 @@ function artResponse(asciiArt: AsciiArt | null): Response {
   const body: AsciiArtResponse = { asciiArt }
   return Response.json(body)
 }
-
-describe('withoutAsciiArt', () => {
-  it('keeps every field but the art', () => {
-    const summary = withoutAsciiArt(VIEW)
-    assert.ok(!('asciiArt' in summary))
-    const { asciiArt, ...rest } = VIEW
-    assert.ok(asciiArt)
-    assert.deepEqual(summary, rest)
-  })
-
-  it('leaves no art in the rotation list the home page sends', () => {
-    const sent = JSON.stringify([VIEW, { ...VIEW, key: 'testimonial-2', asciiArt: OTHER_ART }].map(withoutAsciiArt))
-    assert.ok(!sent.includes('asciiArt'), sent)
-    assert.ok(!sent.includes('#373737'), sent)
-  })
-})
 
 describe('isTestimonialId and asciiArtPath', () => {
   it('accepts Sanity document ids', () => {

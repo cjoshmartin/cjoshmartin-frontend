@@ -1,7 +1,7 @@
 import { stegaClean } from '@sanity/client/stega'
 import moment from 'moment'
 
-import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles'
+import { tagTitles } from '@/lib/projects'
 import { getHeadings, readingMinutes } from '@/lib/portableText'
 import { hasAsset, imageUrl, type SanityImageValue } from '@/sanity/lib/image'
 import type { DESIGN_SYSTEM_QUERY_RESULT } from '@/sanity.types'

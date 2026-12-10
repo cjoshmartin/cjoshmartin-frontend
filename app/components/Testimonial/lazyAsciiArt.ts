@@ -5,6 +5,11 @@
  * GET /api/testimonials/<id>/ascii-art (app/api/testimonials/[id]/ascii-art/route.ts) one turn
  * ahead, so it is ready when its card shows.
  *
+ * Since REP-242 the site's testimonial card (the design-system Testimonial) draws the dithered photo
+ * instead of the ASCII portrait, so no page sends art any more: the pages fetch testimonials without
+ * it (testimonialCardProjection in sanity/lib/queries.ts, `toTestimonialSummary`), and nothing on
+ * the site calls the loader below or that route. The route stays for other sites.
+ *
  * Kept free of app imports so unit tests can load it.
  */
 import type { AsciiArt } from './asciiArt'
@@ -30,11 +35,6 @@ export function isTestimonialId(id: string): boolean {
 
 export function asciiArtPath(id: string): string {
   return `/api/testimonials/${encodeURIComponent(id)}/ascii-art`
-}
-
-export function withoutAsciiArt(testimonial: TestimonialView): TestimonialSummary {
-  const { asciiArt, ...summary } = testimonial
-  return summary
 }
 
 /**

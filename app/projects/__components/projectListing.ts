@@ -1,29 +1,31 @@
 import { stegaClean } from '@sanity/client/stega'
 
-import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles'
+import { projectLink, tagTitles } from '@/lib/projects'
 import { readingMinutes } from '@/lib/portableText'
-import { hasAsset, imageUrl, scaledDimensions, type SanityImageValue } from '@/sanity/lib/image'
+import { hasAsset, imageUrl, type SanityImageValue } from '@/sanity/lib/image'
 import type { ProjectListItem } from '@/sanity/lib/types'
 
 /** Widest rendition of a project card thumbnail. */
 const THUMBNAIL_WIDTH = 960
 
-/** A project card on /projects, prepared on the server for the client-side ProjectListingItem. */
+/** A project card on /projects (a ProjectCard), prepared on the server. */
 export interface ProjectListingData {
   key: string
-  slug: string
+  /** The project's page, or its website when it has no case study. */
+  href: string
+  /** Links to the website in a new tab (no case study). */
+  external: boolean
   title: string
   /** The title without stega characters, for the thumbnail's alt attribute. */
   imageAlt: string
   intro: string
   client?: string
-  website?: string
   /** "CLI" or "PER". */
   projectType?: string
   mediums: string[]
   technologies: string[]
-  thumbnail?: { url: string; width: number; height: number }
-  hasBody: boolean
+  /** Thumbnail URL. */
+  thumbnail?: string
   readMinutes: number
 }
 
@@ -35,23 +37,21 @@ function thumbnailOf(project: ProjectListItem): ProjectListingData['thumbnail'] 
     ...(project.heroImages ?? []),
   ]
   const image = candidates.find(hasAsset)
-  return image ? { url: imageUrl(image, THUMBNAIL_WIDTH), ...scaledDimensions(image, THUMBNAIL_WIDTH) } : undefined
+  return image ? imageUrl(image, THUMBNAIL_WIDTH) : undefined
 }
 
 export function toProjectListingData(project: ProjectListItem): ProjectListingData {
   return {
     key: project._id,
-    slug: project.slug,
+    ...projectLink(project.slug, stegaClean(project.website) ?? undefined, project.hasBody),
     title: project.title ?? '',
     imageAlt: stegaClean(project.title) ?? '',
     intro: project.intro ?? '',
     client: project.client ?? undefined,
-    website: stegaClean(project.website) ?? undefined,
     projectType: stegaClean(project.projectType) ?? undefined,
     mediums: tagTitles(project.mediums),
     technologies: tagTitles(project.technologies),
     thumbnail: thumbnailOf(project),
-    hasBody: project.hasBody,
     readMinutes: readingMinutes({ text: project.readingText, codeTexts: project.codeTexts }),
   }
 }

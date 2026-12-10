@@ -16,7 +16,8 @@ import { defineQuery } from 'next-sanity'
  * blocks and annotations need on the page: link targets and file URLs.
  *
  * Video blocks are not spread: they only return the file the site plays (after conversion, the
- * MP4). `original`, the upload kept as a reference, is never served, so it is never queried.
+ * MP4), with its caption and layout. `original`, the upload kept as a reference, is never served,
+ * so it is never queried.
  */
 const portableTextItemProjection = /* groq */ `{
   _type != "video" => {...},
@@ -38,6 +39,8 @@ const portableTextItemProjection = /* groq */ `{
   _type == "video" => {
     _type,
     _key,
+    caption,
+    layout,
     "hasFile": defined(file.asset._ref),
     "status": conversion.status,
     // Only the converted MP4 is ever played (video contract v2). While a block waits for its
@@ -50,7 +53,11 @@ const portableTextItemProjection = /* groq */ `{
   }
 }`
 
-const testimonialProjection = /* groq */ `{
+/**
+ * A testimonial as the site's pages show it. No ASCII art: since REP-242 the card draws the dithered
+ * photo, so the pages neither fetch nor parse the art.
+ */
+const testimonialCardFields = /* groq */ `
   _id,
   firstName,
   lastName,
@@ -58,8 +65,14 @@ const testimonialProjection = /* groq */ `{
   relationship,
   link,
   body,
-  asciiArt,
-  image
+  image`
+
+const testimonialCardProjection = /* groq */ `{${testimonialCardFields}
+}`
+
+/** A testimonial with its stored ASCII art, for /api/testimonials (other sites read the art). */
+const testimonialProjection = /* groq */ `{${testimonialCardFields},
+  asciiArt
 }`
 
 /** Words for the read-time estimate: text of every rich-text block, plus every code block. */
@@ -84,7 +97,7 @@ const projectCardProjection = /* groq */ `
 `
 
 /**
- * The home page. Its testimonials are not part of it: they come from TESTIMONIALS_QUERY.
+ * The home page. Its testimonials are not part of it: they come from TESTIMONIAL_CARDS_QUERY.
  */
 export const HOME_PAGE_QUERY = defineQuery(`
   *[_id == "homePage"][0]{
@@ -138,13 +151,18 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
 `)
 
 /**
- * Every published testimonial, newest first: the home page rotates them, and /api/testimonials
- * serves them. A new testimonial shows once it is published; nothing else needs to list it. The
- * nine migrated testimonials were created at the same moment, so their Wagtail ids, the order they
- * were written in, break the tie.
+ * Every published testimonial, newest first: the home page rotates them (TESTIMONIAL_CARDS_QUERY,
+ * without the art), and /api/testimonials serves them. A new testimonial shows once it is
+ * published; nothing else needs to list it. The nine migrated testimonials were created at the same
+ * moment, so their Wagtail ids, the order they were written in, break the tie.
  */
 export const TESTIMONIALS_QUERY = defineQuery(`
   *[_type == "testimonial"] | order(_createdAt desc, _id desc) ${testimonialProjection}
+`)
+
+/** TESTIMONIALS_QUERY without the ASCII art, for the home page's rotation. */
+export const TESTIMONIAL_CARDS_QUERY = defineQuery(`
+  *[_type == "testimonial"] | order(_createdAt desc, _id desc) ${testimonialCardProjection}
 `)
 
 /** One testimonial's stored art, for /api/testimonials/<id>/ascii-art. */
@@ -198,7 +216,7 @@ export const PROJECT_QUERY = defineQuery(`
     contentImage,
     "mediums": mediums[]->title,
     "technologies": technologies[]->title,
-    "testimonials": testimonials[]->${testimonialProjection},
+    "testimonials": testimonials[]->${testimonialCardProjection},
     "body": body[]${portableTextItemProjection}
   }
 `)
@@ -308,7 +326,7 @@ export const SCREEN_PROJECTS_QUERY = defineQuery(`
     previewImage,
     "mediums": mediums[]->title,
     "technologies": technologies[]->title,
-    "testimonial": testimonials[0]->${testimonialProjection}
+    "testimonial": testimonials[0]->${testimonialCardProjection}
   }
 `)
 

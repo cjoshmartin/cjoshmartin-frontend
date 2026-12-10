@@ -8,8 +8,8 @@ import type { CSSProperties } from 'react'
  * glyphs. The export ported the site's WebGL engine; this reuses the site's own component
  * (components/ui/ascii-fluid.tsx) instead of keeping a second copy. It fills its positioned parent.
  * Site usage: page background (cellSize 12, animate) and header (cellSize 8, animate false).
- * Loaded on the client only, like app/components/layout/LazyAsciiFluid.tsx: it only ever draws on
- * a canvas, and its WebGL code stays out of the first page load.
+ * Loaded on the client only, like app/components/layout/LazyAsciiFluid.tsx (which this replaced in
+ * REP-242): it only ever draws on a canvas, and its WebGL code stays out of the first page load.
  */
 const SiteAsciiFluid = dynamic(() => import('../../ui/ascii-fluid.tsx').then((mod) => mod.AsciiFluid), { ssr: false })
 

@@ -1,11 +1,11 @@
 /**
- * The home page's testimonial order (app/components/TestimonialProgress/rotation.ts). The next turn
+ * The home page's testimonial order (app/components/Testimonial/rotation.ts). The next turn
  * is chosen a whole cycle ahead, so its portrait can load before it shows.
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { FIRST_TURN, nextTurn, type RotationState } from '../app/components/TestimonialProgress/rotation.ts'
+import { FIRST_TURN, nextTurn, type RotationState } from '../app/components/Testimonial/rotation.ts'
 
 /** A `random` that always picks candidate `n` (of however many there are). */
 function pick(n: number, of: number): () => number {

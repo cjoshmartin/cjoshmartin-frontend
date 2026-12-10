@@ -20,7 +20,7 @@ export interface SiteImageProps {
   radius?: number | string;
   /** Crop focus, like object-position. */
   position?: string;
-  /** Dither dot color: "mint" (default) or "white". */
+  /** Dither dot color: picked from the block around the image by default (white on mint, mint on white or black), or "mint" or "white". */
   tone?: "mint" | "white";
   /** Force "dither" or "photo" for this image, ignoring the global switch. */
   treatment?: "dither" | "photo";
@@ -31,7 +31,7 @@ export interface SiteImageProps {
   style?: React.CSSProperties;
 }
 
-export function SiteImage({ src, alt = "", width = "100%", height = 320, radius = 0, position = "50% 50%", tone = "mint", treatment, dither, revealed, style }: SiteImageProps) {
+export function SiteImage({ src, alt = "", width = "100%", height = 320, radius = 0, position = "50% 50%", tone, treatment, dither, revealed, style }: SiteImageProps) {
   const mode = treatment || IMAGE_STYLE;
   if (mode === "dither") {
     return <DitheredImage src={src} alt={alt} width={width} height={height} radius={radius} position={position} tone={tone} revealed={revealed} style={style} {...dither} />;

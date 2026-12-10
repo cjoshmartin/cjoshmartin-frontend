@@ -4,20 +4,8 @@
 }
 
 .outlineContainer {
-}
-
-.outlineList {
-    width: 300px;
-    list-style: disc;
-    padding: 0 1rem 1rem 1.25rem;
-    margin: 0;
-    position: sticky;
-    top: 100px;
-    background-color: rgba(0,0,0,0.85);
-}
-
-.outlineList a {
-    color: white;
+    /* Stretch the outline's <nav> to the post's height, so its sticky list stays on screen. */
+    display: flex;
 }
 
 .container {
@@ -36,8 +24,10 @@
 
 /* The post title: the page's only h1, sized like the h2 it used to be. */
 .title {
-    font-size: 1.5em;
     text-transform: capitalize;
+}
+.title h1 {
+    font-size: var(--text-h2);
 }
 
 .headerImage {
@@ -48,21 +38,20 @@
     padding: 1rem;
 }
 
-.readTime {
+/*
+  The author's bio paragraphs (rich text), spaced as before: 2rem apart. RichText gives each one
+  1rem margins (they collapse to 1rem between paragraphs), so half a rem of padding on each side
+  makes up the rest.
+*/
+.authorBio p {
+    padding: 0.5rem 0;
+}
+
+/* The three "read next" cards: a row, stacked below 1200px. */
+.recommendedPosts {
     display: flex;
     flex-direction: row;
-    /* gap: 1rem; */
-}
-
-.readTime small::after {
-    content: "*";
-    color: #666;
-    margin-left: 0.5rem;
-    margin-right: 0.5rem;
-}
-
-.readTime small:last-child::after {
-    content: "";
+    gap: 1rem;
 }
 
 .contentArea {
@@ -94,5 +83,8 @@
     }
     .container.withOutline {
         max-width: 100%;
+    }
+    .recommendedPosts {
+        flex-direction: column;
     }
 }

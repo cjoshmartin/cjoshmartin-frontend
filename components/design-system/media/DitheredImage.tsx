@@ -3,12 +3,15 @@
 import * as React from "react";
 
 import { sameOriginImageUrl } from "./imageSrc.ts";
+import { toneForSurface, type Rgba } from "./surfaceTone.ts";
 
 /*
  * Dithered image: redraws a photo as 1-bit pixels (ink or paper), so tone comes from dot density,
  * like an old Mac or Game Boy screen. Runs on a canvas in the browser; any CORS-enabled image works.
  * If the image can't be read (no CORS), it falls back to the plain photo.
  *  - Default: Floyd–Steinberg at 1px, mint on black, hover reveals the photo (the house style).
+ *  - tone "auto" (default) picks the dots from the block around the image: white on a mint block,
+ *    mint on a white one (and on black), so the dots never match the block (surfaceTone.ts).
  *  - algorithm: "floyd-steinberg" (fine grain, default), "atkinson" (crisp, high contrast), "bayer" (regular crosshatch)
  *  - mode "mono": ink on paper. mode "color": lit pixels keep the photo's own color (on black).
  *  - reveal (on by default): hovering swaps to the real photo with a stepped fade (6 hard steps, 0.6s).
@@ -17,11 +20,13 @@ import { sameOriginImageUrl } from "./imageSrc.ts";
  */
 
 /**
- * A photo redrawn as a 1px Floyd–Steinberg stipple, mint on black. Hover reveals the real photo.
+ * A photo redrawn as a 1px Floyd–Steinberg stipple on black: white dots on a mint block, mint
+ * dots elsewhere. Hover reveals the real photo.
  */
 export interface DitheredImageProps {
   /** Image URL. Must allow CORS (Sanity CDN and Unsplash images go through the same-origin optimizer); otherwise the plain photo shows. */
   src: string;
+  /** Alt text, read as the image's name (role="img"). Empty (the default): decorative, hidden from screen readers. */
   alt?: string;
   /** CSS width. Default "100%". */
   width?: number | string;
@@ -31,8 +36,8 @@ export interface DitheredImageProps {
   pixelSize?: number;
   /** "floyd-steinberg" (default, fine grain), "atkinson" (crisp), "bayer" (regular crosshatch). */
   algorithm?: DitherAlgorithm;
-  /** Dot color: "mint" (default) or "white". */
-  tone?: "mint" | "white";
+  /** Dot color: "auto" (default) is white on a mint block and mint on a white or black one; or "mint" or "white". */
+  tone?: "auto" | "mint" | "white";
   /** Custom dot color; overrides tone. */
   ink?: string;
   /** Background color. Default var(--black). */
@@ -72,14 +77,32 @@ const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,3
 
 /**
  * Resolves any CSS color (including var(--token)) to RGB by letting the browser compute it. The
- * probe goes inside `scope`, the image's own element, because the tokens are defined on the
- * design-system wrapper ([data-design-system]), not on :root, so var(--mint) means nothing in <body>.
+ * probe goes inside `scope`, the image's own element, so it sees whatever the tokens resolve to
+ * there.
  */
 function hex(c: string, scope: HTMLElement): Rgb {
   const el = document.createElement("span");
   el.style.color = c; scope.appendChild(el);
   const m = getComputedStyle(el).color.match(/\d+/g); el.remove();
   return m ? [Number(m[0]), Number(m[1]), Number(m[2])] : [0, 0, 0];
+}
+
+/**
+ * The backgrounds from `el`'s parent up to the root, as RGBA. A 1×1 canvas turns whatever the
+ * browser computes (rgb(), color(srgb …), oklch()…) into bytes.
+ */
+function ancestorBackgrounds(el: HTMLElement): Rgba[] {
+  const out: Rgba[] = [];
+  const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!probe) return out;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = getComputedStyle(n).backgroundColor;
+    probe.fillRect(0, 0, 1, 1);
+    const d = probe.getImageData(0, 0, 1, 1).data;
+    out.push([d[0], d[1], d[2], d[3]]);
+  }
+  return out;
 }
 
 function dither(lum: Float32Array, w: number, h: number, algorithm: DitherAlgorithm): Uint8Array {
@@ -110,10 +133,11 @@ const TONES = { mint: "var(--mint)", white: "var(--white)" };
 
 export function DitheredImage({
   src, alt = "", width = "100%", height = 320, pixelSize = 1, algorithm = "floyd-steinberg",
-  tone = "mint", ink: inkProp, paper = "var(--black)", mode = "mono", contrast = 1.1, brightness = 0, gamma, vignette, detail = 0.8, levelsFrom = "center",
+  tone = "auto", ink: inkProp, paper = "var(--black)", mode = "mono", contrast = 1.1, brightness = 0, gamma, vignette, detail = 0.8, levelsFrom = "center",
   invert = false, reveal = true, revealed, radius = 0, position = "50% 50%", style,
 }: DitheredImageProps) {
-  const ink = inkProp || TONES[tone] || TONES.mint;
+  // "auto" is resolved when drawing, from the blocks around the image.
+  const ink = inkProp || (tone === "auto" ? "auto" : TONES[tone] || TONES.mint);
   const url = sameOriginImageUrl(src);
   const wrap = React.useRef<HTMLDivElement>(null);
   const cvs = React.useRef<HTMLCanvasElement>(null);
@@ -123,8 +147,9 @@ export function DitheredImage({
   const swap = (to: boolean) => setHover(to);
   // `revealed` lets a parent (a card) show the photo when the whole card is hovered.
   const showPhoto = !!revealed || hover;
-  const reduce = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fade = reduce ? "none" : "opacity 600ms steps(6)";
+  // The same on the server and in the browser (no hydration mismatch). With reduced motion the
+  // global rule in tokens.css cuts it to 0ms, so the photo swaps at once.
+  const fade = "opacity 600ms steps(6)";
 
   React.useEffect(() => {
     let cancelled = false;
@@ -182,7 +207,8 @@ export function DitheredImage({
         lum[i] = invert ? 1 - v : v;
       }
       const bits = dither(lum, cols, rows, algorithm);
-      const [ir, ig, ib] = hex(ink, el), [pr, pg, pb] = hex(paper, el);
+      const dots = ink === "auto" ? TONES[toneForSurface(ancestorBackgrounds(el))] : ink;
+      const [ir, ig, ib] = hex(dots, el), [pr, pg, pb] = hex(paper, el);
       const outImg = o.createImageData(cols, rows);
       for (let i = 0; i < bits.length; i++) {
         let r = pr, g = pg, b = pb;
@@ -212,8 +238,9 @@ export function DitheredImage({
   return (
     <div
       ref={wrap}
-      role="img"
-      aria-label={alt}
+      // With alt text it's an image named by it; with none (or "") it's decorative, so it's hidden
+      // from screen readers like an <img alt="">.
+      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}
       onMouseEnter={() => reveal && swap(true)}
       onMouseLeave={() => reveal && swap(false)}
       onTouchStart={() => reveal && swap(true)}

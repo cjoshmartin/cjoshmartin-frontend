@@ -53,6 +53,15 @@ function MediaWrapDemo({ wrap, video }: Pick<DemoData, 'wrap' | 'video'>) {
           <Spec label={sourced('MediaWrap · image left · text above, beside and below', wrap.source)} style={stretch}>
             <MediaWrap align="left" startLine={3} src={wrap.image.url} alt={wrap.image.alt} caption={wrap.image.alt} text={wrap.text} />
           </Spec>
+          <Spec label={sourced('MediaWrap · image right · rich paragraphs (CSS float), as RichText wraps left and right images', wrap.source)} style={stretch}>
+            <MediaWrap align="right" src={wrap.image.url} alt={wrap.image.alt}>
+              {[wrap.textBefore, wrap.textAfter].filter(Boolean).map((paragraph, i) => (
+                <p key={i} style={{ margin: '0 0 1rem' }}>
+                  {paragraph}
+                </p>
+              ))}
+            </MediaWrap>
+          </Spec>
           <Spec label={sourced('MediaWrap · image full width', wrap.source)} style={stretch}>
             <MediaWrap
               align="full"
@@ -76,7 +85,7 @@ function MediaWrapDemo({ wrap, video }: Pick<DemoData, 'wrap' | 'video'>) {
             <MediaWrap align="right" startLine={3} kind="video" src={video.url} caption={video.source.title} text={wrap.text} />
           </Spec>
           <Spec label={sourced('MediaWrap · video full width', video.source)} style={stretch}>
-            <MediaWrap align="full" kind="video" src={video.url} mediaHeight={300} textBefore={wrap.textBefore} text={wrap.textAfter} />
+            <MediaWrap align="full" kind="video" src={video.url} textBefore={wrap.textBefore} text={wrap.textAfter} />
           </Spec>
         </>
       ) : (

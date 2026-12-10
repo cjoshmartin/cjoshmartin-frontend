@@ -7,3 +7,4 @@ Project tile: a compact project preview for the home page grid (auto-fit, min 15
 ```
 
 - Sits on a mint or white section; text is black.
+- A project page link is a `next/link` (client-side navigation); with `external` it is a plain `<a>` to the website in a new tab.

@@ -1,4 +1,4 @@
-Portrait: a person's photo in a 4px/6px black frame, drawn with the house dither (Floyd–Steinberg, 1px, mint or white dots on black). Hovering cross-fades to the real photo. Used for testimonial portraits.
+Portrait: a person's photo in a 4px/6px black frame, drawn with the house dither (Floyd–Steinberg, 1px, mint or white dots on black; white on a mint block, mint on a white one, unless `tone` says otherwise). Hovering cross-fades to the real photo. Used for testimonial portraits.
 
 ```jsx
 <AsciiPortrait photoUrl="/andy.jpg" alt="Andy Fate" />

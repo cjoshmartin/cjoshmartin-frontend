@@ -1,43 +1,102 @@
+import type { CSSProperties } from 'react'
+import { PrismLight } from 'react-syntax-highlighter'
+import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash'
+import cpp from 'react-syntax-highlighter/dist/esm/languages/prism/cpp'
+import css from 'react-syntax-highlighter/dist/esm/languages/prism/css'
+import go from 'react-syntax-highlighter/dist/esm/languages/prism/go'
+import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript'
+import json from 'react-syntax-highlighter/dist/esm/languages/prism/json'
+import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup'
+import python from 'react-syntax-highlighter/dist/esm/languages/prism/python'
+import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript'
+import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml'
+
 /*
- * Code block, from app/components/PortableTextBody/CodeArea.tsx (react-syntax-highlighter with line
- * numbers), recolored with the --code-* phosphor theme. This is a light tokenizer for previews: comments, strings, keywords, numbers, calls.
+ * Code block, from app/components/PortableTextBody/CodeArea.tsx: react-syntax-highlighter (Prism)
+ * with line numbers, recolored with the --code-* phosphor theme in place of `gruvboxDark`
+ * (REP-242). The light build only carries the languages a Sanity code block can store
+ * (CODE_LANGUAGES in studio/schemaTypes/constants.ts), plus TypeScript for the token map example.
+ * Unlike CodeArea, it needs no client JavaScript: Prism runs where the block renders.
  */
-const KW =
-  /^(async|await|function|const|let|var|return|new|delete|if|else|for|while|do|switch|case|break|continue|import|from|export|default|class|struct|enum|extends|public|private|protected|virtual|static|void|int|long|short|float|double|char|bool|auto|unsigned|signed|true|false|null|nullptr|undefined|this|try|catch|throw|typeof|instanceof|std|namespace|using)$/
 
-/** One colored run of a line: its color (null for plain text), its text, and whether it's italic (comments). */
-type Token = [color: string | null, text: string, italic?: boolean]
+/** Sanity code block language → the Prism grammar that highlights it. */
+const LANGUAGES = { bash, cpp, css, go, html: markup, javascript, json, markup, python, typescript, yaml }
+for (const [name, grammar] of Object.entries(LANGUAGES)) PrismLight.registerLanguage(name, grammar)
 
-// Covers JS/TS and C/C++ (Arduino) well enough for mockups.
-function tokenize(source: string): Token[] {
-  const out: Token[] = []
-  let line = source
-  const pre = line.match(/^(\s*)(#\s*\w+)(.*)$/)
-  if (pre) {
-    out.push([null, pre[1]], ['var(--code-keyword)', pre[2]])
-    line = pre[3]
-  }
-  const re = /(\/\/.*$)|(`[^`]*`|"[^"]*"|'[^']*'|<[\w./]+\.h>)|(\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|(\s+)|(.)/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(line)) !== null) {
-    if (m[1]) out.push(['var(--code-comment)', m[1], true])
-    else if (m[2]) out.push(['var(--code-string)', m[2]])
-    else if (m[3]) out.push(['var(--code-number)', m[3]])
-    else if (m[4]) out.push([KW.test(m[4]) ? 'var(--code-keyword)' : 'var(--code-function)', m[4]])
-    else if (m[5])
-      out.push([
-        KW.test(m[5])
-          ? 'var(--code-keyword)'
-          : /^[A-Z][a-z0-9]+[A-Z]|^[A-Z][a-z]{2,}$|^[A-Z]{2,}[a-z]/.test(m[5])
-            ? 'var(--code-type)'
-            : /^[A-Z][A-Z0-9_]+$/.test(m[5])
-              ? 'var(--code-number)'
-              : null,
-        m[5],
-      ])
-    else out.push([null, m[0]])
-  }
-  return out
+const comment: CSSProperties = { color: 'var(--code-comment)', fontStyle: 'italic' }
+const keyword: CSSProperties = { color: 'var(--code-keyword)' }
+const fn: CSSProperties = { color: 'var(--code-function)' }
+const string: CSSProperties = { color: 'var(--code-string)' }
+const number: CSSProperties = { color: 'var(--code-number)' }
+const type: CSSProperties = { color: 'var(--code-type)' }
+const plain: CSSProperties = { color: 'var(--code-fg)' }
+
+/**
+ * The phosphor theme as a Prism style object: a CSS-in-JS map from Prism token classes to styles.
+ * Keywords mint, functions soft cyan, strings soft amber, numbers and constants soft lilac, types,
+ * built-ins, keys and tags soft blue, comments gray italic, punctuation and the rest plain.
+ */
+export const PHOSPHOR_PRISM_STYLE: Record<string, CSSProperties> = {
+  'pre[class*="language-"]': {
+    margin: '0.5em 0',
+    padding: '1em',
+    overflow: 'auto',
+    backgroundColor: 'var(--code-bg)',
+    border: '1px solid var(--code-border)',
+    color: 'var(--code-fg)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: 'var(--text-14)',
+    lineHeight: 1.5,
+    tabSize: 4,
+  },
+  'code[class*="language-"]': { color: 'var(--code-fg)', fontFamily: 'var(--font-mono)', whiteSpace: 'pre' },
+  comment,
+  prolog: comment,
+  doctype: comment,
+  cdata: comment,
+  shebang: comment,
+  keyword,
+  important: keyword,
+  atrule: keyword,
+  rule: keyword,
+  directive: keyword,
+  'directive-hash': keyword,
+  function: fn,
+  string,
+  char: string,
+  'attr-value': string,
+  regex: string,
+  url: string,
+  inserted: string,
+  'template-string': string,
+  number,
+  boolean: number,
+  constant: number,
+  symbol: number,
+  entity: number,
+  deleted: number,
+  'class-name': type,
+  // Built-in types and globals (string, Promise; Python's print; shell builtins like echo).
+  builtin: type,
+  property: type,
+  key: type,
+  tag: type,
+  selector: type,
+  'attr-name': type,
+  namespace: type,
+  punctuation: plain,
+  operator: plain,
+  variable: plain,
+  // The line numbers: react-syntax-highlighter gives them the classes "comment linenumber", and
+  // a class's style here wins over the lineNumberStyle prop, so undo the comment look by class.
+  linenumber: { color: 'var(--code-line-number)', fontStyle: 'normal' },
+}
+
+const LINE_NUMBER_STYLE: CSSProperties = {
+  minWidth: '2.25em',
+  paddingRight: '1em',
+  textAlign: 'right',
+  userSelect: 'none',
 }
 
 /**
@@ -49,50 +108,16 @@ export interface CodeBlockProps {
   /** Default true. */
   showLineNumbers?: boolean
   /**
-   * The code's language, as a Sanity code block stores it (for example "javascript" or "cpp").
-   * Accepted and ignored for now: the tokenizer covers JS/TS and C/C++ (Arduino) without it.
+   * The code's language, as a Sanity code block stores it: python, javascript, json, css, markup,
+   * html, go, bash, yaml or cpp (also typescript). None, or "text", shows plain text.
    */
   language?: string
 }
 
-export function CodeBlock({ code = '', showLineNumbers = true }: CodeBlockProps) {
-  const lines = code.replace(/\n$/, '').split('\n')
+export function CodeBlock({ code = '', showLineNumbers = true, language }: CodeBlockProps) {
   return (
-    <pre
-      style={{
-        margin: '0.5em 0',
-        padding: '1em',
-        overflow: 'auto',
-        backgroundColor: 'var(--code-bg)',
-        border: '1px solid var(--code-border)',
-        color: 'var(--code-fg)',
-        fontFamily: 'var(--font-mono)',
-        fontSize: 'var(--text-14)',
-        lineHeight: 1.5,
-        tabSize: 4,
-      }}
-    >
-      <code>
-        {lines.map((line, i) => (
-          <div key={i} style={{ display: 'flex' }}>
-            {showLineNumbers && (
-              <span
-                aria-hidden="true"
-                style={{ color: 'var(--code-line-number)', minWidth: '2.25em', paddingRight: '1em', textAlign: 'right', userSelect: 'none' }}
-              >
-                {i + 1}
-              </span>
-            )}
-            <span style={{ whiteSpace: 'pre' }}>
-              {tokenize(line).map(([c, t, it], j) => (
-                <span key={j} style={c ? { color: c, fontStyle: it ? 'italic' : 'normal' } : undefined}>
-                  {t}
-                </span>
-              ))}
-            </span>
-          </div>
-        ))}
-      </code>
-    </pre>
+    <PrismLight language={language} style={PHOSPHOR_PRISM_STYLE} showLineNumbers={showLineNumbers} lineNumberStyle={LINE_NUMBER_STYLE}>
+      {code.replace(/\n$/, '')}
+    </PrismLight>
   )
 }

@@ -6,8 +6,8 @@
   classes win over them as they do on the site.
 */
 .site {
-    --secondary-color: black;
-    --third-color: white;
+    --background: black;
+    --foreground: white;
     color: black;
     font-family: 'IBM Plex Mono', monospace;
     font-size: 14px;

@@ -3,7 +3,7 @@ import {defineField, defineType, type ValidationContext} from 'sanity'
 
 import {SETTINGS_VERSION} from '../../functions/video-to-mp4/settings'
 import {API_VERSION} from '../../lib/constants'
-import {VIDEO_CONVERSION_STATUSES} from '../constants'
+import {DEFAULT_IMAGE_LAYOUT, IMAGE_LAYOUT_OPTIONS, VIDEO_CONVERSION_STATUSES} from '../constants'
 import {
   videoConversionState,
   videoOriginalState,
@@ -59,6 +59,16 @@ export const video = defineType({
       options: {accept: 'video/*'},
       // The custom rule also runs when the field is empty, so it doubles as the required check.
       validation: (rule) => rule.custom(validateVideoFile),
+    }),
+    defineField({name: 'caption', type: 'string', description: 'Shown under the video.'}),
+    defineField({
+      name: 'layout',
+      type: 'string',
+      description:
+        'Left or right puts the video beside the paragraphs that follow it, and they wrap around it. Full width puts it on its own across the column.',
+      options: {list: [...IMAGE_LAYOUT_OPTIONS], layout: 'radio', direction: 'horizontal'},
+      // Not required: videos added before this setting have none, and the site shows them full width.
+      initialValue: DEFAULT_IMAGE_LAYOUT,
     }),
     defineField({
       name: 'original',

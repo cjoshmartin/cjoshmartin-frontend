@@ -2,7 +2,7 @@
 
 Every token in this design system as a CSS custom property, with the variable or hardcoded value it replaces in cjoshmartin-frontend. For REP-242.
 
-In this repo all the tokens are in `components/design-system/tokens.css`, scoped to `[data-design-system]` (the `/design-system` page), because names like `--background` and `--primary` already exist in `app/globals.css`. The export's `tokens/*.css` file names below say which group each token belongs to. `components/design-system/tokenMap.ts` holds this table as data for the page, and a test keeps it in step with tokens.css.
+In this repo all the tokens are in `components/design-system/tokens.css`, on `:root`, and `app/globals.css` imports it, so they apply to every page (REP-242). The "Replaces" column records what each token replaced in `app/globals.css` and the site's components. The export's `tokens/*.css` file names below say which group each token belongs to. `components/design-system/tokenMap.ts` holds this table as data for the page, and a test keeps it in step with tokens.css.
 
 ## Colors (tokens/colors.css)
 
@@ -83,7 +83,7 @@ IBM type scale: 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60 → `--text-1
 | `--code-comment` | var(--gray-5) | gruvbox comment |
 | `--code-line-number` | var(--gray-4) | gruvbox line numbers |
 
-REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.
+REP-242: CodeBlock highlights with react-syntax-highlighter (Prism) and a style object built from these tokens (`PHOSPHOR_PRISM_STYLE`), in place of CodeArea.tsx and `gruvboxDark`.
 
 ## Spacing, radius, layout (tokens/spacing.css)
 
@@ -117,4 +117,4 @@ REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens 
 
 ## Removed with no replacement
 
-`--primary-color`, `--secondary-color`, `--third-color`, `--font-color`, `--cursor-color`, `--visted-link-color` are legacy aliases: use the semantic token listed above.
+`--primary-color`, `--secondary-color`, `--third-color`, `--font-color`, `--cursor-color`, `--visted-link-color` were legacy aliases. REP-242 replaced every use with the semantic token listed above and removed them from `app/globals.css`.

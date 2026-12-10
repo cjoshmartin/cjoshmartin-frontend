@@ -38,7 +38,7 @@ export interface TokenMapGroup {
  *  - A range (a row with a `label`, like --chart-1 … --chart-5): one per token, since they differ.
  *  - Aliases that share a value (--card, --popover, --sidebar): one, for the first token.
  *  - No token: the row's value itself (a color-mix()).
- * `var(--token)` resolves inside [data-design-system], so the swatch is the color the page uses.
+ * `var(--token)` resolves to the token on :root, so the swatch is the color the site uses.
  */
 export function rowSwatches(row: TokenMapRow): string[] {
   if (row.tokens.length === 0) return [row.value]
@@ -122,7 +122,7 @@ export function rowMotionPreview(row: TokenMapRow): { kind: MotionPreviewKind; t
 
 /**
  * The Code table's example: short enough to read at a glance, and it uses every --code-* color
- * (CodeBlock's tokenizer: comment, keyword, function, string, number, type, line numbers).
+ * (CodeBlock's Prism theme: comment, keyword, function, string, number, type, line numbers).
  */
 export const CODE_EXAMPLE = `// Teaser for a post card: the first 280 characters
 async function teaser(slug: string): Promise<string> {
@@ -230,7 +230,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Code',
     source: 'tokens/colors.css',
-    note: 'REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.',
+    note: 'REP-242: CodeBlock highlights with react-syntax-highlighter (Prism) and a style object built from these tokens (`PHOSPHOR_PRISM_STYLE`), in place of CodeArea.tsx and `gruvboxDark`.',
     example: CODE_EXAMPLE,
     rows: [
       { tokens: ['--code-bg', '--code-border'], value: 'var(--gray-1), var(--gray-2)', replaces: '`gruvboxDark` background in CodeArea.tsx' },
@@ -280,7 +280,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   },
 ]
 
-/** Legacy aliases in app/globals.css that no token replaces one-to-one: use the semantic token above. */
+/** The legacy aliases app/globals.css had: REP-242 replaced each use with the semantic token above and removed them. */
 export const REMOVED_TOKENS = ['--primary-color', '--secondary-color', '--third-color', '--font-color', '--cursor-color', '--visted-link-color']
 
 /** Every token the map has a row for. */

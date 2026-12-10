@@ -15,11 +15,14 @@ export interface RecommendedPostCardProps {
   title: string
   /** Reading time. */
   minutes: number
-  /** Clamped to 5 lines. */
+  /** Clamped to 5 lines with CSS (the whole text stays in the page). */
   intro?: string
   /** Top-half image. */
   image?: string
 }
+
+/** Lines of intro shown; the rest is cut with "…". */
+const INTRO_LINES = 5
 
 export function RecommendedPostCard({ href = '#', title, minutes, intro, image }: RecommendedPostCardProps) {
   const [hover, setHover] = useState(false)
@@ -36,7 +39,9 @@ export function RecommendedPostCard({ href = '#', title, minutes, intro, image }
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', color: 'var(--black)', minHeight: 0 }}>
         <h3 style={{ margin: 0, textDecoration: 'underline', textUnderlineOffset: '0.2rem', textDecorationThickness: '0.1rem', textDecorationColor: 'var(--primary)' }}><WrapText text={title} /></h3>
         <small>read in {minutesLabel(minutes)}</small>
-        <p style={{ margin: 0 }}><WrapText text={intro || ''} mode="clamp" lines={5} /></p>
+        {/* Clamped by CSS, not cut in JS (WrapText's clamp), so the whole intro, with its Visual
+            Editing (stega) characters at the end, stays in the page. */}
+        <p style={{ margin: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: INTRO_LINES, lineClamp: INTRO_LINES, overflow: 'hidden', overflowWrap: 'break-word' }}>{intro}</p>
       </div>
     </a>
   )

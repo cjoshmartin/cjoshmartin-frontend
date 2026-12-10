@@ -2,7 +2,7 @@
 
 Read this first. It tells you where things are, which piece to use for what, and the rules that keep the look consistent. Details live in `readme.md` (why things look the way they do), `token-map.md` (every token and what it replaces in the site's code) and each component's `.prompt.md` in `components/`.
 
-The design system came from Claude Design (Linear REP-241) as plain `.jsx` files. REP-273 ported every component to TSX in this repo and added the `/design-system` page, which shows all of it. REP-242 applies it to the rest of the site.
+The design system came from Claude Design (Linear REP-241) as plain `.jsx` files. REP-273 ported every component to TSX in this repo and added the `/design-system` page, which shows all of it. REP-242 applied it to the rest of the site: the tokens are global, and every page uses these components.
 
 ## What this is
 
@@ -12,8 +12,7 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 
 | Path | What it is |
 | -- | -- |
-| `components/design-system/tokens.css` | Every token as a CSS custom property, scoped to `[data-design-system]`, plus the base element styles (headings, links, light surfaces, reduced motion) inside that scope. |
-| `components/design-system/DesignSystemRoot.tsx` | The wrapper that applies the tokens: `<div data-design-system>` with the Silkscreen font variable. Every component must sit inside it until REP-242 moves the tokens to `app/globals.css`. |
+| `components/design-system/tokens.css` | Every token as a CSS custom property on `:root`, plus the base element styles (body, headings, links, light surfaces) in `@layer base` and the reduced-motion rule. `app/globals.css` imports it, so it applies to every page. |
 | `components/design-system/fonts.ts`, `fonts/` | Silkscreen (OFL) through `next/font/local`. IBM Plex Mono comes from `app/layout.tsx` (`--font-ibm-plex-mono`). |
 | `components/design-system/<group>/<Name>.tsx` | The components. Named exports, a `<Name>Props` interface with JSDoc on every prop, inline styles using tokens. |
 | `components/design-system/tokenMap.ts` | The token map as data, rendered on `/design-system`. |
@@ -34,10 +33,11 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Any image | `SiteImage` | Never a raw `<img>`. Follows the global dither switch. |
 | Image that must always be dithered | `DitheredImage` | Floyd–Steinberg, mint on black, stepped-fade photo reveal on hover. |
 | 3D model (STL) | `ModelViewer` | CRT terminal: power-on, boot log, phosphor wireframe, rotation bar. |
-| Blog post body | `RichText` | Takes the Sanity Portable Text body. Code, image, video, YouTube, 3D model and divider blocks use the pieces in this table. |
-| Image or video with text wrapping around it | `MediaWrap` | `align` left / right / full; Pretext flows each line; 24px gap all round. |
+| YouTube video | `YouTubeEmbed` (`media/YouTubeEmbed.tsx`) | Full width at 16:9, full screen allowed. A helper RichText and the post/project hero share, not a listed component. |
+| Any Portable Text body (post, project, flex page, bio, service) | `RichText` | Takes the Sanity Portable Text body. Code, image, video, YouTube, 3D model and divider blocks use the pieces in this table; left and right images use `MediaWrap`. |
+| Image or video with text wrapping around it | `MediaWrap` | `align` left / right / full; Pretext flows each line of `text`; rich `children` use a CSS float; 24px gap all round. |
 | Balanced title, clamped intro, shrink-wrapped label | `WrapText` | `mode` balance / clamp / shrink. Pretext. |
-| Code | `CodeBlock` | Phosphor theme (`--code-*`). JS/TS and C/C++/Arduino highlighting. |
+| Code | `CodeBlock` | Phosphor theme (`--code-*`) on react-syntax-highlighter (Prism), highlighted for the block's language. |
 | Citations at the end of a post | `Sources` + `Cite` | `[01]` rows; `Cite n` jumps down, "↩ back" jumps up. |
 | Links inside a post ("docs here", "code here") | `LinkList` | Title as the link, short URL under it. Never a bare URL as link text. |
 | Page title, post date/read time | `PageTitle`, `PostMeta` | |
@@ -49,7 +49,7 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Service row | `ServiceItem` | |
 | Author box / home hero | `AuthorBio`, `ProfileIntro` | |
 | Typing effect | `Typewriter` | |
-| Tags and filtering | `Tag`, `TagFilter`, `ClearFiltersButton` | |
+| Tags and filtering | `Tag`, `TagFilter`, `ClearFiltersButton` | A `Tag` without `href` or `onClick` is a plain label (project page). |
 | Notice bar, loading | `Banner`, `Spinner`, `ProgressBar` | Banner has no red; it's white with black text. |
 | Testimonial | `Testimonial` | Dithered portrait that reveals the photo. |
 | ASCII background / portrait | `AsciiFluid`, `AsciiPortrait` | `AsciiFluid` wraps the site's own `components/ui/ascii-fluid.tsx`. |
@@ -76,7 +76,6 @@ Don't:
 - Underline links by default (bracket text and color mark them).
 - Use the shadcn gray or color defaults; the tokens replace them.
 - Use non-brand hues outside code blocks. `--code-*` colors are for `CodeBlock` only.
-- Put a component outside `DesignSystemRoot` while the tokens are scoped: `var(--mint)` means nothing there.
 
 ## Global switches
 
@@ -87,26 +86,22 @@ Don't:
 
 ## Dependencies and gotchas
 
-- **Tokens are scoped.** They live on `[data-design-system]`, not `:root`, because `app/globals.css` already defines `--background`, `--primary`, `--radius`, `--color-link` and others with today's values. Code that resolves a token in JavaScript (DitheredImage, ModelViewer) must do it inside the component's own element, not on `document.body`.
+- **Tokens are global.** They live on `:root` (`tokens.css`, imported by `app/globals.css`), and `app/layout.tsx` sets the font variables (`--font-ibm-plex-mono`, `--font-silkscreen`) on `<html>`, the same element, so `--font-mono` and `--font-display` resolve. The element defaults are in `@layer base`, so Tailwind utility classes still override them. `app/globals.css` has no palette of its own any more (REP-242).
 - **Pretext** (`WrapText`, `MediaWrap`) is the `@chenglou/pretext` npm package (1.0.0), loaded on first use. Its `layoutNextLineRange` takes `(prepared, width, cursor)`. Both components fall back to normal CSS wrapping until Pretext and the font load.
 - **three.js** (`ModelViewer`) is the installed `three` package, loaded when the viewer scrolls into view.
 - **Icons**: Font Awesome through `@fortawesome/react-fontawesome`, as on the rest of the site. Only `faCircleXmark` and `faArrowUpRightFromSquare` are used.
 - **Images and CORS**: the dither reads pixels on a canvas, which needs a CORS-readable image. `cdn.sanity.io` answers cross-origin requests only from the origins in the Sanity project's CORS list (the site, Vercel previews, localhost:3000). So the components load Sanity and Unsplash images through the site's own optimizer, `/_next/image` (`media/imageSrc.ts`), which works from any origin. STL files still load straight from the CDN, so a dev server on an unlisted port can't show a model.
 - **Inline styles** can't use media queries. Components wrap with flexbox and grid instead of switching at exactly 1200px. In page code, use the `desktop:` (1200px) breakpoint.
+- **Links**: components that take an `href` (Button, PostCard, ProjectTile) render it through `navigation/SiteLink.tsx`: a `next/link` for a path on the site (client-side navigation and prefetch), a plain `<a>` for other sites, `mailto:`, `/design-system` or a `target`. Tag uses `next/link` for its `href` too.
 - **Imports inside `components/design-system/`** are relative with an explicit `.ts`/`.tsx` extension, so `npm test` (plain Node) can load them. The few that need the site (`RichText`) use `@/` paths.
 
 ## Using components
 
 ```tsx
-import { DesignSystemRoot } from '@/components/design-system/DesignSystemRoot'
 import { Button } from '@/components/design-system/actions/Button'
 
 export default function Page() {
-  return (
-    <DesignSystemRoot>
-      <Button href="/resume" size="lg">View / Download Resume</Button>
-    </DesignSystemRoot>
-  )
+  return <Button href="/resume" size="lg">View / Download Resume</Button>
 }
 ```
 

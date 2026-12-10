@@ -1,15 +1,16 @@
 import styles from './projectPage.module.css';
 import Testimonial from "@/app/components/Testimonial";
-import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
+import { BackLink } from "@/components/design-system/navigation/BackLink";
+import { PageTitle } from "@/components/design-system/content/PageTitle";
+import { Tag } from "@/components/design-system/filters/Tag";
 import { Metadata } from "next";
 import { notFound } from 'next/navigation';
-import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
-import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner';
-import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody';
-import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
-import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
+import { Banner } from '@/components/design-system/feedback/Banner';
+import { RichText } from '@/components/design-system/content/RichText';
+import { tagTitles } from '@/lib/projects';
+import { toTestimonialSummaries } from '@/app/components/Testimonial/testimonialView';
 import { sanityFetch } from '@/sanity/lib/live';
 import { PROJECT_QUERY, PROJECT_SEO_QUERY } from '@/sanity/lib/queries';
 import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image';
@@ -106,7 +107,7 @@ export default async function Page(props: Props) {
   } = project;
   const medium = tagTitles(project.mediums);
   const technologies = tagTitles(project.technologies);
-  const testimonials = toTestimonialViews(project.testimonials);
+  const testimonials = toTestimonialSummaries(project.testimonials);
 
   return (
     <div className={styles.container}>
@@ -126,28 +127,39 @@ export default async function Page(props: Props) {
           })}
         />
       )}
-      {isUnlisted && <UnlistedBanner />}
-      <GoBackLink href={"/projects"} />
+      {isUnlisted && <Banner />}
+      <BackLink href="/projects" sticky="desktop" />
       <HeaderGenerator
         className={styles.headerImage}
         heroMedia={heroMedia}
         contentImage={contentImage}
       />
       <div className={styles.projectInfo}>
-        <h1 className={styles.title}>{title}</h1>
+        <PageTitle>{title}</PageTitle>
         {client && <h3 style={{ fontWeight: "400" }}>Client: {client}</h3>}
-        <h4>Medium: {medium.join(", and ")}</h4>
-        <h5>Technologies: {technologies.join(", ")}</h5>
+        {/* Each medium and technology is a plain label (a Tag without href), not a link, as before. */}
+        <div className={styles.tagRow}>
+          <h4>Medium:</h4>
+          {medium.map((name) => (
+            <Tag key={name} label={name} />
+          ))}
+        </div>
+        <div className={styles.tagRow}>
+          <h5>Technologies:</h5>
+          {technologies.map((name) => (
+            <Tag key={name} label={name} />
+          ))}
+        </div>
       </div>
       <div className={styles.testimonials}>
         {testimonials.map((testimonial) => (
-          <Testimonial testimonial={testimonial} key={testimonial.key} />
+          <Testimonial testimonials={[testimonial]} key={testimonial.key} wide />
         ))}
       </div>
       <div className={styles.contentArea}>
-        <PortableTextBody value={body} />
+        <RichText value={body} />
       </div>
-      {/* <AuthorInfo {...author} /> */}
+      {/* <AuthorBio {...author} /> */}
       <Comments
         section="projects"
         slug={params.slug}

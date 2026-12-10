@@ -42,8 +42,8 @@ export function Meetup() {
     return (
       <div
         style={{
-          backgroundColor: "var(--primary-color)",
-          color: "var(--secondary-color)",
+          backgroundColor: "var(--primary)",
+          color: "var(--background)",
           width: "100%",
           padding: "2rem",
         }}

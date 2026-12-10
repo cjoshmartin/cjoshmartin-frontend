@@ -5,9 +5,10 @@ import styles from "./TestimonialCard.module.css";
 
 /*
  * The testimonial card: the ASCII portrait that reveals the photo on hover, the quote, and
- * "First Last // Job title // Relationship". The site shows it on the home page, on project pages
- * and on /screen (Testimonial.tsx adds the entrance animation and the rotation), and the Studio
- * shows it under a testimonial's photo field (studio/components/TestimonialImageInput.tsx).
+ * "First Last // Job title // Relationship". The Studio shows it under a testimonial's photo field
+ * (studio/components/TestimonialImageInput.tsx). The site showed it on the home page, on project
+ * pages and on /screen until REP-242, which moved them to the design-system Testimonial (a dithered
+ * photo in place of the ASCII art; Testimonial.tsx).
  *
  * The Studio imports this file from outside its own package, so it has no Next.js imports: no
  * next/image, no `@/` alias, no framer-motion. Each side passes its own image for the photo.

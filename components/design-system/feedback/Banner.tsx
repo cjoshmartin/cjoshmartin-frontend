@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/* Sticky notice bar, from app/components/UnlistedBanner. White with black bold text (the system has no red). */
+/* Sticky notice bar, from app/components/UnlistedBanner (replaced by this in REP-242). White with black bold text (the system has no red). */
 export interface BannerProps {
   /** Message. Defaults to the unlisted-page notice. */
   children?: ReactNode

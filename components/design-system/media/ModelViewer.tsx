@@ -3,6 +3,9 @@
 import * as React from "react";
 import type * as Three from "three";
 
+import { barFillStyle, barFrameStyle, barGlow, barSegments } from "../feedback/segmentedBar.ts";
+import { silhouette, smoothEdges } from "./silhouette.ts";
+
 /*
  * 3D model viewer as an old CRT terminal. From app/components/STLFileArea.tsx, restyled:
  *  1. Scrolls into view → the tube powers on (a dot, then the frame grows out in echoing rings).
@@ -10,7 +13,8 @@ import type * as Three from "three";
  *     a segmented LOADING bar fills with real download progress.
  *  3. The model appears as a glowing wireframe and spins slowly. The bar becomes a ROTATION dial:
  *     dragging the model or the bar stops the spin; dragging the bar turns the model, and turning
- *     the model moves the bar. [spin] / [pause] toggles it.
+ *     the model moves the bar. The [spinning] / [paused] label shows which it is; clicking it
+ *     toggles the spin.
  * three.js (the site's own npm copy) is loaded with a dynamic import on first view.
  */
 
@@ -56,6 +60,12 @@ interface ViewerState {
 }
 
 const TAU = Math.PI * 2;
+/**
+ * An edge is drawn where its two faces meet at this many degrees or more. At 15° the shallow creases
+ * and the rounded parts lost their lines; at 5° every facet of a fillet is drawn, as solid hatching.
+ * Smooth edges below it are drawn only while they are on the outline (silhouette.ts).
+ */
+const CREASE_ANGLE = 10;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const dots = (label: string, status: string, w = 40) => label + " " + ".".repeat(Math.max(3, w - label.length)) + " " + status;
 function resolveColor(el: HTMLElement, c: string): number {
@@ -182,13 +192,34 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
       geom.center();
       geom.computeBoundingSphere();
       const group = new THREE.Group();
-      // A black body hides the back edges, so the wireframe reads like a solid object.
-      group.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+      // A black body hides the back edges, so the wireframe reads like a solid object. It is pushed
+      // well back (offset 4, not 1), or it covers the edges along the outline and they break up.
+      group.add(new THREE.Mesh(geom, new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 })));
       const lineMat = new THREE.LineBasicMaterial({ color, transparent: true });
-      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, 15), lineMat));
+      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, CREASE_ANGLE), lineMat));
+      // The outline of the rounded sides, which have no creases to draw: the smooth edges between a
+      // face turned to the camera and one turned away, found again every frame as the model turns.
+      const smooth = smoothEdges(geom.attributes.position.array, CREASE_ANGLE);
+      const outline = new Float32Array(smooth.count * 6);
+      const outlineAttr = new THREE.BufferAttribute(outline, 3).setUsage(THREE.DynamicDrawUsage);
+      const outlineGeom = new THREE.BufferGeometry();
+      outlineGeom.setAttribute("position", outlineAttr);
+      outlineGeom.setDrawRange(0, 0);
+      const outlineLines = new THREE.LineSegments(outlineGeom, lineMat);
+      // Its points change every frame, so its bounding sphere would go stale.
+      outlineLines.frustumCulled = false;
+      group.add(outlineLines);
+      const eye = new THREE.Vector3();
       const wipeScene = new THREE.Scene(), wipeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       wipeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32 })));
       group.scale.setScalar(scale != null ? scale : 15 / Math.max(geom.boundingSphere ? geom.boundingSphere.radius : 0, 0.0001));
+      // Fit the camera's depth range tightly around the model. With the old 0.1–100000 range the
+      // depth buffer couldn't tell an edge from the black body just behind it, so lines on faces
+      // seen almost edge-on (the key holder at 180° and 352°) broke up into dots.
+      const radius = (geom.boundingSphere ? geom.boundingSphere.radius : 0) * group.scale.x;
+      const distance = camera.position.length();
+      camera.near = Math.max(distance - 2 * radius, distance / 100);
+      camera.far = distance + 2 * radius;
       scene.add(group);
       const size = () => {
         const w = el.clientWidth, h = el.clientHeight;
@@ -220,6 +251,10 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
         }
         if (s.spinning) s.angle = (s.angle + speed) % TAU;
         group.rotation.set(s.tilt, s.angle, 0);
+        group.updateMatrixWorld();
+        group.worldToLocal(eye.copy(camera.position));
+        outlineGeom.setDrawRange(0, silhouette(smooth, eye, outline));
+        outlineAttr.needsUpdate = true;
         const a = ((s.angle % TAU) + TAU) % TAU;
         // Wrapping past 360°/0°: the old fill drops out in stepped flickers (like a CRT redraw)
         // while the border flares, so the jump reads as a deliberate carriage return.
@@ -238,7 +273,7 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
             s.wrap = null;
             if (fill.current) fill.current.style.opacity = "1";
             ghost.current.style.opacity = "0";
-            bar.current.style.boxShadow = "0 0 6px " + ink;
+            bar.current.style.boxShadow = barGlow(ink);
           }
         }
         setBarFrom(a / TAU, String(Math.round((a / TAU) * 360) % 360).padStart(3, "0") + "°");
@@ -334,7 +369,8 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
                 <span>{phase === "ready" ? "ROTATION" : "LOADING"}</span>
                 <span style={{ display: "flex", gap: 12, alignItems: "baseline" }}>
-                  {phase === "ready" && <button type="button" onClick={toggle} style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer", textShadow: "inherit" }}>[{spinning ? "pause" : "spin"}]</button>}
+                  {/* The state, not the action: "[pause]" while it turned read as "paused". The title says what a click does. */}
+                  {phase === "ready" && <button type="button" onClick={toggle} title={spinning ? "Pause the spin" : "Spin the model"} style={{ font: "inherit", color: "inherit", background: "none", border: 0, padding: 0, cursor: "pointer", textShadow: "inherit" }}>[{spinning ? "spinning" : "paused"}]</button>}
                   <span ref={readout}>0%</span>
                 </span>
               </div>
@@ -346,10 +382,11 @@ export function ModelViewer({ src, name, height = 440, scale, tone = "mint", ink
                 onPointerMove={onMove}
                 onPointerUp={onUp}
                 onPointerCancel={onUp}
-                style={{ position: "relative", height: 16, padding: 2, border: "1px solid " + ink, boxShadow: glow, cursor: phase === "ready" ? "ew-resize" : "default", touchAction: "none" }}
+                // The shared segmented bar (feedback/segmentedBar.ts), which ProgressBar draws too.
+                style={{ ...barFrameStyle(ink, 16), cursor: phase === "ready" ? "ew-resize" : "default", touchAction: "none" }}
               >
-                <div ref={ghost} aria-hidden="true" style={{ position: "absolute", top: 2, bottom: 2, left: 2, width: 0, opacity: 0, background: "repeating-linear-gradient(90deg, " + ink + " 0 7px, transparent 7px 9px)", pointerEvents: "none" }}></div>
-                <div ref={fill} style={{ height: "100%", width: 0, background: "repeating-linear-gradient(90deg, " + ink + " 0 7px, transparent 7px 9px)", boxShadow: glow }}></div>
+                <div ref={ghost} aria-hidden="true" style={{ position: "absolute", top: 2, bottom: 2, left: 2, width: 0, opacity: 0, background: barSegments(ink), pointerEvents: "none" }}></div>
+                <div ref={fill} style={barFillStyle(ink, "0")}></div>
               </div>
             </div>
           </div>

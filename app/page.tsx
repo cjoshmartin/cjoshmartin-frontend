@@ -1,5 +1,4 @@
 import styles from './page.module.css'
-import DesktopIntro, { type IntroAuthor } from './components/intro/DesktopIntro'
 import Testimonial from './components/Testimonial'
 import PortfolioPreview from './components/PortfolioPreview/PortfolioPreview'
 import PersonalPortfolioPreview from './components/PersonalPortfolioPreview'
@@ -11,11 +10,11 @@ import { Services } from './components/Services/Services'
 import { Meetup } from './__compoents/Meetup'
 import { Esty } from './__compoents/Esty'
 import { FocusModes } from './components/Context/FocusMode'
-import PortableTextBody from './components/PortableTextBody/PortableTextBody'
-import { toTestimonialViews } from './components/Testimonial/testimonialView'
-import { withoutAsciiArt } from './components/Testimonial/lazyAsciiArt'
+import { RichText } from '@/components/design-system/content/RichText'
+import { ProfileIntro } from '@/components/design-system/content/ProfileIntro'
+import { toTestimonialSummaries } from './components/Testimonial/testimonialView'
 import { sanityFetch } from '@/sanity/lib/live'
-import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIALS_QUERY } from '@/sanity/lib/queries'
+import { HOME_PAGE_QUERY, HOME_PAGE_SEO_QUERY, TESTIMONIAL_CARDS_QUERY } from '@/sanity/lib/queries'
 import { hasAsset, imageUrl, ogImage, personImageUrl, scaledDimensions } from '@/sanity/lib/image'
 import { documentTitle, homePageTitle, pageMetadata } from '@/lib/seo'
 import { homePageJsonLd } from '@/lib/structuredData'
@@ -63,7 +62,7 @@ export default async function Home() {
     sanityFetch({ query: HOME_PAGE_SEO_QUERY, stega: false }),
     getSiteSettings(),
     // Every published testimonial, newest first: they are not chosen on the home page.
-    sanityFetch({ query: TESTIMONIALS_QUERY }),
+    sanityFetch({ query: TESTIMONIAL_CARDS_QUERY }),
   ])
 
   if (!content) {
@@ -71,29 +70,16 @@ export default async function Home() {
   }
 
   const { author, bio, services } = content
-  const testimonials = toTestimonialViews(allTestimonials)
+  const testimonials = toTestimonialSummaries(allTestimonials)
 
-  const introAuthor: IntroAuthor | undefined = author
-    ? {
-        firstName: author.firstName ?? undefined,
-        lastName: author.lastName ?? undefined,
-        jobTitle: author.jobTitle ?? undefined,
-        location: author.location ?? undefined,
-        email: stegaClean(author.email) ?? undefined,
-        github: stegaClean(author.github) ?? undefined,
-        image: hasAsset(author.image)
-          ? {
-              url: imageUrl(author.image, AUTHOR_IMAGE_WIDTH),
-              alt: stegaClean(author.image.alt) ?? '',
-              ...scaledDimensions(author.image, AUTHOR_IMAGE_WIDTH),
-            }
-          : undefined,
-      }
-    : undefined
+  // Attribute values (the links, the photo) have stega removed.
+  const authorImage = hasAsset(author?.image) ? author.image : undefined
+  const authorImageSize = authorImage ? scaledDimensions(authorImage, AUTHOR_IMAGE_WIDTH) : undefined
 
   return (
     <>
-      {/* Outside .body: its sections alternate colours with :nth-child, which counts a <script>. */}
+      {/* Each section sets its own mint or white block (data-surface): the intro, services and
+          personal projects are mint; the testimonials, client projects and résumé are white. */}
       {seo && (
         <JsonLd
           data={homePageJsonLd(site, {
@@ -107,21 +93,33 @@ export default async function Home() {
         />
       )}
       <div className={styles.body}>
-        <DesktopIntro
-          author={introAuthor}
-          bio={<PortableTextBody value={bio} />}
-        />
-        {/* Only the first portrait is in the page: the browser loads the others as they rotate in. */}
+        <div data-surface="mint" style={{ width: '100%' }}>
+          <ProfileIntro
+            firstName={author?.firstName ?? ''}
+            lastName={author?.lastName ?? ''}
+            jobTitle={author?.jobTitle ?? ''}
+            location={author?.location ?? ''}
+            email={stegaClean(author?.email) ?? 'contact@cjoshmartin.com'}
+            github={stegaClean(author?.github) ?? undefined}
+            image={authorImage ? imageUrl(authorImage, AUTHOR_IMAGE_WIDTH) : undefined}
+            imageAlt={stegaClean(authorImage?.alt) ?? ''}
+            imageWidth={authorImageSize?.width}
+            imageHeight={authorImageSize?.height}
+            bio={<RichText value={bio} />}
+          />
+        </div>
+        {/* No ASCII portraits in the page: the cards draw each person's dithered photo. */}
         <Testimonial
           title="What People Have To Say,"
-          testimonial={testimonials[0]}
-          all={testimonials.map(withoutAsciiArt)}
+          testimonials={testimonials}
+          surface="paper"
+          wide
         />
 
         {/* <h2
           style={{
-            backgroundColor: "var(--third-color)",
-            color: "var(--secondary-color)",
+            backgroundColor: "var(--foreground)",
+            color: "var(--background)",
             padding: "1rem",
             width: "100%",
           }}

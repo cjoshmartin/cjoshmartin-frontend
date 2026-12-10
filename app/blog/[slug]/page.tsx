@@ -1,24 +1,32 @@
 import styles from './blogpost.module.css'
 import moment from "moment"
 import Comments from "./Comments"
-import { GoBackLink } from "./GoBackLink/GoBackLink"
 import { Metadata } from "next"
 import { notFound } from 'next/navigation'
 import { stegaClean } from '@sanity/client/stega'
-import { AuthorInfo } from './AuthorInfo/AuthorInfo'
 import HeaderGenerator from '@/app/components/HeaderGenerator'
-import { CalculateReadTime } from '@/app/components/CalculateReadTime/CalculateReadTime'
-import RecommendatedPost from '@/app/components/RecommendatedPost/RecommendatedPost'
-import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody'
-import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner'
-import { getHeadings, readingMinutes, readingSourceFromBody, type Heading } from '@/lib/portableText'
+import { RichText } from '@/components/design-system/content/RichText'
+import { minutesLabel } from '@/components/design-system/cards/readTime'
+import { RecommendedPostCard } from '@/components/design-system/cards/RecommendedPostCard'
+import { AuthorBio } from '@/components/design-system/content/AuthorBio'
+import { PageTitle } from '@/components/design-system/content/PageTitle'
+import { PostMeta } from '@/components/design-system/content/PostMeta'
+import { Banner } from '@/components/design-system/feedback/Banner'
+import { TableOfContents } from '@/components/design-system/navigation/TableOfContents'
+import { getHeadings, readingMinutes, readingSourceFromBody } from '@/lib/portableText'
 import { sanityFetch } from '@/sanity/lib/live'
-import { BLOG_POST_QUERY, BLOG_POST_SEO_QUERY } from '@/sanity/lib/queries'
-import { hasAsset, ogImage, structuredDataImageUrls } from '@/sanity/lib/image'
+import { BLOG_POST_QUERY, BLOG_POST_SEO_QUERY, RECOMMENDED_POSTS_QUERY } from '@/sanity/lib/queries'
+import { hasAsset, imageUrl, ogImage, structuredDataImageUrls } from '@/sanity/lib/image'
 import { documentPath, documentSection, documentTitle, pageMetadata, text } from '@/lib/seo'
 import { articleJsonLd, personName } from '@/lib/structuredData'
 import { getSiteSettings } from '@/sanity/lib/siteSettings'
 import JsonLd from '@/app/components/JsonLd'
+
+/** Widest rendition of the author photo (shown at 300px). */
+const AUTHOR_IMAGE_WIDTH = 800
+
+/** Widest rendition of a recommended post's image (shown at most 400px wide). */
+const POST_IMAGE_WIDTH = 960
 
 type Props = {
   params: Promise<{
@@ -84,37 +92,24 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 
-function OutlineGenerator({content}: {content: Heading[]}){
-  if(content.length < 1){
-    return null;
-  }
-
-
-  return (
-    <div
-    className={styles.outlineContainer}
-    >
-        <ul className={styles.outlineList}>
-        {content.map(({id, title, level: size}) => (
-          <li key={id} style={{ marginLeft: `${(size - 1) * 20}px` }}>
-            <a href={`#${id}`}>{title}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+/** The 3 newest listed blog posts other than the current one. */
+async function getRecommendedPosts(slug: string){
+  const { data } = await sanityFetch({
+    query: RECOMMENDED_POSTS_QUERY,
+    params: { slug },
+  })
+  return data
 }
-
-
 
 export default async function Page(props: Props) {
   const params = await props.params;
-  const [{ data: post }, seo] = await Promise.all([
+  const [{ data: post }, seo, recommendedPosts] = await Promise.all([
     sanityFetch({
       query: BLOG_POST_QUERY,
       params: { slug: params.slug },
     }),
     getPostSeo(params.slug),
+    getRecommendedPosts(params.slug),
   ])
 
   if (!post) {
@@ -145,22 +140,30 @@ export default async function Page(props: Props) {
         />
       )}
       {/* generate clickaable links that jump to headers in this blog post */}
-      <OutlineGenerator content={content} />
+      {content.length > 0 && (
+        <div className={styles.outlineContainer}>
+          <TableOfContents headings={content} />
+        </div>
+      )}
       <div className={`${styles.container} ${content.length > 0 ? styles.withOutline : ''}`}>
-        {isUnlisted && <UnlistedBanner />}
+        {isUnlisted && <Banner />}
         <HeaderGenerator
           className={styles.headerImage}
           heroMedia={heroMedia}
           contentImage={contentImage}
         />
         <div className={styles.contentArea}>
-          <h1 className={styles.title}>{title}</h1>
-          <div className={styles.readTime}>
-            <small>{moment(stegaClean(date) ?? undefined).format("MMMM DD, YYYY")}</small>
-            <CalculateReadTime minutes={readingMinutes(readingSourceFromBody(body))} />
+          <div className={styles.title}>
+            <PageTitle>{title}</PageTitle>
           </div>
+          <PostMeta
+            items={[
+              moment(stegaClean(date) ?? undefined).format("MMMM DD, YYYY"),
+              `read in ${minutesLabel(readingMinutes(readingSourceFromBody(body)))}`,
+            ]}
+          />
           <div className={styles.content}>
-            <PortableTextBody value={body} />
+            <RichText value={body} />
           </div>
           <hr
             style={{
@@ -168,14 +171,39 @@ export default async function Page(props: Props) {
               marginBottom: "1rem",
             }}
           />
-          {author && <AuthorInfo author={author} />}
+          {author && (
+            <AuthorBio
+              name={[author.firstName, author.lastName].filter(Boolean).join(' ')}
+              jobTitle={author.jobTitle ?? ''}
+              email={stegaClean(author.email) ?? undefined}
+              location={author.location ?? undefined}
+              bio={
+                <div className={styles.authorBio}>
+                  <RichText value={author.bio} />
+                </div>
+              }
+              image={hasAsset(author.image) ? imageUrl(author.image, AUTHOR_IMAGE_WIDTH) : undefined}
+              imageAlt={stegaClean(author.image?.alt) ?? undefined}
+            />
+          )}
           <hr
             style={{
               marginTop: "2rem",
               marginBottom: "1rem",
             }}
           />
-          <RecommendatedPost slug={params.slug} />
+          <div className={styles.recommendedPosts}>
+            {recommendedPosts.map((recommended) => (
+              <RecommendedPostCard
+                key={recommended._id}
+                href={`/blog/${recommended.slug}`}
+                title={recommended.title ?? ''}
+                minutes={readingMinutes({ text: recommended.readingText, codeTexts: recommended.codeTexts })}
+                intro={(recommended.intro ?? "").trim()}
+                image={hasAsset(recommended.heroImage) ? imageUrl(recommended.heroImage, POST_IMAGE_WIDTH) : undefined}
+              />
+            ))}
+          </div>
           <Comments
             section="blog"
             slug={params.slug}

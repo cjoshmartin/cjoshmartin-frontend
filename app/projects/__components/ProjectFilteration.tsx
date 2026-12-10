@@ -1,118 +1,65 @@
-import ProjectListingItem from './ProjectListingItem';
-import Tags from './Tags';
 import styles from '../projects.module.css'
-import ClearFilters from '../ClearFilters';
+import { PageTitle } from '@/components/design-system/content/PageTitle';
+import { ProjectCard } from '@/components/design-system/cards/ProjectCard';
+import { ClearFiltersButton } from '@/components/design-system/filters/ClearFiltersButton';
+import { TagFilter } from '@/components/design-system/filters/TagFilter';
+import { ProjectType } from '@/lib/projects';
 import type { ProjectListingData } from './projectListing';
+import {
+  activeFilters,
+  filterHref,
+  filterProjects,
+  mediumCounts,
+  technologyCounts,
+  type ProjectSearchParams,
+} from './projectFilters';
 
-export type ProjectSearchParams = { [key: string]: string | string[] | undefined }
-
-/** One value per filter: a repeated query param (`?medium=a&medium=b`) uses the first value. */
-function firstValues(searchParams: ProjectSearchParams): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(searchParams)
-      .map(([key, value]): [string, string | undefined] => [key, Array.isArray(value) ? value[0] : value])
-      .filter((entry): entry is [string, string] => entry[1] !== undefined)
-  );
-}
+export type { ProjectSearchParams } from './projectFilters';
 
 export function ProjectFilteration({homePageData, searchParams}: {homePageData: ProjectListingData[], searchParams: ProjectSearchParams}) {
 
-  const params = Object.fromEntries(
-    Object.entries(firstValues(searchParams)).filter(
-      ([key]) => key !== "project_audience"
-    )
-  );
-
-    const filteredData = homePageData
-            .reduce((acc: ProjectListingData[], project) => {
-              const { mediums: medium, technologies, projectType: project_type } = project;
-              if (!params || Object.keys(params).length < 1) {
-                acc.push(project);
-                return acc;
-              }
-
-              const matchesProjectType =
-                !params?.project_type || project_type === params?.project_type;
-
-              const matchesMedium =
-                !params?.medium ||
-                medium.some((m: string) => m.trim() === params?.medium);
-
-              const matchesTechnologies =
-                !params?.technologies ||
-                technologies.some((t: string) => t.trim() === params?.technologies);
-
-              if (matchesProjectType && matchesMedium && matchesTechnologies) {
-                acc.push(project);
-              }
-
-              return acc;
-            }, [])
-
-      const counts = filteredData.reduce((acc: {medium: Record<string, number>}, {mediums: medium}) => {
-
-        medium.forEach((m: string) =>{
-          const name = m.trim();
-          if(!acc['medium'][name]){
-             acc['medium'][name] = 1;
-          }
-          else{
-            acc['medium'][name] +=1;
-          }
-        })
-
-        return acc;
-      }, {medium: {}})
-
-      const dataForTechnologyCounts = homePageData
-            .filter(({mediums: medium, projectType: project_type}) => {
-              const matchesProjectType =
-                !params?.project_type || project_type === params?.project_type;
-
-              const matchesMedium =
-                !params?.medium ||
-                medium.some((m: string) => m.trim() === params?.medium);
-
-              return matchesProjectType && matchesMedium;
-            })
-
-      const technologies = dataForTechnologyCounts.reduce((acc: Record<string, number>, {technologies}) => {
-
-        technologies.forEach((t: string) =>{
-          const name = t.trim();
-          if(!acc[name]){
-             acc[name] = 1;
-          }
-          else{
-            acc[name] +=1;
-          }
-        })
-
-        return acc;
-      }, {})
-
-    const {medium} = counts;
+  const params = activeFilters(searchParams);
+  const filteredData = filterProjects(homePageData, params);
+  const tagCounts = {
+    medium: mediumCounts(filteredData),
+    technologies: technologyCounts(homePageData, params),
+  };
 
     return (
       <div className={styles.container}>
         <div className={styles.filterContainer}>
-          <h1>
-            <span className='bg-black'>
-              Portfolio
-            </span>
-          </h1>
-          <ClearFilters searchParams={params}/>
-          <Tags title="Medium" tags={medium} searchParams={params} />
-          <Tags
+          <PageTitle>Portfolio</PageTitle>
+          {Object.keys(params).length > 0 && <ClearFiltersButton href="/projects" />}
+          <TagFilter
+            title="Medium"
+            tags={tagCounts.medium}
+            selected={params.medium}
+            tagHref={(tag) => filterHref(params, 'medium', tag)}
+          />
+          <TagFilter
             title="Technologies"
-            tags={technologies}
-            searchParams={params}
+            tags={tagCounts.technologies}
+            selected={params.technologies}
+            tagHref={(tag) => filterHref(params, 'technologies', tag)}
           />
         </div>
         <div className={styles.listItems}>
           {filteredData
           .map((project) => (
-            <ProjectListingItem data={project} key={project.key} />
+            <ProjectCard
+              key={project.key}
+              href={project.href}
+              external={project.external}
+              title={project.title}
+              kind={project.projectType === ProjectType.Personal ? 'personal' : 'client'}
+              minutes={project.readMinutes}
+              client={project.client}
+              mediums={project.mediums}
+              technologies={project.technologies}
+              intro={project.intro}
+              image={project.thumbnail}
+              imageAlt={project.imageAlt}
+            />
           ))}
         </div>
       </div>

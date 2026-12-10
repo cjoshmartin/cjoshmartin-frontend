@@ -3,13 +3,14 @@
 import { useState } from 'react'
 
 import { WrapText } from '../content/WrapText.tsx'
+import { SiteLink } from '../navigation/SiteLink.tsx'
 import { SiteImage } from '../media/SiteImage.tsx'
 import { DEFAULT_IMAGE, DEFAULT_IMAGE_ALT } from './defaultImage.ts'
 import { minutesLabel } from './readTime.ts'
 
 /* Blog list card, from app/blog/_compoents/BlogListItem: a mint block linking to the post, image left, title, minutes + date, intro, white "Read More". */
 export interface PostCardProps {
-  /** Post URL. */
+  /** Post URL. A site path ("/blog/…") is a next/link (client-side navigation). */
   href?: string
   /** Post title (capitalized). */
   title: string
@@ -28,7 +29,7 @@ export interface PostCardProps {
 export function PostCard({ href = '#', title, minutes, date, intro, image, imageAlt }: PostCardProps) {
   const [hover, setHover] = useState(false)
   return (
-    <a href={href} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', padding: 'var(--space-8)', backgroundColor: 'var(--surface-mint)', color: 'var(--on-surface-light)' }}>
+    <SiteLink href={href} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-8)', padding: 'var(--space-8)', backgroundColor: 'var(--surface-mint)', color: 'var(--on-surface-light)' }}>
       <SiteImage revealed={hover} src={image || DEFAULT_IMAGE} alt={image ? imageAlt || '' : DEFAULT_IMAGE_ALT} width={480} height={320} style={{ maxWidth: '100%' }} />
       <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 'var(--space-4)' }}>
         <div>
@@ -41,6 +42,6 @@ export function PostCard({ href = '#', title, minutes, date, intro, image, image
         </div>
         <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 10px', backgroundColor: 'var(--white)', color: 'var(--black)', fontWeight: 'var(--font-weight-medium)' }}>Read More</span>
       </div>
-    </a>
+    </SiteLink>
   )
 }

@@ -1,6 +1,6 @@
 /**
  * The /design-system page (REP-273): the token map covers every token, every component has a TSX
- * port and a demo, the tokens stay scoped to the page, the page is hidden, the site's nav and
+ * port and a demo, the tokens apply site-wide, the page is hidden, the site's nav and
  * footer stay off it, and a demo with no Sanity document shows a note. Nothing here reads Sanity.
  */
 import assert from 'node:assert/strict'
@@ -18,7 +18,7 @@ import { TokenMap } from '../app/design-system/sections/TokenMap.tsx'
 import { mediaWrapHeight } from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
-import { isStandalonePage, showsSiteFooter, showsSiteNav } from '../lib/siteChrome.ts'
+import { isStandalonePage, showsSiteFooter, showsSiteNav, siteNavLinks } from '../lib/siteChrome.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -54,18 +54,31 @@ describe('the token map', () => {
 })
 
 describe('the tokens', () => {
-  it('apply only inside [data-design-system]: every rule in tokens.css is scoped to it', () => {
-    const css = read('components/design-system/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '')
-    const selectors = Array.from(css.matchAll(/([^{};]+)\{/g), ([, selector]) => selector!.trim())
-      // At-rules (@media, @keyframes) and keyframe steps are not selectors.
-      .filter((selector) => selector && !selector.startsWith('@') && !/^(from|to|\d+%)$/.test(selector))
-    assert.ok(selectors.length > 0)
-    for (const selector of selectors) {
-      for (const part of selector.split(/,(?![^(]*\))/)) {
-        assert.match(part.trim(), /^\[data-design-system\]/, `unscoped selector: ${part.trim()}`)
-      }
-    }
-    assert.doesNotMatch(css, /:root/)
+  const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const tokens = strip(read('components/design-system/tokens.css'))
+  const globals = strip(read('app/globals.css'))
+
+  it('apply to the whole site: tokens.css declares them on :root and app/globals.css imports it (REP-242)', () => {
+    assert.match(tokens, /^:root \{[^}]*--mint: #85ffa7;/m)
+    assert.match(globals, /@import "\.\.\/components\/design-system\/tokens\.css";/)
+    assert.doesNotMatch(tokens, /data-design-system/)
+  })
+
+  it('leave app/globals.css no palette, radius or heading sizes of its own: its variables only alias tokens', () => {
+    const declared = Array.from(globals.matchAll(/(--[\w-]+):\s*([^;]+);/g), ([, name, value]) => [name!, value!.trim()] as const)
+      // The `desktop:` breakpoint and @theme inline's Tailwind mappings (--color-*, --radius-*) point Tailwind at the tokens.
+      .filter(([name, value]) => name !== '--breakpoint-desktop' && !(/^--(color|radius)-/.test(name) && /var\(--|calc\(var\(--radius\)/.test(value)))
+    for (const [name, value] of declared) assert.match(value, /^var\(--[\w-]+\)$/, `${name}: ${value} is not an alias of a token`)
+    assert.doesNotMatch(globals, /(^|\})\s*h[1-6]\s*\{/, 'heading sizes come from tokens.css')
+  })
+
+  it('set the element defaults in @layer base, so Tailwind utility classes still override them', () => {
+    const base = tokens.slice(tokens.indexOf('@layer base'))
+    for (const rule of [/body \{/, /:is\(h1, h2, h3\) \{ font-family: var\(--font-display\)/, /a \{ color: var\(--color-link\)/]) assert.match(base, rule)
+  })
+
+  it('resolve their fonts: app/layout.tsx puts both font variables on <html>, where the tokens are', () => {
+    assert.match(read('app/layout.tsx'), /<html [^>]*className=\{`\$\{inter\.variable\} \$\{silkscreen\.variable\}`\}/)
   })
 })
 
@@ -151,6 +164,31 @@ describe('the ModelViewer demos', () => {
     assert.ok(usages.length >= 3, 'expected the two media demos and the RichText block')
     for (const { file, tag } of usages) assert.doesNotMatch(tag, /\bscale=/, file)
   })
+
+  // The wireframe lost lines (the 3D blog post's key holder had broken outlines and bare rounded
+  // parts): edges are drawn from 10°, and the black body behind them is pushed back far enough
+  // not to cover them. Checked by eye in a browser; WebGL doesn't run under node --test.
+  it('draws edges from 10° and keeps the black body behind them', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /const CREASE_ANGLE = 10;/)
+    assert.match(source, /new THREE\.EdgesGeometry\(geom, CREASE_ANGLE\)/)
+    assert.match(source, /polygonOffsetFactor: 4, polygonOffsetUnits: 4/)
+  })
+
+  // With a 0.1–100000 depth range, lines on faces seen almost edge-on (the key holder at 180° and
+  // 352°) broke into dots: the depth buffer couldn't tell them from the black body behind them.
+  // "[pause]" while the model turned read as "paused": the label shows the state instead.
+  it('labels the spin toggle with its state, not the action', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /\[\{spinning \? "spinning" : "paused"\}\]<\/button>/)
+    assert.match(source, /title=\{spinning \? "Pause the spin" : "Spin the model"\}/)
+  })
+
+  it('fits the camera depth range around the model', () => {
+    const source = read('components/design-system/media/ModelViewer.tsx')
+    assert.match(source, /camera\.near = Math\.max\(distance - 2 \* radius, distance \/ 100\);/)
+    assert.match(source, /camera\.far = distance \+ 2 \* radius;/)
+  })
 })
 
 describe('the page is hidden', () => {
@@ -170,7 +208,8 @@ describe('the page is hidden', () => {
 
   it('is not in the sitemap or the nav', () => {
     assert.doesNotMatch(read('app/sitemap.ts'), /design-system/)
-    assert.doesNotMatch(read('app/components/layout/Nav.tsx'), /\/design-system/)
+    assert.ok(siteNavLinks('/').every((link) => !link.href.startsWith('/design-system')))
+    assert.doesNotMatch(read('components/design-system/navigation/SiteHeader.tsx'), /\/design-system/)
   })
 })
 

@@ -2,6 +2,7 @@
 
 import { useIsPresentationTool } from 'next-sanity/hooks'
 import { usePathname } from 'next/navigation'
+import { Button } from '@/components/design-system/actions/Button'
 
 /**
  * Floating "exit preview" control, shown in Draft Mode when the site is opened directly rather
@@ -22,18 +23,7 @@ export function DisableDraftMode() {
       action={`/api/draft-mode/disable?redirect=${encodeURIComponent(pathname)}`}
       style={{ position: 'fixed', bottom: '1rem', right: '1rem', zIndex: 50 }}
     >
-      <button
-        type="submit"
-        style={{
-          backgroundColor: 'var(--primary-color)',
-          color: 'black',
-          padding: '0.5rem 1rem',
-          border: '2px solid black',
-          cursor: 'pointer',
-        }}
-      >
-        Exit preview (Draft Mode)
-      </button>
+      <Button type="submit">Exit preview (Draft Mode)</Button>
     </form>
   )
 }

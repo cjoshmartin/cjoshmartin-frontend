@@ -2,16 +2,16 @@
   The cjoshmartin.com design system's tokens (REP-241), from the Claude Design export's
   tokens/colors.css, typography.css, spacing.css, motion.css and base.css.
 
-  Scoped to [data-design-system] rather than :root: names like --background, --primary, --radius
-  and --color-link already exist in app/globals.css with today's values, and applying these
-  site-wide is REP-242. Wrap anything that should use the design system in <DesignSystemRoot>
-  (components/design-system/DesignSystemRoot.tsx), which sets the attribute and the fonts.
+  Site-wide since REP-242: app/globals.css imports this file, the tokens sit on :root and the
+  element defaults are in @layer base, so Tailwind utility classes can still override them.
+  app/layout.tsx puts the font variables (--font-ibm-plex-mono, --font-silkscreen) on <html>, the
+  same element as the tokens, so --font-mono and --font-display resolve.
 
   docs/design-system/token-map.md lists each token with the app/globals.css variable or hardcoded
   value it replaces. app/design-system shows them all.
 */
 
-[data-design-system] {
+:root {
   /* ---- Colors. Dark-only: one fixed look, no light mode. ---- */
 
   /* Base palette */
@@ -100,8 +100,8 @@
      (https://www.ibm.com/design/language/typography/type-scale): each step grows by
      2px × (floor((n − 2) / 4) + 1), starting at 12px. ---- */
 
-  /* --font-ibm-plex-mono is set by app/layout.tsx (next/font/google); --font-silkscreen by
-     DesignSystemRoot (next/font/local). The export names the families directly; next/font gives
+  /* --font-ibm-plex-mono (next/font/google) and --font-silkscreen (next/font/local, fonts.ts) are
+     set on <html> by app/layout.tsx. The export names the families directly; next/font gives
      them generated names, so the tokens point at its variables. */
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Headings h1–h3: Silkscreen, a bitmap face that sets everything in caps. Body, labels and h4–h6 stay mono. */
@@ -171,34 +171,40 @@
   --scale-link-hover: 1.1;
   --scale-card-hover: 1.01;
 
-  /* ---- Element defaults: the terminal feel (base.css's html, body rule) ---- */
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-mono);
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
-  -webkit-font-smoothing: antialiased;
 }
 
-[data-design-system] :is(h1, h2, h3, h4, h5, h6) { font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
-[data-design-system] :is(h1, h2, h3) { font-family: var(--font-display); }
-[data-design-system] h3 { font-weight: var(--font-weight-regular); }
-[data-design-system] h1 { font-size: var(--text-h1); }
-[data-design-system] h2 { font-size: var(--text-h2); }
-[data-design-system] h3 { font-size: var(--text-h3); }
-[data-design-system] h4 { font-size: var(--text-h4); }
-[data-design-system] :is(h5, h6) { font-size: var(--text-caption); }
-[data-design-system] small { font-size: var(--text-caption); }
-/* Links are colored, not underlined (Tailwind preflight sets text-decoration: inherit). */
-[data-design-system] a { color: var(--color-link); text-decoration: none; }
-[data-design-system] a:visited { color: var(--color-link-visited); }
+/* ---- Element defaults: the terminal feel (base.css's html, body rule). In @layer base, after
+   Tailwind's preflight, so utility classes still win. ---- */
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
 
-/* Light surfaces: mint or white blocks with black text and teal links */
-[data-design-system] [data-surface="mint"] { background-color: var(--surface-mint); color: var(--on-surface-light); }
-[data-design-system] [data-surface="paper"] { background-color: var(--surface-paper); color: var(--on-surface-light); }
-[data-design-system] [data-surface] a { color: var(--color-link-on-light); }
-[data-design-system] [data-surface] a:visited { color: var(--color-link-visited-on-light); }
+  :is(h1, h2, h3, h4, h5, h6) { font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
+  :is(h1, h2, h3) { font-family: var(--font-display); }
+  h3 { font-weight: var(--font-weight-regular); }
+  h1 { font-size: var(--text-h1); }
+  h2 { font-size: var(--text-h2); }
+  h3 { font-size: var(--text-h3); }
+  h4 { font-size: var(--text-h4); }
+  :is(h5, h6) { font-size: var(--text-caption); }
+  small { font-size: var(--text-caption); }
+  /* Links are colored, not underlined (Tailwind preflight sets text-decoration: inherit). */
+  a { color: var(--color-link); text-decoration: none; }
+  a:visited { color: var(--color-link-visited); }
+
+  /* Light surfaces: mint or white blocks with black text and teal links */
+  [data-surface="mint"] { background-color: var(--surface-mint); color: var(--on-surface-light); }
+  [data-surface="paper"] { background-color: var(--surface-paper); color: var(--on-surface-light); }
+  [data-surface] a { color: var(--color-link-on-light); }
+  [data-surface] a:visited { color: var(--color-link-visited-on-light); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  [data-design-system] *, [data-design-system] *::before, [data-design-system] *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }

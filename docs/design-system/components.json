@@ -37,13 +37,25 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Renders a link styled as a button."
+              "doc": "Renders a link styled as a button: a next/link for a site path (\"/…\"), else a plain <a>."
             },
             {
               "name": "target",
               "type": "string",
               "required": false,
-              "doc": "Link target."
+              "doc": "Link target. A target other than \"_self\" makes it a plain <a>."
+            },
+            {
+              "name": "rel",
+              "type": "string",
+              "required": false,
+              "doc": "Link rel, e.g. \"noopener noreferrer\" with target=\"_blank\"."
+            },
+            {
+              "name": "type",
+              "type": "\"button\" | \"submit\" | \"reset\"",
+              "required": false,
+              "doc": "The <button>'s type when there is no href. \"submit\" sends the form it sits in. Default \"button\"."
             },
             {
               "name": "disabled",
@@ -171,7 +183,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "position",
@@ -181,13 +193,13 @@
             },
             {
               "name": "width",
-              "type": "number",
+              "type": "number | string",
               "required": false,
-              "doc": "Frame size in px. Testimonials use 208 × 200."
+              "doc": "Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home and project pages)."
             },
             {
               "name": "height",
-              "type": "number",
+              "type": "number | string",
               "required": false
             },
             {
@@ -228,7 +240,7 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Post URL."
+              "doc": "Post URL. A site path (\"/blog/…\") is a next/link (client-side navigation)."
             },
             {
               "name": "title",
@@ -370,7 +382,7 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Project page or website."
+              "doc": "Project page (a next/link: client-side navigation) or website."
             },
             {
               "name": "name",
@@ -459,7 +471,7 @@
               "name": "intro",
               "type": "string",
               "required": false,
-              "doc": "Clamped to 5 lines."
+              "doc": "Clamped to 5 lines with CSS (the whole text stays in the page)."
             },
             {
               "name": "image",
@@ -506,7 +518,7 @@
               "name": "description",
               "type": "React.ReactNode",
               "required": true,
-              "doc": "Paragraph."
+              "doc": "A paragraph of text, or rich text (e.g. <RichText>), rendered as given."
             },
             {
               "name": "linkText",
@@ -565,7 +577,7 @@
               "name": "email",
               "type": "string",
               "required": false,
-              "doc": "Shown as a black mailto link."
+              "doc": "Shown as a black mailto link (opens in a new tab, as on the site)."
             },
             {
               "name": "location",
@@ -577,7 +589,7 @@
               "name": "bio",
               "type": "React.ReactNode",
               "required": false,
-              "doc": "Short bio."
+              "doc": "Short bio. Text renders as one paragraph; an element or array (e.g. rendered rich text, which has its own paragraphs) renders as is, in a div."
             },
             {
               "name": "image",
@@ -612,7 +624,7 @@
       "group": "content",
       "path": "components/design-system/content/CodeBlock.tsx",
       "docs": "docs/design-system/components/content/CodeBlock.prompt.md",
-      "description": "Code block in the phosphor theme (--code-* tokens), with line numbers.",
+      "description": "Code block highlighted with react-syntax-highlighter (Prism) in the phosphor theme (--code-* tokens), with line numbers.",
       "exports": [
         "CodeBlock"
       ],
@@ -636,7 +648,7 @@
               "name": "language",
               "type": "string",
               "required": false,
-              "doc": "The language a Sanity code block stores (for example \"javascript\" or \"cpp\"). Accepted and ignored for now."
+              "doc": "The code's language, as a Sanity code block stores it: python, javascript, json, css, markup, html, go, bash, yaml or cpp (also typescript). None, or \"text\", shows plain text."
             }
           ]
         }
@@ -647,7 +659,7 @@
       "group": "content",
       "path": "components/design-system/content/MediaWrap.tsx",
       "docs": "docs/design-system/components/content/MediaWrap.prompt.md",
-      "description": "Text that wraps around an image or video (left, right) or sits below it (full), laid out with Pretext.",
+      "description": "Text that wraps around an image or video (left, right) or sits below it (full): plain text laid out with Pretext, or rich content (children) with a CSS float.",
       "exports": [
         "MediaWrap"
       ],
@@ -658,14 +670,20 @@
             {
               "name": "text",
               "type": "string",
-              "required": true,
-              "doc": "Paragraph text that flows around the media."
+              "required": false,
+              "doc": "Paragraph text that flows around the media, laid out line by line with Pretext."
+            },
+            {
+              "name": "children",
+              "type": "ReactNode",
+              "required": false,
+              "doc": "Rich content that flows around the media in place of `text` (left, right): paragraphs with links and marks, as RichText renders them. Laid out with a CSS float, not Pretext, which only measures plain text."
             },
             {
               "name": "align",
               "type": "\"left\" | \"right\" | \"full\"",
               "required": false,
-              "doc": "\"left\" | \"right\": media on that side, text wraps around it. \"full\": media spans the column, text below."
+              "doc": "\"left\" | \"right\": media on that side, text wraps around it. \"full\": media spans the column (at most `mediaMaxWidth`), text below; with no text, just the media."
             },
             {
               "name": "kind",
@@ -698,7 +716,13 @@
               "name": "mediaHeight",
               "type": "number",
               "required": false,
-              "doc": "Media height in px. Default 220. A video beside text (left, right) ignores it and takes its own aspect ratio, so the whole frame shows."
+              "doc": "Media height in px. Default 220. A video ignores it and takes its own aspect ratio, so the whole frame shows (full width: at most 550px tall)."
+            },
+            {
+              "name": "mediaAspect",
+              "type": "number",
+              "required": false,
+              "doc": "An image's height / width. Given, the image ignores mediaHeight and shows whole at that ratio instead of cropped."
             },
             {
               "name": "gap",
@@ -723,6 +747,18 @@
               "type": "\"mint\" | \"white\"",
               "required": false,
               "doc": "Dither dot color for images."
+            },
+            {
+              "name": "controls",
+              "type": "boolean",
+              "required": false,
+              "doc": "Video: show the player controls (play, pause, seek, full screen). Default false."
+            },
+            {
+              "name": "mediaMaxWidth",
+              "type": "number",
+              "required": false,
+              "doc": "Full: the widest the media gets, px, centered in the column (an image's own width, so it is never blown up)."
             }
           ]
         }
@@ -833,13 +869,25 @@
               "name": "image",
               "type": "string",
               "required": false,
-              "doc": "Portrait, 35rem tall, max 380px wide, rounded."
+              "doc": "Portrait, rounded: 35rem tall from 1200px up, 325px below; at most 380px wide."
             },
             {
               "name": "imageAlt",
               "type": "string",
               "required": false,
               "doc": "Alt text."
+            },
+            {
+              "name": "imageWidth",
+              "type": "number",
+              "required": false,
+              "doc": "The photo's width in px (any scale, with imageHeight): the frame keeps its aspect ratio, as the old `width: auto` did. Without both, the frame is 380px wide."
+            },
+            {
+              "name": "imageHeight",
+              "type": "number",
+              "required": false,
+              "doc": "The photo's height in px, with imageWidth."
             },
             {
               "name": "imageTreatment",
@@ -862,7 +910,7 @@
       "group": "content",
       "path": "components/design-system/content/RichText.tsx",
       "docs": "docs/design-system/components/content/RichText.prompt.md",
-      "description": "Post body renderer for Sanity Portable Text: paragraphs, anchored headings, code, images, video, YouTube embeds, 3D models and dividers.",
+      "description": "Renderer for every Sanity Portable Text body on the site (posts, projects, flex pages, bios, service descriptions): paragraphs, lists, anchored headings, links, code, images and videos (MediaWrap, laid out by each block's Layout and Caption in Sanity), YouTube embeds, 3D models and dividers.",
       "exports": [
         "RichText"
       ],
@@ -872,9 +920,9 @@
           "props": [
             {
               "name": "value",
-              "type": "PortableTextBodyValue",
+              "type": "PortableTextBodyValue | null | undefined",
               "required": true,
-              "doc": "A Portable Text body (blog post, project or flex page `body`), as portableTextItemProjection in sanity/lib/queries.ts projects it, with or without stega."
+              "doc": "A Portable Text body (blog post, project or flex page `body`, a bio, a service description), as portableTextItemProjection in sanity/lib/queries.ts projects it, with or without stega. Renders nothing when empty."
             }
           ]
         }
@@ -1064,7 +1112,7 @@
       "group": "feedback",
       "path": "components/design-system/feedback/ProgressBar.tsx",
       "docs": "docs/design-system/components/feedback/ProgressBar.prompt.md",
-      "description": "Mint timer bar that fills over a set time (testimonial rotation, kiosk).",
+      "description": "Timer bar drawn like ModelViewer's LOADING bar: glowing segmented blocks in a 1px frame that fill over `duration` seconds, then call onComplete (testimonial rotation, /screen kiosk).",
       "exports": [
         "ProgressBar"
       ],
@@ -1076,7 +1124,7 @@
               "name": "duration",
               "type": "number",
               "required": false,
-              "doc": "Seconds to fill. Default 30 (testimonials); the kiosk uses 15."
+              "doc": "Seconds to fill. Default 30; the home page testimonials use 20 and the kiosk 15."
             },
             {
               "name": "value",
@@ -1088,13 +1136,25 @@
               "name": "height",
               "type": "number",
               "required": false,
-              "doc": "px. 16 for testimonials, 20 for the kiosk."
+              "doc": "px, frame included. 16 for testimonials, 20 for the kiosk."
             },
             {
               "name": "track",
               "type": "boolean",
               "required": false,
-              "doc": "Show the 15% black track. Default true."
+              "doc": "Draw the frame around the fill. Default true."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\" | \"black\"",
+              "required": false,
+              "doc": "\"mint\" (default) on dark surfaces, \"black\" on light ones (mint, paper), or \"white\"."
+            },
+            {
+              "name": "glow",
+              "type": "boolean",
+              "required": false,
+              "doc": "The phosphor glow around the frame and the blocks, and the frame's flare when it starts over. Default true."
             },
             {
               "name": "loop",
@@ -1106,7 +1166,7 @@
               "name": "onComplete",
               "type": "() => void",
               "required": false,
-              "doc": "Called when the bar fills."
+              "doc": "Called when the bar fills, `duration` seconds after it starts (also with reduced motion)."
             },
             {
               "name": "cycleKey",
@@ -1181,7 +1241,7 @@
       "group": "filters",
       "path": "components/design-system/filters/Tag.tsx",
       "docs": "docs/design-system/components/filters/Tag.prompt.md",
-      "description": "Filter tag link with an optional count, e.g. \"Next.JS(2)\".",
+      "description": "Filter tag link with an optional count, e.g. \"Next.JS(2)\"; without href or onClick, a plain label.",
       "exports": [
         "Tag"
       ],
@@ -1211,13 +1271,13 @@
               "name": "href",
               "type": "string",
               "required": false,
-              "doc": "Filter URL."
+              "doc": "Filter URL, followed with a client-side navigation (next/link)."
             },
             {
               "name": "onClick",
               "type": "() => void",
               "required": false,
-              "doc": "Click handler (prevents navigation)."
+              "doc": "Click handler (prevents navigation). Without href and onClick the tag is a non-interactive label."
             }
           ]
         }
@@ -1259,6 +1319,12 @@
               "type": "(tag: string | null) => void",
               "required": false,
               "doc": "Called with the tag, or null for All."
+            },
+            {
+              "name": "tagHref",
+              "type": "(tag: string | null) => string",
+              "required": false,
+              "doc": "The filter URL of a tag, or of All (null). Each tag then links there; works in a server component."
             }
           ]
         }
@@ -1286,7 +1352,8 @@
             {
               "name": "alt",
               "type": "string",
-              "required": false
+              "required": false,
+              "doc": "Alt text, read as the image's name (role=\"img\"). Empty (the default): decorative, hidden from screen readers."
             },
             {
               "name": "width",
@@ -1314,9 +1381,9 @@
             },
             {
               "name": "tone",
-              "type": "\"mint\" | \"white\"",
+              "type": "\"auto\" | \"mint\" | \"white\"",
               "required": false,
-              "doc": "Dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "ink",
@@ -1524,7 +1591,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Dither dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dither dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "treatment",
@@ -1580,9 +1647,9 @@
             },
             {
               "name": "sticky",
-              "type": "boolean",
+              "type": "boolean | \"desktop\"",
               "required": false,
-              "doc": "Stick to the top while scrolling. Default true; the site turns it off below 1200px."
+              "doc": "Stick to the top while scrolling. Default true. \"desktop\": only from 1200px up; below that it scrolls away and drops its top padding, as the site's project pages do."
             }
           ]
         }
@@ -1691,11 +1758,32 @@
       ],
       "interfaces": [
         {
+          "name": "SiteHeaderLink",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "required": false,
+              "doc": "Renders this link active. When set, it wins over `activeHref`, so more than one rule can decide (the site matches on the path)."
+            }
+          ]
+        },
+        {
           "name": "SiteHeaderProps",
           "props": [
             {
               "name": "links",
-              "type": "{ title: string",
+              "type": "SiteHeaderLink[]",
               "required": false,
               "doc": "Nav items. Default Home, Portfolio, Blog."
             },
@@ -1703,7 +1791,7 @@
               "name": "activeHref",
               "type": "string",
               "required": false,
-              "doc": "href of the current page; that link renders active."
+              "doc": "href of the current page; that link renders active. Ignored for links that set `active`."
             },
             {
               "name": "showAscii",
@@ -1716,6 +1804,12 @@
               "type": "boolean",
               "required": false,
               "doc": "position: sticky; top: 0. Default true."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false,
+              "doc": "Overrides on the <header>, e.g. a full-bleed width inside a narrower column."
             }
           ]
         }
@@ -1755,7 +1849,7 @@
       "group": "testimonial",
       "path": "components/design-system/testimonial/Testimonial.tsx",
       "docs": "docs/design-system/components/testimonial/Testimonial.prompt.md",
-      "description": "White testimonial card with ASCII portrait, attribution line and quote.",
+      "description": "White testimonial card with a dithered portrait, attribution line and quote. Padded on every side; the portrait and quote stay together in a centered group at most 44rem wide.",
       "exports": [
         "Testimonial"
       ],
@@ -1815,7 +1909,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Portrait dot color: \"mint\" (default) or \"white\"."
+              "doc": "Portrait dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "photo",
@@ -1824,10 +1918,28 @@
               "doc": "Photo: dithered in the frame, revealed on hover."
             },
             {
+              "name": "photoAlt",
+              "type": "string",
+              "required": false,
+              "doc": "The photo's alt text. Default: the person's name."
+            },
+            {
               "name": "hideImage",
               "type": "boolean",
               "required": false,
               "doc": "/screen hides the portrait and the job title."
+            },
+            {
+              "name": "wide",
+              "type": "boolean",
+              "required": false,
+              "doc": "Use more of a wide screen (the home and project pages): past tablet width the portrait grows from 208px to 300px and the group from 44rem to 60rem. Default false."
+            },
+            {
+              "name": "portraitCenter",
+              "type": "string",
+              "required": false,
+              "doc": "From 1024px up, where the portrait's center goes: a CSS length from the card's left edge (the home page passes its heading's center). Narrower screens keep the centered group."
             }
           ]
         }

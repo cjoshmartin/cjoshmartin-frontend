@@ -2,11 +2,12 @@ import { toPlainText } from '@portabletext/react'
 import { stegaClean } from '@sanity/client/stega'
 
 import { hasAsset, originalImageUrl } from '@/sanity/lib/image'
-import type { TestimonialData } from '@/sanity/lib/types'
+import type { TestimonialCardData, TestimonialData } from '@/sanity/lib/types'
 
-import { parseAsciiArt, type AsciiArt } from './asciiArt'
+import { parseAsciiArt, type AsciiArt } from './asciiArt.ts'
+import type { TestimonialSummary } from './lazyAsciiArt.ts'
 
-/** What the client-side Testimonial component needs, prepared on the server. */
+/** A testimonial prepared on the server, with its ASCII art: what /api/testimonials serves. */
 export interface TestimonialView {
   key: string
   firstName: string
@@ -44,7 +45,11 @@ export function testimonialAsciiArt(testimonial: Pick<NonNullable<TestimonialDat
   return parsed.art
 }
 
-export function toTestimonialView(testimonial: NonNullable<TestimonialData>): TestimonialView {
+/**
+ * What the site's testimonial card shows: everything but the ASCII art, which the pages don't fetch
+ * (testimonialCardProjection in sanity/lib/queries.ts), since the card draws the dithered photo.
+ */
+export function toTestimonialSummary(testimonial: NonNullable<TestimonialCardData>): TestimonialSummary {
   const image = testimonial.image
   return {
     key: testimonial._id,
@@ -54,13 +59,23 @@ export function toTestimonialView(testimonial: NonNullable<TestimonialData>): Te
     relationship: testimonial.relationship ?? '',
     link: stegaClean(testimonial.link) ?? undefined,
     body: testimonial.body ? toPlainText(testimonial.body) : '',
-    asciiArt: testimonialAsciiArt(testimonial),
     imageUrl: hasAsset(image) ? originalImageUrl(image) : undefined,
     imageAlt: stegaClean(image?.alt) ?? '',
   }
 }
 
+/** The summary plus the parsed ASCII art, for /api/testimonials. */
+export function toTestimonialView(testimonial: NonNullable<TestimonialData>): TestimonialView {
+  const { imageUrl, imageAlt, ...summary } = toTestimonialSummary(testimonial)
+  return { ...summary, asciiArt: testimonialAsciiArt(testimonial), imageUrl, imageAlt }
+}
+
 /** Testimonials in their stored order, skipping references to missing or unpublished ones. */
 export function toTestimonialViews(testimonials: ReadonlyArray<TestimonialData> | null | undefined): TestimonialView[] {
   return (testimonials ?? []).filter((testimonial) => testimonial !== null).map(toTestimonialView)
+}
+
+/** Summaries in their stored order, skipping references to missing or unpublished ones. */
+export function toTestimonialSummaries(testimonials: ReadonlyArray<TestimonialCardData> | null | undefined): TestimonialSummary[] {
+  return (testimonials ?? []).filter((testimonial) => testimonial !== null).map(toTestimonialSummary)
 }

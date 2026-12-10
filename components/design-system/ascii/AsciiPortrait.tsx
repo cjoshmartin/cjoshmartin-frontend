@@ -13,13 +13,13 @@ export interface AsciiPortraitProps {
   /** Photo to dither. Sanity CDN photos load through the site's own origin (media/imageSrc.ts). */
   photoUrl?: string
   alt?: string
-  /** Dot color: "mint" (default) or "white". */
+  /** Dot color: picked from the block around the portrait by default (white on mint, mint on white), or "mint" or "white". */
   tone?: 'mint' | 'white'
   /** Crop focus. Default "50% 30%" (faces sit high). */
   position?: string
-  /** Frame size in px. Testimonials use 208 × 200. */
-  width?: number
-  height?: number
+  /** Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home page). */
+  width?: number | string
+  height?: number | string
   /** Fallback only: rows of [character, hex color] pairs from the testimonial-ascii-art function. */
   rows?: [string, string][][]
   /** Fallback only: 8px with -2px letter spacing. */
@@ -27,7 +27,7 @@ export interface AsciiPortraitProps {
   letterSpacing?: number
 }
 
-export function AsciiPortrait({ rows = [], photoUrl, alt = '', width = 208, height = 200, tone = 'mint', position = '50% 30%', fontSize = 8, letterSpacing = -2 }: AsciiPortraitProps) {
+export function AsciiPortrait({ rows = [], photoUrl, alt = '', width = 208, height = 200, tone, position = '50% 30%', fontSize = 8, letterSpacing = -2 }: AsciiPortraitProps) {
   const frame: CSSProperties = { position: 'relative', minWidth: width, width, height, borderWidth: '4px 6px', borderStyle: 'solid', borderColor: 'var(--black)', backgroundColor: 'var(--black)', boxSizing: 'border-box', overflow: 'hidden', flexShrink: 0 }
   if (photoUrl) {
     return (
