@@ -113,6 +113,7 @@ export default async function Home() {
           title="What People Have To Say,"
           testimonials={testimonials}
           surface="paper"
+          wide
         />
 
         {/* <h2

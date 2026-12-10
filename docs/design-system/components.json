@@ -193,13 +193,13 @@
             },
             {
               "name": "width",
-              "type": "number",
+              "type": "number | string",
               "required": false,
-              "doc": "Frame size in px. Testimonials use 208 × 200."
+              "doc": "Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home page)."
             },
             {
               "name": "height",
-              "type": "number",
+              "type": "number | string",
               "required": false
             },
             {
@@ -1928,6 +1928,12 @@
               "type": "boolean",
               "required": false,
               "doc": "/screen hides the portrait and the job title."
+            },
+            {
+              "name": "wide",
+              "type": "boolean",
+              "required": false,
+              "doc": "Use more of a wide screen (the home page): past tablet width the portrait grows from 208px to 300px and the group from 44rem to 60rem. Default false."
             }
           ]
         }

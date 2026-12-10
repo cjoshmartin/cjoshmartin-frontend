@@ -118,7 +118,7 @@ describe('the home page sections', () => {
     assert.doesNotMatch(css, /nth-child|background-color/)
     const page = read('app/page.tsx')
     assert.match(page, /<div data-surface="mint" style=\{\{ width: '100%' \}\}>\s*<ProfileIntro/)
-    assert.match(page, /<Testimonial\s+title="What People Have To Say,"\s+testimonials=\{testimonials\}\s+surface="paper"\s*\/>/)
+    assert.match(page, /<Testimonial\s+title="What People Have To Say,"\s+testimonials=\{testimonials\}\s+surface="paper"\s+wide\s*\/>/)
     assert.match(read('app/components/PortfolioPreview/ProjectPreviewSection.tsx'), /data-surface=\{surface\}/)
     // The order of the blocks: mint, white, mint, white, mint, white.
     const order = ['<ProfileIntro', '<Testimonial', '<Services', '<PortfolioPreview', '<PersonalPortfolioPreview', '<ResumeSection']

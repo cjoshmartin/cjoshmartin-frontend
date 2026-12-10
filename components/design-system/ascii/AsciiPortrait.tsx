@@ -17,9 +17,9 @@ export interface AsciiPortraitProps {
   tone?: 'mint' | 'white'
   /** Crop focus. Default "50% 30%" (faces sit high). */
   position?: string
-  /** Frame size in px. Testimonials use 208 × 200. */
-  width?: number
-  height?: number
+  /** Frame size: px, or any CSS length. Testimonials use 208 × 200 (and grow to 300 wide on the home page). */
+  width?: number | string
+  height?: number | string
   /** Fallback only: rows of [character, hex color] pairs from the testimonial-ascii-art function. */
   rows?: [string, string][][]
   /** Fallback only: 8px with -2px letter spacing. */

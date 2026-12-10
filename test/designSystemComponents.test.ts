@@ -211,6 +211,15 @@ describe('the design-system Testimonial', () => {
     // The portrait and the text in one centered group, capped at its tablet width.
     assert.match(markup, /<div data-testimonial-row="" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var\(--space-8\);width:100%;max-width:44rem"><div style="position:relative;min-width:208px/)
   })
+
+  it('uses more of a wide screen with `wide` (the home page): a portrait growing to 300px, a 60rem group, a 630px quote', () => {
+    const markup = renderToStaticMarkup(
+      createElement(Testimonial, { firstName: 'Ada', lastName: 'Lovelace', jobTitle: 'Analyst', relationship: 'client', body: 'Hi', photo: 'https://example.com/ada.jpg', wide: true }),
+    )
+    const grow = 'clamp(208px, calc(208px + (100vw - 768px) * 0.18), 300px)'
+    assert.ok(markup.includes(`max-width:60rem"><div style="position:relative;min-width:${grow};width:${grow};height:calc(${grow} * 200 / 208)`), markup)
+    assert.match(markup, /<div style="flex:1 1 320px;max-width:630px;display:flex;flex-direction:column-reverse/)
+  })
 })
 
 describe('RecommendedPostCard', () => {

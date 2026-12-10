@@ -22,6 +22,8 @@ interface TestimonialProps {
   shouldHideImage?: boolean
   /** The home page's white block: the section's background and teal links. */
   surface?: "mint" | "paper"
+  /** Use more of a wide screen: a bigger portrait and a wider quote (the home page). */
+  wide?: boolean
 }
 
 /** Loads a photo the way DitheredImage will, so it comes from the browser cache when its card shows. */
@@ -31,7 +33,7 @@ function preloadPhoto(url: string) {
   img.src = sameOriginImageUrl(url);
 }
 
-export default function Testimonial({ testimonials, title, shouldHideImage = false, surface }: TestimonialProps) {
+export default function Testimonial({ testimonials, title, shouldHideImage = false, surface, wide = false }: TestimonialProps) {
   const [turn, setTurn] = useState<RotationState>(FIRST_TURN);
   // The next turn, chosen when this one starts. It is random, so it is chosen in an effect, not
   // while rendering.
@@ -79,6 +81,7 @@ export default function Testimonial({ testimonials, title, shouldHideImage = fal
           photo={shouldHideImage ? undefined : test.imageUrl}
           photoAlt={test.imageAlt}
           hideImage={shouldHideImage}
+          wide={wide}
         />
       </motion.div>
       {rotates && (

@@ -10,4 +10,5 @@ Testimonial: a white card with the person's dithered portrait (Floyd–Steinberg
 - The site passes the photo, never the ASCII art: no portrait art reaches the page (REP-255). The pages don't fetch the art either (`testimonialCardProjection` in sanity/lib/queries.ts); only /api/testimonials serves it.
 - The white block has a `--space-4` padding on every side, so the portrait never touches its edge (on the black project pages too).
 - The portrait and the quote are one group, at most `44rem` wide (`TESTIMONIAL_ROW_MAX`, their width on a 768px tablet) and centered in the block, so on wide screens they stay side by side 32px apart instead of the portrait drifting to the left edge.
+- `wide` (the home page) uses more of a wide screen: past 768px the portrait grows with the screen from 208px to 300px (at 1280px), and the group's cap goes from 44rem to 60rem, so the quote gets its full 630px column.
 - Stacks, portrait centered, when the row gets too narrow.

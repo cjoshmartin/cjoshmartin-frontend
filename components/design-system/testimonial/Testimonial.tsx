@@ -32,6 +32,11 @@ export interface TestimonialProps {
   photoAlt?: string
   /** /screen hides the portrait and the job title. */
   hideImage?: boolean
+  /**
+   * Use more of a wide screen (the home page): past tablet width the portrait grows from 208px to
+   * 300px and the group from 44rem to 60rem, so the quote gets its full 630px column. Default false.
+   */
+  wide?: boolean
 }
 
 /**
@@ -39,6 +44,16 @@ export interface TestimonialProps {
  * portrait sits right beside the quote. Wider screens center the group in the white block.
  */
 const TESTIMONIAL_ROW_MAX = '44rem'
+
+/** `wide`: the group's cap, room for the 300px portrait, the gap and the 630px quote. */
+const TESTIMONIAL_ROW_MAX_WIDE = '60rem'
+
+/**
+ * `wide`: the portrait's width, 208px up to a 768px screen, then growing with the screen to 300px
+ * at 1280px. Its height keeps the 208 × 200 frame's shape.
+ */
+const WIDE_PORTRAIT_WIDTH = 'clamp(208px, calc(208px + (100vw - 768px) * 0.18), 300px)'
+const WIDE_PORTRAIT_HEIGHT = `calc(${WIDE_PORTRAIT_WIDTH} * 200 / 208)`
 
 /**
  * The default alt text, the person's name. Without stega: in Draft Mode each name carries its own
@@ -49,7 +64,7 @@ function nameAlt(firstName: string, lastName: string): string {
   return [stegaClean(firstName), stegaClean(lastName)].filter(Boolean).join(' ')
 }
 
-export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone, hideImage = false }: TestimonialProps) {
+export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone, hideImage = false, wide = false }: TestimonialProps) {
   const sep = <h3 style={{ margin: 0 }}>{'//'}</h3>
   return (
     <div style={{ width: '100%', padding: 'var(--space-4)', color: 'var(--black)' }}>
@@ -62,11 +77,11 @@ export function Testimonial({ title, firstName, lastName, jobTitle, relationship
         {/* The portrait and the text as one group, at most TESTIMONIAL_ROW_MAX wide and centered: on
             wide screens they stay together as they sit at tablet width, instead of the portrait
             drifting to the block's left edge. */}
-        <div data-testimonial-row="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', width: '100%', maxWidth: TESTIMONIAL_ROW_MAX }}>
-          {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || nameAlt(firstName, lastName)} />}
-          <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', margin: 'var(--space-4) 0' }}>
+        <div data-testimonial-row="" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-8)', width: '100%', maxWidth: wide ? TESTIMONIAL_ROW_MAX_WIDE : TESTIMONIAL_ROW_MAX }}>
+          {!hideImage && <AsciiPortrait rows={art} photoUrl={photo} tone={tone} alt={photoAlt || nameAlt(firstName, lastName)} {...(wide ? { width: WIDE_PORTRAIT_WIDTH, height: WIDE_PORTRAIT_HEIGHT } : {})} />}
+          <div style={{ flex: '1 1 320px', ...(wide ? { maxWidth: 630 } : {}), display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', margin: 'var(--space-4) 0' }}>
             <div style={{ minHeight: 110, maxWidth: 630 }}>{body}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxWidth: hideImage ? 'initial' : 450 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', maxWidth: hideImage ? 'initial' : wide ? 630 : 450 }}>
               <h3 style={{ margin: 0 }}><a href={link} target="_blank" rel="noopener noreferrer">{firstName} {lastName}</a></h3>
               {sep}
               {!hideImage && <><h3 style={{ margin: 0 }}>{jobTitle}</h3>{sep}</>}
