@@ -148,7 +148,9 @@ export function IconsDemo() {
                 <span style={{ ...lbl, width: 232, flexShrink: 0 }}>
                   {token} · {px} · {fit.master}×{fit.scale}
                 </span>
-                <div style={{ fontSize: `var(${token})`, lineHeight: 1.5, display: 'flex', flexWrap: 'wrap', gap: '0.6em', alignItems: 'baseline' }}>
+                <div
+                  style={{ flex: '1 1 320px', minWidth: 0, fontSize: `var(${token})`, lineHeight: 1.5, display: 'flex', flexWrap: 'wrap', gap: '0.6em', alignItems: 'baseline' }}
+                >
                   <span>Docs</span>
                   {scaleIcons.map((name) => (
                     <PixelIcon key={name} name={name} />
