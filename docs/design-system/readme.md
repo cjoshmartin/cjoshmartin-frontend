@@ -27,11 +27,13 @@ Code lives in `components/design-system/`; these docs in `docs/design-system/`.
   - `cards/`: PostCard, ProjectCard, ProjectTile, RecommendedPostCard, ServiceItem
   - `content/`: WrapText and MediaWrap (Pretext), Sources, Cite and LinkList, PageTitle, PostMeta, RichText, CodeBlock, AuthorBio, ProfileIntro, Typewriter
   - `media/`: SiteImage (use for every image; follows `IMAGE_STYLE`), DitheredImage (Floyd–Steinberg, mint on black), ModelViewer (STL in a CRT terminal, with the installed `three`)
+  - `icons/`: PixelIcon (Tabler outline icons redrawn as 1px bitmaps; one file per icon in `icons/pixel/`)
   - `testimonial/`: Testimonial
   - `ascii/`: AsciiFluid (wraps the site's own WebGL engine, `components/ui/ascii-fluid.tsx`), AsciiPortrait
 - `tokenMap.ts`: the token map as data, for the page
 - `app/design-system/`: the `/design-system` page and its demos
 - `docs/design-system/AGENTS.md`, `components.json`: agent guide and component manifest
+- `docs/design-system/pixel-icons.md`: the icon style, and how to add a Tabler icon (`npm run icons:tabler`, `npm run icons:check`)
 
 ## Content fundamentals
 
@@ -65,7 +67,9 @@ Code lives in `components/design-system/`; these docs in `docs/design-system/`.
 
 ## Iconography
 
-Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`. Only two icons appear: `fa-circle-xmark` (Clear Filters) and `fa-arrow-up-right-from-square` (external project links). Brackets `[ ]`, `//`, `<<<` and `*` are the typographic ornaments. No logo; the name is set in type. No emoji.
+Pixel icons (`PixelIcon`): [Tabler](https://tabler.io/icons) outline icons redrawn by hand as 1px bitmaps at 5, 7, 9 and 11 pixels. An icon draws the master and whole-number scale closest to the cap height of its text, sits on the baseline and takes the text color. The main symbol is solid; a container (box, circle, envelope) is dithered, a 1px checkerboard that echoes the dithered images. Square, no anti-aliasing, no fills. The set (36 icons: interface, social, tech, tech logos) is on `/design-system#icons`; the style rules and how to add an icon are in `pixel-icons.md`.
+
+Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`, is still used for two icons: `fa-circle-xmark` (Clear Filters) and `fa-arrow-up-right-from-square` (external project links on ProjectCard and ProjectTile, and source links in Sources). Brackets `[ ]`, `//`, `<<<` and `*` are the typographic ornaments. No logo; the name is set in type. No emoji.
 
 ## Decisions taken for REP-241
 
@@ -89,6 +93,14 @@ Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`.
 - Testimonial cards show the dithered photo, not the ASCII portrait. The ASCII-art API route still answers but the site no longer calls it, and the Studio's testimonial preview still draws the ASCII card.
 - In post and project bodies, every image and video renders with MediaWrap, laid out by its Layout setting in Sanity (Full width, Left or Right): left and right ones wrap the paragraphs after them. Video blocks gained a Layout and a Caption field for this (existing videos have no layout and show full width), and image captions, which the site never showed, now show under the image.
 - Links in components go through `navigation/SiteLink.tsx`: `next/link` for paths on the site, a plain `<a>` for everything else.
+
+## Decisions taken for the pixel icons
+
+- The handoff's `<px-icon>` web component is ported to a React component, `PixelIcon`, with the same data and sizing rules. It works in server components: with `size` it renders on the server with no JS; without, a small client component measures the inherited font size.
+- One file per icon (`components/design-system/icons/pixel/<tabler-name>.ts`), rows one per line so the drawing shows in the source.
+- Icons are decorative unless given a `label`; the handoff named every icon after itself.
+- Mint, grays and rules come from the tokens, not the handoff's own values (#8cf5a8, #333).
+- ClearFiltersButton, ProjectCard, ProjectTile and Sources keep their Font Awesome icons for now.
 
 ## Caveats
 

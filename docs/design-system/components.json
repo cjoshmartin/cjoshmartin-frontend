@@ -1331,6 +1331,71 @@
       ]
     },
     {
+      "name": "PixelIcon",
+      "group": "icons",
+      "path": "components/design-system/icons/PixelIcon.tsx",
+      "docs": "docs/design-system/components/icons/PixelIcon.prompt.md",
+      "description": "Pixel icon: a Tabler outline icon redrawn as 1px bitmaps at 5, 7, 9 and 11 px. Fits the cap height of its text at a whole-pixel scale and sits on the baseline in currentColor; containers are dithered. Works in server and client components.",
+      "exports": [
+        "PixelIcon"
+      ],
+      "interfaces": [
+        {
+          "name": "PixelIconProps",
+          "props": [
+            {
+              "name": "name",
+              "type": "PixelIconName",
+              "required": true,
+              "doc": "Tabler icon name, e.g. \"external-link\". Every name is in PIXEL_ICON_NAMES (icons/registry.ts)."
+            },
+            {
+              "name": "size",
+              "type": "number",
+              "required": false,
+              "doc": "Font size in px to fit to. Set it when you know the text size: the icon renders on the server and ships no JS. Without it, the icon fits the font size it inherits, in the browser."
+            },
+            {
+              "name": "master",
+              "type": "5 | 7 | 9 | 11",
+              "required": false,
+              "doc": "Force a master (5, 7, 9 or 11). One the icon doesn't have falls back to the nearest drawn master."
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "required": false,
+              "doc": "Force a whole-number scale."
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": false,
+              "doc": "Accessible name. Without it the icon is decorative (aria-hidden): give one to an icon-only link or button."
+            },
+            {
+              "name": "grid",
+              "type": "boolean",
+              "required": false,
+              "doc": "Debug grid: pixel lines, and faint dots where the dither removed a pixel."
+            },
+            {
+              "name": "className",
+              "type": "string",
+              "required": false,
+              "doc": "Class on the <svg>."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false,
+              "doc": "Style on the <svg>, e.g. a color."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "DitheredImage",
       "group": "media",
       "path": "components/design-system/media/DitheredImage.tsx",

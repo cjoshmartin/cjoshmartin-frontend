@@ -16,6 +16,7 @@ import { ContentDemo } from './sections/ContentDemo'
 import { FeedbackDemo } from './sections/FeedbackDemo'
 import { FiltersDemo } from './sections/FiltersDemo'
 import { Colors, Spacing, Type } from './sections/Foundations'
+import { IconsDemo } from './sections/IconsDemo'
 import { MediaDemo } from './sections/MediaDemo'
 import { NavigationDemo } from './sections/NavigationDemo'
 import { TerminalFeel } from './sections/TerminalFeel'
@@ -63,6 +64,7 @@ export default async function DesignSystemPage() {
       sections: [
         { id: 'navigation', title: 'Navigation', content: <NavigationDemo outline={demo.outline} /> },
         { id: 'actions', title: 'Actions', content: <ActionsDemo /> },
+        { id: 'icons', title: 'Icons', content: <IconsDemo /> },
         { id: 'feedback', title: 'Feedback', content: <FeedbackDemo /> },
         { id: 'filters', title: 'Filters', content: <FiltersDemo mediums={demo.mediums} technologies={demo.technologies} /> },
         {

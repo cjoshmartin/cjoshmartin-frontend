@@ -16,6 +16,10 @@ Do not add a `Co-Authored-By` trailer (or any other AI-attribution line) to git 
 
 Do not remove existing comments (including commented-out code) as an incidental part of an edit. Only remove a comment when the user explicitly asks for it, or when it directly references code you are deleting in the same change and would otherwise dangle/mislead.
 
+# Icons
+
+The site's icons are pixel icons: `PixelIcon` in `components/design-system/icons/`. When asked to add an icon (a Tabler name such as `brand-rust`, or a tabler.io link), follow `docs/design-system/pixel-icons.md`: trace it with `npm run icons:tabler -- <name>`, draw the masters by hand in the house style, register it, and run `npm run icons:check -- <name>`.
+
 # Working on a Linear ticket
 
 Tickets live in Linear: team Reprogrammed Software, project cjoshmartin.com. The ticket description is the spec. Build what its Goals and Acceptance say, and nothing in its Non-goals.
