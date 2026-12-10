@@ -307,3 +307,17 @@ describe('the token map type previews', () => {
     for (const [group, html] of tables) if (group.title !== 'Type') assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
   })
 })
+
+describe('the token map code example', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const examples = markup.split('data-token-example=""').slice(1)
+
+  it('follows the Code table with one example code block that uses every --code-* color', () => {
+    assert.equal(examples.length, 1)
+    const before = markup.slice(0, markup.indexOf('data-token-example'))
+    assert.ok(before.lastIndexOf('<table') > before.lastIndexOf('>Code<'), 'right after the Code table')
+    const tokens = TOKEN_MAP.find((group) => group.title === 'Code')!.rows.flatMap((row) => row.tokens)
+    const example = examples[0]!.split('</pre>')[0]!
+    for (const token of tokens) assert.ok(example.includes(`var(${token})`), token)
+  })
+})

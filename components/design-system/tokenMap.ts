@@ -24,6 +24,8 @@ export interface TokenMapGroup {
   swatches?: boolean
   /** Show a last column previewing each type token on sample text (see rowTypePreview). */
   previews?: boolean
+  /** Code shown in a CodeBlock under the table, to preview the group's colors together. */
+  example?: string
   rows: TokenMapRow[]
 }
 
@@ -69,6 +71,17 @@ export function rowTypePreview(row: TokenMapRow): TypePreview | null {
   const text = property === 'lineHeight' ? 'Two lines\nof text' : property === 'fontSize' ? 'Who Am I?' : 'Who Am I? [Blog] 0123'
   return { property, text, samples: [{ token: first }] }
 }
+
+/**
+ * The Code table's example: short enough to read at a glance, and it uses every --code-* color
+ * (CodeBlock's tokenizer: comment, keyword, function, string, number, type, line numbers).
+ */
+export const CODE_EXAMPLE = `// Teaser for a post card: the first 280 characters
+async function teaser(slug: string): Promise<string> {
+  const res = await fetch(\`/api/posts/\${slug}\`)
+  const post: Post = await res.json()
+  return post.body.slice(0, 280) + "…"
+}`
 
 const textScale = [12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60]
 
@@ -170,6 +183,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
     title: 'Code',
     source: 'tokens/colors.css',
     note: 'REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.',
+    example: CODE_EXAMPLE,
     rows: [
       { tokens: ['--code-bg', '--code-border'], value: 'var(--gray-1), var(--gray-2)', replaces: '`gruvboxDark` background in CodeArea.tsx' },
       { tokens: ['--code-fg'], value: 'var(--gray-6)', replaces: 'gruvbox foreground' },

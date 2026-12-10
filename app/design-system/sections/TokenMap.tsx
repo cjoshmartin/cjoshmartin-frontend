@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 import { REMOVED_TOKENS, rowSwatches, rowTypePreview, TOKEN_MAP, type TokenMapGroup, type TokenMapRow } from '../../../components/design-system/tokenMap.ts'
+import { CodeBlock } from '../../../components/design-system/content/CodeBlock.tsx'
 import { lbl } from './ui.tsx'
 
 /*
@@ -111,6 +112,12 @@ function Group({ group }: { group: TokenMapGroup }) {
           </tbody>
         </table>
       </div>
+      {group.example && (
+        <div data-token-example="" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+          <div style={lbl}>Example · CodeBlock with these tokens</div>
+          <CodeBlock code={group.example} language="typescript" />
+        </div>
+      )}
     </div>
   )
 }
