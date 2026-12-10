@@ -571,7 +571,7 @@
               "name": "email",
               "type": "string",
               "required": false,
-              "doc": "Shown as a black mailto link."
+              "doc": "Shown as a black mailto link (opens in a new tab, as on the site)."
             },
             {
               "name": "location",
@@ -583,7 +583,7 @@
               "name": "bio",
               "type": "React.ReactNode",
               "required": false,
-              "doc": "Short bio."
+              "doc": "Short bio. Text renders as one paragraph; an element or array (e.g. rendered rich text, which has its own paragraphs) renders as is, in a div."
             },
             {
               "name": "image",

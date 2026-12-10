@@ -3,7 +3,6 @@ import Testimonial from "@/app/components/Testimonial";
 import { GoBackLink } from "@/app/blog/[slug]/GoBackLink/GoBackLink";
 import { Metadata } from "next";
 import { notFound } from 'next/navigation';
-import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
 import { Banner } from '@/components/design-system/feedback/Banner';
@@ -147,7 +146,7 @@ export default async function Page(props: Props) {
       <div className={styles.contentArea}>
         <PortableTextBody value={body} />
       </div>
-      {/* <AuthorInfo {...author} /> */}
+      {/* <AuthorBio {...author} /> */}
       <Comments
         section="projects"
         slug={params.slug}
