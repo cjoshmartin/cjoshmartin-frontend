@@ -2,8 +2,8 @@ import {ArchiveIcon} from '@sanity/icons/Archive'
 import {defineField, defineType} from 'sanity'
 
 /**
- * Where a document came from in Wagtail. Written by the migration and kept permanently for
- * Disqus (`wagtailId` is the thread identifier of migrated pages), QA and debugging.
+ * Where a document came from in Wagtail. Written by the migration and kept permanently for QA and
+ * debugging, and because `wagtailId` keys the migrated pages' old Disqus threads in a Disqus export.
  */
 export const legacy = defineType({
   name: 'legacy',
@@ -16,7 +16,7 @@ export const legacy = defineType({
       name: 'wagtailId',
       title: 'Wagtail ID',
       type: 'number',
-      description: 'Wagtail page or snippet id. Used as the Disqus thread identifier.',
+      description: 'Wagtail page or snippet id. Was the Disqus thread identifier before the site moved to giscus.',
     }),
     defineField({
       name: 'wagtailType',
