@@ -3,6 +3,7 @@
 User-agent: *
 Disallow: /admin
 Disallow: /ascii
+Disallow: /design-system
 Disallow: /api/
 # Allow all crawlers
 Allow: /

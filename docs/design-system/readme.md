@@ -1,0 +1,90 @@
+# cjoshmartin.com design system
+
+The look of [cjoshmartin.com](https://cjoshmartin.com), Josh Martin's developer portfolio and blog, written down and tidied up. Built for Linear ticket REP-241 in Claude Design, ported to TSX in this repo by REP-273, and used by REP-240 (Studio redesign), REP-242 (apply in code) and REP-244 (cover images).
+
+Sources: GitHub `cjoshmartin/cjoshmartin-frontend` (Next.js + Sanity, Tailwind v4 + shadcn/ui), every page in `app/` and every component in `app/components`; the live site for copy; the IBM type scale; component.gallery for component names.
+
+## Start here
+
+- **`/design-system`** on the site (hidden: not linked, not indexed): everything on one page, foundations, the token map and a live demo of every component, with content from Sanity.
+- **`AGENTS.md`**: read first if you are an agent. File map, which component for what, rules, gotchas, how to change the system.
+- **`components.json`**: every component with its props.
+- **`token-map.md`**: every token and the `app/globals.css` variable or hardcoded value it replaces.
+
+The export's UI kit (seven page recreations) and its HTML preview cards weren't brought over; `/design-system` replaces the cards.
+
+## Index
+
+Code lives in `components/design-system/`; these docs in `docs/design-system/`.
+
+- `tokens.css`: every token and the base element styles, scoped to `[data-design-system]`; `DesignSystemRoot.tsx` applies them
+- `fonts.ts`, `fonts/`: Silkscreen (OFL) through `next/font/local`; IBM Plex Mono comes from `app/layout.tsx`
+- `<group>/<Name>.tsx`: React components, each with a `.prompt.md` in `docs/design-system/components/<group>/`
+  - `navigation/`: BracketLink, SiteHeader, SiteFooter, BackLink, TableOfContents
+  - `actions/`: Button
+  - `feedback/`: Banner, Spinner, ProgressBar
+  - `filters/`: Tag, TagFilter, ClearFiltersButton
+  - `cards/`: PostCard, ProjectCard, ProjectTile, RecommendedPostCard, ServiceItem
+  - `content/`: WrapText and MediaWrap (Pretext), Sources, Cite and LinkList, PageTitle, PostMeta, RichText, CodeBlock, AuthorBio, ProfileIntro, Typewriter
+  - `media/`: SiteImage (use for every image; follows `IMAGE_STYLE`), DitheredImage (Floyd–Steinberg, mint on black), ModelViewer (STL in a CRT terminal, with the installed `three`)
+  - `testimonial/`: Testimonial
+  - `ascii/`: AsciiFluid (wraps the site's own WebGL engine, `components/ui/ascii-fluid.tsx`), AsciiPortrait
+- `tokenMap.ts`: the token map as data, for the page
+- `app/design-system/`: the `/design-system` page and its demos
+- `docs/design-system/AGENTS.md`, `components.json`: agent guide and component manifest
+
+## Content fundamentals
+
+- First person, plain and a little playful: "Who Am I?", "What People Have To Say,", "Want the Full Story?", "Read Enough? Ready to Start a Project!". Footer: "~~Hand~~made by a clanker and @cjoshmartin".
+- Title Case headings, often `text-transform: capitalize`.
+- Links are written `[Blog]` or `[ contact@cjoshmartin.com ]`. Attributions use `//`: "Andy Fate // Partner @ NextMe // Client".
+- Labels are literal: "Medium: Mobile", "Technologies: React Native, SWR", "read in 3 minutes", "Read More...", "View Project Website".
+- Viewer hints are italic and parenthesized: "(click and drag to see around the model)".
+- Copy is kept as written on the site, typos included ("Developement", "publically"); fixing them is a content task.
+- No emoji.
+
+## Visual foundations
+
+- **Page:** pure black, white text, IBM Plex Mono at 14px / 1.5 for everything. Dark only.
+- **Accent:** one mint, #85ffa7, used as a fill with black text (active nav, hovers, section blocks, buttons) and as ASCII ink.
+- **Light surfaces:** content sections are solid mint or white blocks with black text (`data-surface="mint" | "paper"`); home sections alternate them. Client projects are mint, personal projects white. Links inside are teal #006666.
+- **Links:** #32fc7a on black, visited #64b375. Not underlined (Tailwind preflight); bracket text marks them.
+- **Neutrals:** 7 grays. The grays in `app/ascii/page.tsx` are pixel colors in ASCII art, not UI colors.
+- **No red, no blue.** The unlisted banner is white with black text.
+- **Type:** headings h1–h3 in Silkscreen (`--font-display`, bitmap, all caps; h1/h2 bold, h3 regular); everything else IBM Plex Mono. IBM type scale. h1 28, h2 20, h3 16, h4 14, h5/h6 12, display 32. Headings bold; blog list titles 500.
+- **Shape:** square everywhere (`--radius: 0`); photos only are rounded 1rem. No shadows.
+- **Borders:** rare. 2px white frame on project tiles; 4px/6px black frame on ASCII portraits; 1px gray on outline buttons.
+- **Backgrounds:** the WebGL ASCII fluid, mint glyphs on black, fixed behind every page (12px cells, slow swirl) and in the sticky header (8px, pointer only). Detail pages sit on black at 85% so it shows through. Hero images fade to transparent at the bottom (mask).
+- **Imagery:** every image goes through `SiteImage` and follows one switch, `IMAGE_STYLE` in `components/design-system/media/imageStyle.ts`. It's set to `"dither"`: images render as the house dither (Floyd–Steinberg 1px, mint on black, stepped-fade reveal on hover). Set it to `"photo"` to revert everything to plain full-colour images, `object-fit: cover`. One image can opt out with `treatment="photo"`.
+- **Motion:** quick and plain. Pages fade up 20px over 300ms; nav hover 150ms with scale 1.1; cards scale 1.01; tags 1.1; back link 1.05; dithered images reveal the photo with a stepped fade (6 steps, 0.6s); typewriter text; pixel-ring spinner. Reduced motion is honored.
+- **Wrapping:** titles are balanced and intros clamped with `WrapText`, which measures lines with [Pretext](https://github.com/chenglou/pretext) before paint (even lines, no lone last word, "…" at the clamp).
+- **Media in posts:** left, right or full width (`MediaWrap`). Left/right float the media at 42% and Pretext flows each line around it; full spans the column.
+- **Card titles:** underlined 0.1rem thick, 0.2rem offset. Black on mint cards, mint on white or gray cards.
+- **Hover:** fill with mint and switch to black text, or scale up slightly. No opacity tricks except button fills (80–90%).
+- **Layout:** centered 1200px column, one breakpoint at 1200px; below it rows stack. Sticky black header.
+
+## Iconography
+
+Font Awesome 6 Free, solid, through the site's `@fortawesome/react-fontawesome`. Only two icons appear: `fa-circle-xmark` (Clear Filters) and `fa-arrow-up-right-from-square` (external project links). Brackets `[ ]`, `//`, `<<<` and `*` are the typographic ornaments. No logo; the name is set in type. No emoji.
+
+## Decisions taken for REP-241
+
+- Light surfaces formalized; link #32fc7a; visited dimmer mint; teal links on light; square except photos; 7 grays; no red; shadcn token names kept.
+- Type: IBM type scale instead of browser em sizes. Close to today: h1 stays 28, h2 21 → 20, h3 16.4 → 16, h5/h6 → 12.
+- Code blocks use a phosphor theme (`--code-*`): mint keywords, plus soft cyan, amber, blue and lilac that share mint's lightness and softness (oklch L 0.86, C 0.12). The only non-brand hues in the system, and only inside code.
+
+## Decisions taken for REP-273
+
+- Native Next.js page at `/design-system`, standalone (no site nav or footer), noindex, out of the sitemap and disallowed in robots.txt.
+- Tokens scoped to the page (`[data-design-system]`); `app/globals.css` is unchanged until REP-242.
+- Demos show the newest matching published document in Sanity, of any audience, listed or not; with none, a one-line note. Components with no Sanity content (PageTitle, Typewriter, Sources, LinkList, buttons, feedback) show sample text.
+- `RichText` takes Sanity Portable Text instead of the export's block list.
+- Images load through `/_next/image` so the canvas dither works from any origin. Storing dithered images in Sanity is REP-274.
+
+## Caveats
+
+- `RichText` renders left and right image layouts full width; wrapping text around them with `MediaWrap` is REP-242. Sources and link lists aren't Portable Text blocks yet.
+- `CodeBlock` ignores a code block's language: its tokenizer covers JS/TS and C/C++ (Arduino).
+- `ModelViewer` loads STL files straight from the Sanity CDN, so it only works on origins in the Sanity project's CORS list.
+- Disqus comments and the HubSpot form are placeholders.
+- Components use inline styles and can't do media queries; they wrap with flexbox instead of switching at exactly 1200px.

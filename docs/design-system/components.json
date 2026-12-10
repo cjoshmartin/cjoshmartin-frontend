@@ -1,0 +1,1838 @@
+{
+  "$comment": "Every component of the design system, ported to TSX in components/design-system/ (REP-273). Props come from each port's exported <Name>Props interface; update this file when you change one.",
+  "stylesheet": "components/design-system/tokens.css",
+  "components": [
+    {
+      "name": "Button",
+      "group": "actions",
+      "path": "components/design-system/actions/Button.tsx",
+      "docs": "docs/design-system/components/actions/Button.prompt.md",
+      "description": "Square button: mint primary, white secondary, black outline.",
+      "exports": [
+        "Button"
+      ],
+      "interfaces": [
+        {
+          "name": "ButtonProps",
+          "props": [
+            {
+              "name": "children",
+              "type": "React.ReactNode",
+              "required": true,
+              "doc": "Label. Large buttons capitalize it."
+            },
+            {
+              "name": "variant",
+              "type": "\"primary\" | \"secondary\" | \"outline\"",
+              "required": false,
+              "doc": "Default \"primary\"."
+            },
+            {
+              "name": "size",
+              "type": "\"default\" | \"lg\"",
+              "required": false,
+              "doc": "default: 32px tall, 14px. lg: 36px tall, 18px."
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Renders a link styled as a button."
+            },
+            {
+              "name": "target",
+              "type": "string",
+              "required": false,
+              "doc": "Link target."
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "required": false,
+              "doc": "50% opacity, no pointer events."
+            },
+            {
+              "name": "onClick",
+              "type": "() => void",
+              "required": false,
+              "doc": "Click handler."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false,
+              "doc": "Overrides."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AsciiFluid",
+      "group": "ascii",
+      "path": "components/design-system/ascii/AsciiFluid.tsx",
+      "docs": "docs/design-system/components/ascii/AsciiFluid.prompt.md",
+      "description": "WebGL ASCII-fluid background. Mint glyphs on black that follow the pointer.",
+      "exports": [
+        "AsciiFluid"
+      ],
+      "interfaces": [
+        {
+          "name": "AsciiFluidProps",
+          "props": [
+            {
+              "name": "color",
+              "type": "string",
+              "required": false,
+              "doc": "Ink color (hex). Default #85ffa7 (--ascii-ink)."
+            },
+            {
+              "name": "backgroundColor",
+              "type": "string",
+              "required": false,
+              "doc": "Stage color (hex). Default #000000 (--ascii-paper)."
+            },
+            {
+              "name": "cellSize",
+              "type": "number",
+              "required": false,
+              "doc": "Glyph cell size in px. Site: 12 for the page background, 8 for the header."
+            },
+            {
+              "name": "charset",
+              "type": "string",
+              "required": false,
+              "doc": "Sparse → dense brightness ramp."
+            },
+            {
+              "name": "force",
+              "type": "number",
+              "required": false,
+              "doc": "Trail force. Default 1."
+            },
+            {
+              "name": "dissipation",
+              "type": "number",
+              "required": false,
+              "doc": "How fast trails fade. Default 0.05."
+            },
+            {
+              "name": "brush",
+              "type": "number",
+              "required": false,
+              "doc": "Brush size 0–1. Default 0.55."
+            },
+            {
+              "name": "animate",
+              "type": "boolean",
+              "required": false,
+              "doc": "Ambient swirl when idle. Default true; the header uses false."
+            },
+            {
+              "name": "interactive",
+              "type": "boolean",
+              "required": false,
+              "doc": "Follow the pointer. Default true."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AsciiPortrait",
+      "group": "ascii",
+      "path": "components/design-system/ascii/AsciiPortrait.tsx",
+      "docs": "docs/design-system/components/ascii/AsciiPortrait.prompt.md",
+      "description": "Framed portrait: a photo drawn with the house dither (Floyd–Steinberg, 1px), hover reveals the photo. Falls back to stored ASCII art rows when there is no photo.",
+      "exports": [
+        "AsciiPortrait"
+      ],
+      "interfaces": [
+        {
+          "name": "AsciiPortraitProps",
+          "props": [
+            {
+              "name": "photoUrl",
+              "type": "string",
+              "required": false,
+              "doc": "Photo to dither. Must allow CORS; otherwise the plain photo shows."
+            },
+            {
+              "name": "alt",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Dot color: \"mint\" (default) or \"white\"."
+            },
+            {
+              "name": "position",
+              "type": "string",
+              "required": false,
+              "doc": "Crop focus. Default \"50% 30%\" (faces sit high)."
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "required": false,
+              "doc": "Frame size in px. Testimonials use 208 × 200."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "rows",
+              "type": "[string, string][][]",
+              "required": false,
+              "doc": "Fallback only: rows of [character, hex color] pairs from the testimonial-ascii-art function."
+            },
+            {
+              "name": "fontSize",
+              "type": "number",
+              "required": false,
+              "doc": "Fallback only: 8px with -2px letter spacing."
+            },
+            {
+              "name": "letterSpacing",
+              "type": "number",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PostCard",
+      "group": "cards",
+      "path": "components/design-system/cards/PostCard.tsx",
+      "docs": "docs/design-system/components/cards/PostCard.prompt.md",
+      "description": "Blog list card: mint block with image, title, reading time, date, intro and \"Read More\".",
+      "exports": [
+        "PostCard"
+      ],
+      "interfaces": [
+        {
+          "name": "PostCardProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Post URL."
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Post title (capitalized)."
+            },
+            {
+              "name": "minutes",
+              "type": "number",
+              "required": true,
+              "doc": "Reading time."
+            },
+            {
+              "name": "date",
+              "type": "string",
+              "required": true,
+              "doc": "Formatted like \"July 23, 2025\"."
+            },
+            {
+              "name": "intro",
+              "type": "string",
+              "required": true,
+              "doc": "Summary paragraph."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "480 × 320 image; falls back to the default stock photo."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProjectCard",
+      "group": "cards",
+      "path": "components/design-system/cards/ProjectCard.tsx",
+      "docs": "docs/design-system/components/cards/ProjectCard.prompt.md",
+      "description": "Portfolio list card: mint for client work, white for personal work.",
+      "exports": [
+        "ProjectCard"
+      ],
+      "interfaces": [
+        {
+          "name": "ProjectCardProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Project page, or the project website when external."
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Project name."
+            },
+            {
+              "name": "kind",
+              "type": "\"client\" | \"personal\"",
+              "required": false,
+              "doc": "client = mint, personal = white."
+            },
+            {
+              "name": "external",
+              "type": "boolean",
+              "required": false,
+              "doc": "No case study: links out and labels the image \"View Project Website\"."
+            },
+            {
+              "name": "minutes",
+              "type": "number",
+              "required": false,
+              "doc": "Reading time of the case study."
+            },
+            {
+              "name": "client",
+              "type": "string",
+              "required": false,
+              "doc": "Client name."
+            },
+            {
+              "name": "mediums",
+              "type": "string[]",
+              "required": false,
+              "doc": "e.g. [\"Mobile\"]."
+            },
+            {
+              "name": "technologies",
+              "type": "string[]",
+              "required": false,
+              "doc": "e.g. [\"React Native\", \"SWR\"]."
+            },
+            {
+              "name": "intro",
+              "type": "string",
+              "required": false,
+              "doc": "Summary."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "480 × 320 thumbnail."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProjectTile",
+      "group": "cards",
+      "path": "components/design-system/cards/ProjectTile.tsx",
+      "docs": "docs/design-system/components/cards/ProjectTile.prompt.md",
+      "description": "Small project tile for the home page preview grids.",
+      "exports": [
+        "ProjectTile"
+      ],
+      "interfaces": [
+        {
+          "name": "ProjectTileProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Project page or website."
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "required": true,
+              "doc": "Project name."
+            },
+            {
+              "name": "surface",
+              "type": "\"mint\" | \"paper\"",
+              "required": false,
+              "doc": "Surface behind it: \"mint\" (default; black title underline) or \"paper\" (mint underline)."
+            },
+            {
+              "name": "external",
+              "type": "boolean",
+              "required": false,
+              "doc": "Links to the website; adds the \"View project website ↗\" label."
+            },
+            {
+              "name": "client",
+              "type": "string",
+              "required": false,
+              "doc": "Client name."
+            },
+            {
+              "name": "mediums",
+              "type": "string[]",
+              "required": false,
+              "doc": "Mediums."
+            },
+            {
+              "name": "technologies",
+              "type": "string[]",
+              "required": false,
+              "doc": "Technologies (italic)."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "Preview image, 150px tall."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RecommendedPostCard",
+      "group": "cards",
+      "path": "components/design-system/cards/RecommendedPostCard.tsx",
+      "docs": "docs/design-system/components/cards/RecommendedPostCard.prompt.md",
+      "description": "400 × 500 \"read next\" card at the end of a blog post.",
+      "exports": [
+        "RecommendedPostCard"
+      ],
+      "interfaces": [
+        {
+          "name": "RecommendedPostCardProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Post URL."
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Post title, underlined in mint."
+            },
+            {
+              "name": "minutes",
+              "type": "number",
+              "required": true,
+              "doc": "Reading time."
+            },
+            {
+              "name": "intro",
+              "type": "string",
+              "required": false,
+              "doc": "Clamped to 5 lines."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "Top-half image."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ServiceItem",
+      "group": "cards",
+      "path": "components/design-system/cards/ServiceItem.tsx",
+      "docs": "docs/design-system/components/cards/ServiceItem.prompt.md",
+      "description": "Service row: image beside title, description and an underlined link line.",
+      "exports": [
+        "ServiceItem"
+      ],
+      "interfaces": [
+        {
+          "name": "ServiceItemProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Makes the whole row a link."
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Service name."
+            },
+            {
+              "name": "surface",
+              "type": "\"mint\" | \"paper\"",
+              "required": false,
+              "doc": "Surface behind it: \"mint\" (default; black title underline) or \"paper\" (mint underline)."
+            },
+            {
+              "name": "description",
+              "type": "React.ReactNode",
+              "required": true,
+              "doc": "Paragraph."
+            },
+            {
+              "name": "linkText",
+              "type": "string",
+              "required": false,
+              "doc": "Underlined call to action, e.g. \"Checkout examples of Web Development\"."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "350px wide image."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            },
+            {
+              "name": "reverse",
+              "type": "boolean",
+              "required": false,
+              "doc": "Image on the right (every other row)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AuthorBio",
+      "group": "content",
+      "path": "components/design-system/content/AuthorBio.tsx",
+      "docs": "docs/design-system/components/content/AuthorBio.prompt.md",
+      "description": "Mint author box shown after a blog post.",
+      "exports": [
+        "AuthorBio"
+      ],
+      "interfaces": [
+        {
+          "name": "AuthorBioProps",
+          "props": [
+            {
+              "name": "name",
+              "type": "string",
+              "required": true,
+              "doc": "Full name."
+            },
+            {
+              "name": "jobTitle",
+              "type": "string",
+              "required": true,
+              "doc": "e.g. \"React.JS Developer\"."
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "required": false,
+              "doc": "Shown as a black mailto link."
+            },
+            {
+              "name": "location",
+              "type": "string",
+              "required": false,
+              "doc": "e.g. \"Fishers, Indiana\"."
+            },
+            {
+              "name": "bio",
+              "type": "React.ReactNode",
+              "required": false,
+              "doc": "Short bio."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "Square photo, 300px, rounded 1rem."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            },
+            {
+              "name": "imageTreatment",
+              "type": "\"photo\" | \"dither\"",
+              "required": false,
+              "doc": "\"dither\" (default): 1-bit mint-on-black pixels, hover shows the photo. \"photo\": the plain image."
+            },
+            {
+              "name": "dither",
+              "type": "Record<string, unknown>",
+              "required": false,
+              "doc": "Extra DitheredImage props (pixelSize, algorithm, ink, paper, invert…)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CodeBlock",
+      "group": "content",
+      "path": "components/design-system/content/CodeBlock.tsx",
+      "docs": "docs/design-system/components/content/CodeBlock.prompt.md",
+      "description": "Code block in the phosphor theme (--code-* tokens), with line numbers.",
+      "exports": [
+        "CodeBlock"
+      ],
+      "interfaces": [
+        {
+          "name": "CodeBlockProps",
+          "props": [
+            {
+              "name": "code",
+              "type": "string",
+              "required": true,
+              "doc": "Source text."
+            },
+            {
+              "name": "showLineNumbers",
+              "type": "boolean",
+              "required": false,
+              "doc": "Default true."
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "required": false,
+              "doc": "The language a Sanity code block stores (for example \"javascript\" or \"cpp\"). Accepted and ignored for now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MediaWrap",
+      "group": "content",
+      "path": "components/design-system/content/MediaWrap.tsx",
+      "docs": "docs/design-system/components/content/MediaWrap.prompt.md",
+      "description": "Text that wraps around an image or video (left, right) or sits below it (full), laid out with Pretext.",
+      "exports": [
+        "MediaWrap"
+      ],
+      "interfaces": [
+        {
+          "name": "MediaWrapProps",
+          "props": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "doc": "Paragraph text that flows around the media."
+            },
+            {
+              "name": "align",
+              "type": "\"left\" | \"right\" | \"full\"",
+              "required": false,
+              "doc": "\"left\" | \"right\": media on that side, text wraps around it. \"full\": media spans the column, text below."
+            },
+            {
+              "name": "kind",
+              "type": "\"image\" | \"video\"",
+              "required": false,
+              "doc": "\"image\" (dithered via SiteImage) or \"video\" (muted autoplay loop)."
+            },
+            {
+              "name": "src",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "alt",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "caption",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "mediaWidth",
+              "type": "number",
+              "required": false,
+              "doc": "Media width: a fraction of the column (0–1, default 0.42) or px. Ignored for \"full\"."
+            },
+            {
+              "name": "mediaHeight",
+              "type": "number",
+              "required": false,
+              "doc": "Media height in px. Default 220."
+            },
+            {
+              "name": "gap",
+              "type": "number",
+              "required": false,
+              "doc": "Gap between media and text, px. Default 24."
+            },
+            {
+              "name": "startLine",
+              "type": "number",
+              "required": false,
+              "doc": "Left/right: lines of text before the media starts, so text runs above, beside and below it. Default 0."
+            },
+            {
+              "name": "textBefore",
+              "type": "string",
+              "required": false,
+              "doc": "Full: a paragraph above the media (text is below)."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Dither dot color for images."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PageTitle",
+      "group": "content",
+      "path": "components/design-system/content/PageTitle.tsx",
+      "docs": "docs/design-system/components/content/PageTitle.prompt.md",
+      "description": "h1 on a black chip, for list pages.",
+      "exports": [
+        "PageTitle"
+      ],
+      "interfaces": [
+        {
+          "name": "PageTitleProps",
+          "props": [
+            {
+              "name": "children",
+              "type": "React.ReactNode",
+              "required": true,
+              "doc": "Title text."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PostMeta",
+      "group": "content",
+      "path": "components/design-system/content/PostMeta.tsx",
+      "docs": "docs/design-system/components/content/PostMeta.prompt.md",
+      "description": "Small meta line: items separated by a gray asterisk.",
+      "exports": [
+        "PostMeta"
+      ],
+      "interfaces": [
+        {
+          "name": "PostMetaProps",
+          "props": [
+            {
+              "name": "items",
+              "type": "React.ReactNode[]",
+              "required": true,
+              "doc": "e.g. [\"June 04, 2024\", \"read in 2 minutes\"]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProfileIntro",
+      "group": "content",
+      "path": "components/design-system/content/ProfileIntro.tsx",
+      "docs": "docs/design-system/components/content/ProfileIntro.prompt.md",
+      "description": "Home page \"Who Am I?\" intro with photo and bracket links.",
+      "exports": [
+        "ProfileIntro"
+      ],
+      "interfaces": [
+        {
+          "name": "ProfileIntroProps",
+          "props": [
+            {
+              "name": "firstName",
+              "type": "string",
+              "required": true,
+              "doc": "First name."
+            },
+            {
+              "name": "lastName",
+              "type": "string",
+              "required": true,
+              "doc": "Last name."
+            },
+            {
+              "name": "jobTitle",
+              "type": "string",
+              "required": true,
+              "doc": "Title."
+            },
+            {
+              "name": "location",
+              "type": "string",
+              "required": true,
+              "doc": "Location."
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "required": false,
+              "doc": "Inline bracket mailto link."
+            },
+            {
+              "name": "github",
+              "type": "string",
+              "required": false,
+              "doc": "Inline bracket link."
+            },
+            {
+              "name": "bio",
+              "type": "React.ReactNode",
+              "required": false,
+              "doc": "Paragraphs."
+            },
+            {
+              "name": "image",
+              "type": "string",
+              "required": false,
+              "doc": "Portrait, 35rem tall, max 380px wide, rounded."
+            },
+            {
+              "name": "imageAlt",
+              "type": "string",
+              "required": false,
+              "doc": "Alt text."
+            },
+            {
+              "name": "imageTreatment",
+              "type": "\"photo\" | \"dither\"",
+              "required": false,
+              "doc": "\"dither\" (default): 1-bit mint-on-black pixels, hover shows the photo. \"photo\": the plain image."
+            },
+            {
+              "name": "dither",
+              "type": "Record<string, unknown>",
+              "required": false,
+              "doc": "Extra DitheredImage props (pixelSize, algorithm, ink, paper, invert…)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RichText",
+      "group": "content",
+      "path": "components/design-system/content/RichText.tsx",
+      "docs": "docs/design-system/components/content/RichText.prompt.md",
+      "description": "Post body renderer for Sanity Portable Text: paragraphs, anchored headings, code, images, video, YouTube embeds, 3D models and dividers.",
+      "exports": [
+        "RichText"
+      ],
+      "interfaces": [
+        {
+          "name": "RichTextProps",
+          "props": [
+            {
+              "name": "value",
+              "type": "PortableTextBodyValue",
+              "required": true,
+              "doc": "A Portable Text body (blog post, project or flex page `body`), as portableTextItemProjection in sanity/lib/queries.ts projects it, with or without stega."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sources",
+      "group": "content",
+      "path": "components/design-system/content/Sources.tsx",
+      "docs": "docs/design-system/components/content/Sources.prompt.md",
+      "description": "Sources list at the end of a blog post (#sources), plus Cite for inline [n] markers that jump to it.",
+      "exports": [
+        "Sources",
+        "Cite",
+        "LinkList",
+        "shortUrl"
+      ],
+      "interfaces": [
+        {
+          "name": "SourceItem",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "url",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "publisher",
+              "type": "string",
+              "required": false,
+              "doc": "Who published it, e.g. \"Bluetooth SIG\"."
+            },
+            {
+              "name": "note",
+              "type": "string",
+              "required": false,
+              "doc": "Short note on what it backs up."
+            },
+            {
+              "name": "cited",
+              "type": "boolean",
+              "required": false,
+              "doc": "false hides the \"↩ back\" back-link when nothing in the post cites it."
+            }
+          ]
+        },
+        {
+          "name": "SourcesProps",
+          "props": [
+            {
+              "name": "items",
+              "type": "SourceItem[]",
+              "required": true
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "doc": "Heading. Default \"Sources\"."
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "required": false,
+              "doc": "Anchor id. Default \"sources\"."
+            }
+          ]
+        },
+        {
+          "name": "LinkListProps",
+          "props": [
+            {
+              "name": "items",
+              "type": "{ title: string",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": false,
+              "doc": "Small gray label above, e.g. \"Code\"."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Typewriter",
+      "group": "content",
+      "path": "components/design-system/content/Typewriter.tsx",
+      "docs": "docs/design-system/components/content/Typewriter.prompt.md",
+      "description": "Text that types itself out with a blinking \"|\" cursor.",
+      "exports": [
+        "Typewriter"
+      ],
+      "interfaces": [
+        {
+          "name": "TypewriterProps",
+          "props": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "doc": "Text to type."
+            },
+            {
+              "name": "speed",
+              "type": "number",
+              "required": false,
+              "doc": "ms per character. Default 100."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "WrapText",
+      "group": "content",
+      "path": "components/design-system/content/WrapText.tsx",
+      "docs": "docs/design-system/components/content/WrapText.prompt.md",
+      "description": "Text wrapping measured with Pretext: balanced titles, clamped intros with \"…\", shrink-wrapped labels.",
+      "exports": [
+        "WrapText"
+      ],
+      "interfaces": [
+        {
+          "name": "WrapTextProps",
+          "props": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "doc": "Plain text to lay out."
+            },
+            {
+              "name": "mode",
+              "type": "\"balance\" | \"clamp\" | \"shrink\"",
+              "required": false,
+              "doc": "\"balance\" (default): even lines, no lone last word. \"clamp\": at most `lines` lines ending in \"…\". \"shrink\": hug the widest line."
+            },
+            {
+              "name": "lines",
+              "type": "number",
+              "required": false,
+              "doc": "Line limit for \"clamp\". Default 3."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Banner",
+      "group": "feedback",
+      "path": "components/design-system/feedback/Banner.tsx",
+      "docs": "docs/design-system/components/feedback/Banner.prompt.md",
+      "description": "Full-width sticky notice bar (e.g. \"This page is unlisted\").",
+      "exports": [
+        "Banner"
+      ],
+      "interfaces": [
+        {
+          "name": "BannerProps",
+          "props": [
+            {
+              "name": "children",
+              "type": "React.ReactNode",
+              "required": false,
+              "doc": "Message. Defaults to the unlisted-page notice."
+            },
+            {
+              "name": "sticky",
+              "type": "boolean",
+              "required": false,
+              "doc": "Stick to the top. Default true."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ProgressBar",
+      "group": "feedback",
+      "path": "components/design-system/feedback/ProgressBar.tsx",
+      "docs": "docs/design-system/components/feedback/ProgressBar.prompt.md",
+      "description": "Mint timer bar that fills over a set time (testimonial rotation, kiosk).",
+      "exports": [
+        "ProgressBar"
+      ],
+      "interfaces": [
+        {
+          "name": "ProgressBarProps",
+          "props": [
+            {
+              "name": "duration",
+              "type": "number",
+              "required": false,
+              "doc": "Seconds to fill. Default 30 (testimonials); the kiosk uses 15."
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "required": false,
+              "doc": "0–1 for a static bar instead of the timer."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "required": false,
+              "doc": "px. 16 for testimonials, 20 for the kiosk."
+            },
+            {
+              "name": "track",
+              "type": "boolean",
+              "required": false,
+              "doc": "Show the 15% black track. Default true."
+            },
+            {
+              "name": "loop",
+              "type": "boolean",
+              "required": false,
+              "doc": "Start over each time the bar fills (onComplete still fires every lap). Default false."
+            },
+            {
+              "name": "onComplete",
+              "type": "() => void",
+              "required": false,
+              "doc": "Called when the bar fills."
+            },
+            {
+              "name": "cycleKey",
+              "type": "string | number",
+              "required": false,
+              "doc": "Change to restart the timer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Spinner",
+      "group": "feedback",
+      "path": "components/design-system/feedback/Spinner.tsx",
+      "docs": "docs/design-system/components/feedback/Spinner.prompt.md",
+      "description": "Pixel-ring loader: a mint arc chasing around 16 square dots.",
+      "exports": [
+        "Spinner"
+      ],
+      "interfaces": [
+        {
+          "name": "SpinnerProps",
+          "props": [
+            {
+              "name": "size",
+              "type": "\"page\" | \"small\"",
+              "required": false,
+              "doc": "page: 70px ring centered in an 80vh box (page loads). small: the same ring at 40% (28px), centered in its parent (image placeholders)."
+            },
+            {
+              "name": "height",
+              "type": "number | string",
+              "required": false,
+              "doc": "Override the box height (page size only fills 80vh by default)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ClearFiltersButton",
+      "group": "filters",
+      "path": "components/design-system/filters/ClearFiltersButton.tsx",
+      "docs": "docs/design-system/components/filters/ClearFiltersButton.prompt.md",
+      "description": "White \"Clear Filters\" bar with a circle-x icon.",
+      "exports": [
+        "ClearFiltersButton"
+      ],
+      "interfaces": [
+        {
+          "name": "ClearFiltersButtonProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Default \"/projects\"."
+            },
+            {
+              "name": "onClick",
+              "type": "() => void",
+              "required": false,
+              "doc": "Click handler (prevents navigation)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tag",
+      "group": "filters",
+      "path": "components/design-system/filters/Tag.tsx",
+      "docs": "docs/design-system/components/filters/Tag.prompt.md",
+      "description": "Filter tag link with an optional count, e.g. \"Next.JS(2)\".",
+      "exports": [
+        "Tag"
+      ],
+      "interfaces": [
+        {
+          "name": "TagProps",
+          "props": [
+            {
+              "name": "label",
+              "type": "string",
+              "required": true,
+              "doc": "Tag name."
+            },
+            {
+              "name": "count",
+              "type": "number",
+              "required": false,
+              "doc": "Number of matching items, shown in parentheses."
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "required": false,
+              "doc": "Selected: mint fill, black text."
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Filter URL."
+            },
+            {
+              "name": "onClick",
+              "type": "() => void",
+              "required": false,
+              "doc": "Click handler (prevents navigation)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TagFilter",
+      "group": "filters",
+      "path": "components/design-system/filters/TagFilter.tsx",
+      "docs": "docs/design-system/components/filters/TagFilter.prompt.md",
+      "description": "Labelled row of filter tags (\"Medium:\", \"Technologies:\").",
+      "exports": [
+        "TagFilter"
+      ],
+      "interfaces": [
+        {
+          "name": "TagFilterProps",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Group label, shown with a trailing colon."
+            },
+            {
+              "name": "tags",
+              "type": "Record<string, number>",
+              "required": true,
+              "doc": "Tag → count. Sorted by count, top 10."
+            },
+            {
+              "name": "selected",
+              "type": "string | null",
+              "required": false,
+              "doc": "Active tag; \"All\" is active when empty."
+            },
+            {
+              "name": "onSelect",
+              "type": "(tag: string | null) => void",
+              "required": false,
+              "doc": "Called with the tag, or null for All."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DitheredImage",
+      "group": "media",
+      "path": "components/design-system/media/DitheredImage.tsx",
+      "docs": "docs/design-system/components/media/DitheredImage.prompt.md",
+      "description": "A photo redrawn as a 1px Floyd–Steinberg stipple, mint on black. Hover reveals the real photo.",
+      "exports": [
+        "DitheredImage"
+      ],
+      "interfaces": [
+        {
+          "name": "DitheredImageProps",
+          "props": [
+            {
+              "name": "src",
+              "type": "string",
+              "required": true,
+              "doc": "Image URL. Must allow CORS (Sanity CDN does); otherwise the plain photo shows."
+            },
+            {
+              "name": "alt",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "width",
+              "type": "number | string",
+              "required": false,
+              "doc": "CSS width. Default \"100%\"."
+            },
+            {
+              "name": "height",
+              "type": "number | string",
+              "required": false,
+              "doc": "CSS height. Default 320."
+            },
+            {
+              "name": "pixelSize",
+              "type": "number",
+              "required": false,
+              "doc": "Size of one dither pixel in CSS px. Default 1 (fine stipple, the house style); 2–3 grainier, 4–5 chunky."
+            },
+            {
+              "name": "algorithm",
+              "type": "\"atkinson\" | \"floyd-steinberg\" | \"bayer\"",
+              "required": false,
+              "doc": "\"floyd-steinberg\" (default, fine grain), \"atkinson\" (crisp), \"bayer\" (regular crosshatch)."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Dot color: \"mint\" (default) or \"white\"."
+            },
+            {
+              "name": "ink",
+              "type": "string",
+              "required": false,
+              "doc": "Custom dot color; overrides tone."
+            },
+            {
+              "name": "paper",
+              "type": "string",
+              "required": false,
+              "doc": "Background color. Default var(--black)."
+            },
+            {
+              "name": "mode",
+              "type": "\"mono\" | \"color\"",
+              "required": false,
+              "doc": "\"mono\": ink on paper. \"color\": lit pixels keep the photo's hue."
+            },
+            {
+              "name": "gamma",
+              "type": "number",
+              "required": false,
+              "doc": "Midtone curve after auto-levels. Above 1 darkens (sparser ink). Default 1.6, or 1 with invert."
+            },
+            {
+              "name": "vignette",
+              "type": "number",
+              "required": false,
+              "doc": "0–1. Fades the edges to the paper color so bright backdrops don't flood the frame. Default 0.7, or 0 with invert."
+            },
+            {
+              "name": "levelsFrom",
+              "type": "\"center\" | \"full\"",
+              "required": false,
+              "doc": "Where exposure is measured: \"center\" (default, the face in a portrait) or \"full\" (the whole image)."
+            },
+            {
+              "name": "detail",
+              "type": "number",
+              "required": false,
+              "doc": "Local contrast, 0–2. Keeps facial features against bright or dark backdrops. Default 0.8."
+            },
+            {
+              "name": "contrast",
+              "type": "number",
+              "required": false,
+              "doc": "Contrast multiplier. Default 1.1."
+            },
+            {
+              "name": "brightness",
+              "type": "number",
+              "required": false,
+              "doc": "Brightness offset, -0.5 to 0.5. Default 0."
+            },
+            {
+              "name": "invert",
+              "type": "boolean",
+              "required": false,
+              "doc": "Swap light and dark (use for dark ink on light paper)."
+            },
+            {
+              "name": "reveal",
+              "type": "boolean",
+              "required": false,
+              "doc": "Hovering (or touching) reveals the real photo with a stepped fade: 6 hard steps over 0.6s. Default true."
+            },
+            {
+              "name": "revealed",
+              "type": "boolean",
+              "required": false,
+              "doc": "Show the photo now, e.g. while a parent card is hovered. Uses the same stepped fade."
+            },
+            {
+              "name": "radius",
+              "type": "number | string",
+              "required": false,
+              "doc": "Corner radius. Photos use var(--radius-photo)."
+            },
+            {
+              "name": "position",
+              "type": "string",
+              "required": false,
+              "doc": "Crop focus, like object-position. Default \"50% 50%\"."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ModelViewer",
+      "group": "media",
+      "path": "components/design-system/media/ModelViewer.tsx",
+      "docs": "docs/design-system/components/media/ModelViewer.prompt.md",
+      "description": "STL model viewer styled as a CRT terminal: powers on when scrolled into view, types boot text while the model loads, then shows a glowing wireframe with a draggable rotation bar.",
+      "exports": [
+        "ModelViewer"
+      ],
+      "interfaces": [
+        {
+          "name": "ModelViewerProps",
+          "props": [
+            {
+              "name": "src",
+              "type": "string",
+              "required": true,
+              "doc": "URL of an .stl file (ASCII or binary). Must allow CORS. Loaded only once the viewer is visible."
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "required": false,
+              "doc": "File name shown in the boot text. Default: taken from src."
+            },
+            {
+              "name": "height",
+              "type": "number",
+              "required": false,
+              "doc": "Screen height in px. Default 440."
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "required": false,
+              "doc": "Mesh scale. Default: fit the model to the screen."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Phosphor color: \"mint\" (default) or \"white\". Colors the tube glow, boot text, bar and wireframe."
+            },
+            {
+              "name": "ink",
+              "type": "string",
+              "required": false,
+              "doc": "Custom phosphor color; overrides tone."
+            },
+            {
+              "name": "speed",
+              "type": "number",
+              "required": false,
+              "doc": "Auto-spin speed in radians per frame. Default 0.004 (about 26s per turn)."
+            },
+            {
+              "name": "caption",
+              "type": "string",
+              "required": false,
+              "doc": "Italic line under the screen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SiteImage",
+      "group": "media",
+      "path": "components/design-system/media/SiteImage.tsx",
+      "docs": "docs/design-system/components/media/SiteImage.prompt.md",
+      "description": "The one image primitive: dithered (house style) or plain, following the IMAGE_STYLE switch.",
+      "exports": [
+        "SiteImage"
+      ],
+      "interfaces": [
+        {
+          "name": "SiteImageProps",
+          "props": [
+            {
+              "name": "src",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "alt",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "width",
+              "type": "number | string",
+              "required": false
+            },
+            {
+              "name": "height",
+              "type": "number | string",
+              "required": false
+            },
+            {
+              "name": "radius",
+              "type": "number | string",
+              "required": false
+            },
+            {
+              "name": "position",
+              "type": "string",
+              "required": false,
+              "doc": "Crop focus, like object-position."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Dither dot color: \"mint\" (default) or \"white\"."
+            },
+            {
+              "name": "treatment",
+              "type": "\"dither\" | \"photo\"",
+              "required": false,
+              "doc": "Force \"dither\" or \"photo\" for this image, ignoring the global switch."
+            },
+            {
+              "name": "revealed",
+              "type": "boolean",
+              "required": false,
+              "doc": "Show the photo now (pass the parent card's hover state)."
+            },
+            {
+              "name": "dither",
+              "type": "Record<string, unknown>",
+              "required": false,
+              "doc": "Extra DitheredImage props."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BackLink",
+      "group": "navigation",
+      "path": "components/design-system/navigation/BackLink.tsx",
+      "docs": "docs/design-system/components/navigation/BackLink.prompt.md",
+      "description": "Sticky \"<<< Go back\" link used at the top of project pages.",
+      "exports": [
+        "BackLink"
+      ],
+      "interfaces": [
+        {
+          "name": "BackLinkProps",
+          "props": [
+            {
+              "name": "href",
+              "type": "string",
+              "required": false,
+              "doc": "Where to go back to. Default \"/projects\"."
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": false,
+              "doc": "Default \"<<< Go back\"."
+            },
+            {
+              "name": "sticky",
+              "type": "boolean",
+              "required": false,
+              "doc": "Stick to the top while scrolling. Default true; the site turns it off below 1200px."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BracketLink",
+      "group": "navigation",
+      "path": "components/design-system/navigation/BracketLink.tsx",
+      "docs": "docs/design-system/components/navigation/BracketLink.prompt.md",
+      "description": "A link written in square brackets: the site's signature link style.",
+      "exports": [
+        "BracketLink"
+      ],
+      "interfaces": [
+        {
+          "name": "BracketLinkProps",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": true,
+              "doc": "Link text, without brackets."
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "variant",
+              "type": "\"nav\" | \"inline\"",
+              "required": false,
+              "doc": "\"nav\": padded block link, used in the header. \"inline\": [ link ] inside text. Default \"nav\"."
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "required": false,
+              "doc": "Current page. Drops the brackets and sits on mint. Nav only."
+            },
+            {
+              "name": "visited",
+              "type": "boolean",
+              "required": false,
+              "doc": "Render with the visited color."
+            },
+            {
+              "name": "state",
+              "type": "\"default\" | \"hover\" | \"active\" | \"visited\"",
+              "required": false,
+              "doc": "Force a state for documentation."
+            },
+            {
+              "name": "onLight",
+              "type": "boolean",
+              "required": false,
+              "doc": "Inline links on mint or white surfaces use the teal link tokens."
+            },
+            {
+              "name": "external",
+              "type": "boolean",
+              "required": false,
+              "doc": "Open in a new tab."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SiteFooter",
+      "group": "navigation",
+      "path": "components/design-system/navigation/SiteFooter.tsx",
+      "docs": "docs/design-system/components/navigation/SiteFooter.prompt.md",
+      "description": "The one-line site footer on a black chip.",
+      "exports": [
+        "SiteFooter"
+      ],
+      "interfaces": [
+        {
+          "name": "SiteFooterProps",
+          "props": [
+            {
+              "name": "year",
+              "type": "number",
+              "required": false,
+              "doc": "Copyright year. Default: current year."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SiteHeader",
+      "group": "navigation",
+      "path": "components/design-system/navigation/SiteHeader.tsx",
+      "docs": "docs/design-system/components/navigation/SiteHeader.prompt.md",
+      "description": "Sticky black site header: ASCII-fluid background and centered bracket-link nav.",
+      "exports": [
+        "SiteHeader"
+      ],
+      "interfaces": [
+        {
+          "name": "SiteHeaderProps",
+          "props": [
+            {
+              "name": "links",
+              "type": "{ title: string",
+              "required": false,
+              "doc": "Nav items. Default Home, Portfolio, Blog."
+            },
+            {
+              "name": "activeHref",
+              "type": "string",
+              "required": false,
+              "doc": "href of the current page; that link renders active."
+            },
+            {
+              "name": "showAscii",
+              "type": "boolean",
+              "required": false,
+              "doc": "Mint ASCII-fluid background (8px cells, reacts to the pointer). Default true."
+            },
+            {
+              "name": "sticky",
+              "type": "boolean",
+              "required": false,
+              "doc": "position: sticky; top: 0. Default true."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TableOfContents",
+      "group": "navigation",
+      "path": "components/design-system/navigation/TableOfContents.tsx",
+      "docs": "docs/design-system/components/navigation/TableOfContents.prompt.md",
+      "description": "Sticky outline of a post's headings, shown beside long blog posts.",
+      "exports": [
+        "TableOfContents"
+      ],
+      "interfaces": [
+        {
+          "name": "TableOfContentsProps",
+          "props": [
+            {
+              "name": "headings",
+              "type": "{ id: string",
+              "required": true,
+              "doc": "Headings in order. level 1–6 indents 20px per level."
+            },
+            {
+              "name": "top",
+              "type": "number",
+              "required": false,
+              "doc": "Sticky offset in px. Default 100."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Testimonial",
+      "group": "testimonial",
+      "path": "components/design-system/testimonial/Testimonial.tsx",
+      "docs": "docs/design-system/components/testimonial/Testimonial.prompt.md",
+      "description": "White testimonial card with ASCII portrait, attribution line and quote.",
+      "exports": [
+        "Testimonial"
+      ],
+      "interfaces": [
+        {
+          "name": "TestimonialProps",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": false,
+              "doc": "Section heading, e.g. \"What People Have To Say,\"."
+            },
+            {
+              "name": "firstName",
+              "type": "string",
+              "required": true,
+              "doc": "First name."
+            },
+            {
+              "name": "lastName",
+              "type": "string",
+              "required": true,
+              "doc": "Last name."
+            },
+            {
+              "name": "jobTitle",
+              "type": "string",
+              "required": true,
+              "doc": "e.g. \"Partner @ NextMe\"."
+            },
+            {
+              "name": "relationship",
+              "type": "string",
+              "required": true,
+              "doc": "e.g. \"Client\" (capitalized)."
+            },
+            {
+              "name": "link",
+              "type": "string",
+              "required": false,
+              "doc": "Profile URL on the name."
+            },
+            {
+              "name": "body",
+              "type": "React.ReactNode",
+              "required": true,
+              "doc": "The quote."
+            },
+            {
+              "name": "art",
+              "type": "[string, string][][]",
+              "required": false,
+              "doc": "Fallback ASCII rows, used only when there is no photo."
+            },
+            {
+              "name": "tone",
+              "type": "\"mint\" | \"white\"",
+              "required": false,
+              "doc": "Portrait dot color: \"mint\" (default) or \"white\"."
+            },
+            {
+              "name": "photo",
+              "type": "string",
+              "required": false,
+              "doc": "Photo: dithered in the frame, revealed on hover."
+            },
+            {
+              "name": "hideImage",
+              "type": "boolean",
+              "required": false,
+              "doc": "/screen hides the portrait and the job title."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "agentGuide": "docs/design-system/AGENTS.md"
+}

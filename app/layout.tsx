@@ -13,12 +13,13 @@ import { config } from "@fortawesome/fontawesome-svg-core";
 import AnimationContainer from './components/layout/AnimationContainer';
 import LoaderContainer from './components/Loader/LoaderContainer';
 import LazyAsciiFluid from './components/layout/LazyAsciiFluid';
-import { draftMode } from 'next/headers';
+import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
 import { SanityLive } from '@/sanity/lib/live';
 import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
 import { LOCALE, SITE_URL } from '@/lib/seo';
 import { getSiteSettings } from '@/sanity/lib/siteSettings';
+import { showsSiteFooter } from '@/lib/siteChrome';
 
 config.autoAddCss = false;
 
@@ -27,6 +28,8 @@ const inter = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["100", "200", "300", "400", "500", "600", "700"],
   display: 'swap',
+  // Lets the design system's tokens name this font (`--font-mono` in components/design-system/tokens.css).
+  variable: '--font-ibm-plex-mono',
 });
 
 
@@ -67,10 +70,12 @@ export default async function RootLayout({
   children: React.ReactNode
 }) {
   const { isEnabled: isDraftMode } = await draftMode();
+  // Set by proxy.ts on every request. Standalone pages (lib/siteChrome.ts) have no site footer.
+  const pathname = (await headers()).get('x-pathname') ?? '/';
 
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body className={`${inter.className} ${inter.variable}`}>
         <LazyAsciiFluid
           className="fixed inset-0 -z-10"
           theme="dark"
@@ -88,7 +93,7 @@ export default async function RootLayout({
               <LoaderContainer>
                 <AnimationContainer>
                   {children}
-                  <Footer />
+                  {showsSiteFooter(pathname) && <Footer />}
                 </AnimationContainer>
               </LoaderContainer>
               </div>

@@ -3,6 +3,7 @@ import styles from './layout.module.css';
 import { generateClassList } from '@/app/projects/__components/generateClassList';
 import { ProjectNavLink } from './ProjectNavLink';
 import LazyAsciiFluid from './LazyAsciiFluid';
+import { showsSiteNav } from '@/lib/siteChrome';
 
 interface NavLinkProps {
     title: string,
@@ -34,7 +35,7 @@ export function NavLink({title, link, external=false, isActive}: NavLinkProps ){
 export default async function Nav () {
     const pathname = (await headers()).get('x-pathname') ?? '/';
 
-    if (pathname.includes('screen')) {
+    if (!showsSiteNav(pathname)) {
       return null;
     }
 
