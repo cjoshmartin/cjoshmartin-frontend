@@ -24,7 +24,7 @@ export interface TestimonialProps {
   body: ReactNode
   /** Fallback ASCII rows, used only when there is no photo. */
   art?: [string, string][][]
-  /** Portrait dot color: "mint" (default) or "white". */
+  /** Portrait dot color: picked from the block around it by default (white on mint, mint on white), or "mint" or "white". */
   tone?: 'mint' | 'white'
   /** Photo: dithered in the frame, revealed on hover. */
   photo?: string
@@ -43,7 +43,7 @@ function nameAlt(firstName: string, lastName: string): string {
   return [stegaClean(firstName), stegaClean(lastName)].filter(Boolean).join(' ')
 }
 
-export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone = 'mint', hideImage = false }: TestimonialProps) {
+export function Testimonial({ title, firstName, lastName, jobTitle, relationship, link, body, art = [], photo, photoAlt, tone, hideImage = false }: TestimonialProps) {
   const sep = <h3 style={{ margin: 0 }}>{'//'}</h3>
   return (
     <div style={{ width: '100%', padding: 'var(--space-4)', color: 'var(--black)' }}>

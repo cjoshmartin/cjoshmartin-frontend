@@ -13,7 +13,7 @@ export interface AsciiPortraitProps {
   /** Photo to dither. Sanity CDN photos load through the site's own origin (media/imageSrc.ts). */
   photoUrl?: string
   alt?: string
-  /** Dot color: "mint" (default) or "white". */
+  /** Dot color: picked from the block around the portrait by default (white on mint, mint on white), or "mint" or "white". */
   tone?: 'mint' | 'white'
   /** Crop focus. Default "50% 30%" (faces sit high). */
   position?: string
@@ -27,7 +27,7 @@ export interface AsciiPortraitProps {
   letterSpacing?: number
 }
 
-export function AsciiPortrait({ rows = [], photoUrl, alt = '', width = 208, height = 200, tone = 'mint', position = '50% 30%', fontSize = 8, letterSpacing = -2 }: AsciiPortraitProps) {
+export function AsciiPortrait({ rows = [], photoUrl, alt = '', width = 208, height = 200, tone, position = '50% 30%', fontSize = 8, letterSpacing = -2 }: AsciiPortraitProps) {
   const frame: CSSProperties = { position: 'relative', minWidth: width, width, height, borderWidth: '4px 6px', borderStyle: 'solid', borderColor: 'var(--black)', backgroundColor: 'var(--black)', boxSizing: 'border-box', overflow: 'hidden', flexShrink: 0 }
   if (photoUrl) {
     return (

@@ -94,7 +94,7 @@ export function MediaWrap({
   mediaWidth = 0.42,
   mediaHeight = 220,
   gap = 24,
-  tone = 'mint',
+  tone,
   startLine = 0,
   textBefore,
   children,

@@ -183,7 +183,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "position",
@@ -1381,9 +1381,9 @@
             },
             {
               "name": "tone",
-              "type": "\"mint\" | \"white\"",
+              "type": "\"auto\" | \"mint\" | \"white\"",
               "required": false,
-              "doc": "Dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "ink",
@@ -1591,7 +1591,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Dither dot color: \"mint\" (default) or \"white\"."
+              "doc": "Dither dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "treatment",
@@ -1909,7 +1909,7 @@
               "name": "tone",
               "type": "\"mint\" | \"white\"",
               "required": false,
-              "doc": "Portrait dot color: \"mint\" (default) or \"white\"."
+              "doc": "Portrait dot color: picked from the block around it by default: white on a mint block, mint on a white or black one (surfaceTone.ts). Or \"mint\" or \"white\" to force one."
             },
             {
               "name": "photo",
