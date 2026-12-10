@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image, { ImageProps } from 'next/image'
-import Loader from '@/app/components/Loader/Loader'
+import { Spinner } from '@/components/design-system/feedback/Spinner'
 
 interface LoadingImageProps extends ImageProps {
   wrapperStyle?: React.CSSProperties
@@ -34,7 +34,7 @@ export default function LoadingImage({ wrapperStyle, style, onLoad, onError, ...
       />
       {!loaded && (
         <div style={{ position: 'absolute', inset: 0 }}>
-          <Loader size="small" />
+          <Spinner size="small" />
         </div>
       )}
     </div>

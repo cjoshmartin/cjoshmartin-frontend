@@ -18,7 +18,7 @@ import { TokenMap } from '../app/design-system/sections/TokenMap.tsx'
 import { mediaWrapHeight } from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
-import { isStandalonePage, showsSiteFooter, showsSiteNav } from '../lib/siteChrome.ts'
+import { isStandalonePage, showsSiteFooter, showsSiteNav, siteNavLinks } from '../lib/siteChrome.ts'
 
 const ROOT = join(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -183,7 +183,8 @@ describe('the page is hidden', () => {
 
   it('is not in the sitemap or the nav', () => {
     assert.doesNotMatch(read('app/sitemap.ts'), /design-system/)
-    assert.doesNotMatch(read('app/components/layout/Nav.tsx'), /\/design-system/)
+    assert.ok(siteNavLinks('/').every((link) => !link.href.startsWith('/design-system')))
+    assert.doesNotMatch(read('components/design-system/navigation/SiteHeader.tsx'), /\/design-system/)
   })
 })
 

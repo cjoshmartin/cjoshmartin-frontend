@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { AuthorInfo } from "@/app/blog/[slug]/AuthorInfo/AuthorInfo";
 import Comments from "@/app/blog/[slug]/Comments";
 import HeaderGenerator from "@/app/components/HeaderGenerator";
-import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner';
+import { Banner } from '@/components/design-system/feedback/Banner';
 import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody';
 import { tagTitles } from '@/app/components/PortfolioPreview/tagTitles';
 import { toTestimonialViews } from '@/app/components/Testimonial/testimonialView';
@@ -126,7 +126,7 @@ export default async function Page(props: Props) {
           })}
         />
       )}
-      {isUnlisted && <UnlistedBanner />}
+      {isUnlisted && <Banner />}
       <GoBackLink href={"/projects"} />
       <HeaderGenerator
         className={styles.headerImage}

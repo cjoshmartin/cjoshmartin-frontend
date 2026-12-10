@@ -1,5 +1,5 @@
 /*
- * Site footer, from app/components/layout/Footer.tsx: one centered line on a black chip over the
+ * Site footer, from app/components/layout/Footer.tsx (replaced by this in REP-242): one centered line on a black chip over the
  * ASCII background. The "clanker" link opens in a new tab, as on the site since REP-271 (after the
  * export was made).
  */

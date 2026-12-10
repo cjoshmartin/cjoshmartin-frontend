@@ -20,6 +20,8 @@ export interface ButtonProps {
   href?: string
   /** Link target. */
   target?: string
+  /** The <button>'s type when there is no href. "submit" sends the form it sits in. Default "button". */
+  type?: 'button' | 'submit' | 'reset'
   /** 50% opacity, no pointer events. */
   disabled?: boolean
   /** Click handler. */
@@ -34,7 +36,7 @@ const VARIANTS = {
   outline: { bg: 'var(--background)', fg: 'var(--foreground)', hoverBg: 'var(--muted)', border: 'var(--border)' },
 }
 
-export function Button({ children, variant = 'primary', size = 'default', href, target, disabled = false, onClick, style }: ButtonProps) {
+export function Button({ children, variant = 'primary', size = 'default', href, target, type = 'button', disabled = false, onClick, style }: ButtonProps) {
   const [hover, setHover] = useState(false)
   const [press, setPress] = useState(false)
   const v = VARIANTS[variant]
@@ -61,5 +63,5 @@ export function Button({ children, variant = 'primary', size = 'default', href, 
   if (href) {
     return <a href={href} target={target} style={css} {...handlers}>{children}</a>
   }
-  return <button type="button" disabled={disabled} style={css} {...handlers}>{children}</button>
+  return <button type={type} disabled={disabled} style={css} {...handlers}>{children}</button>
 }

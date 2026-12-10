@@ -2,7 +2,7 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import styles from './ShowImage.module.css';
-import Loader from '@/app/components/Loader/Loader';
+import { Spinner } from '@/components/design-system/feedback/Spinner';
 
 export default function ShowImage({
   url,
@@ -54,7 +54,7 @@ export default function ShowImage({
         />
         {!loaded && (
           <div className={`${styles.image} ${className}`} style={{ position: 'absolute', inset: 0, backgroundColor: 'black' }}>
-            <Loader size="small" />
+            <Spinner size="small" />
           </div>
         )}
       </div>
@@ -81,7 +81,7 @@ export default function ShowImage({
       />
       {!loaded && (
         <div className={className} style={{ position: 'absolute', inset: 0, backgroundColor: 'black' }}>
-          <Loader size="small" />
+          <Spinner size="small" />
         </div>
       )}
     </div>

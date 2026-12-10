@@ -1,8 +1,8 @@
 'use client'
 
-import {  useEffect } from 'react';
+import {  Suspense, useEffect } from 'react';
 import styles from './styles.module.css';
-import LoaderContainer from '../Loader/LoaderContainer';
+import { Spinner } from '@/components/design-system/feedback/Spinner';
 
 export default function HubSpotForm() {
     useEffect(() => {
@@ -25,9 +25,9 @@ export default function HubSpotForm() {
  
     return (
       <div className={styles.container}>
-         <LoaderContainer >
+         <Suspense fallback={<Spinner />}>
           <div id="hubspotForm" className={styles.hubspotForm}></div>
-         </LoaderContainer>
+         </Suspense>
       </div>
     );
  }

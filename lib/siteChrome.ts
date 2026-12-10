@@ -21,3 +21,24 @@ export function showsSiteNav(pathname: string): boolean {
 export function showsSiteFooter(pathname: string): boolean {
   return !isStandalonePage(pathname)
 }
+
+/** One link in the site header's nav. */
+export interface SiteNavLink {
+  title: string
+  href: string
+  /** Shown as the current section (mint, no brackets). */
+  active: boolean
+}
+
+/**
+ * The site header's links and which of them are active on `pathname`. Home is active only on "/";
+ * Portfolio on any path containing "projects" (the list, a filtered list, a project page); Blog on
+ * any path containing "blog". From app/components/layout/Nav.tsx and ProjectNavLink.tsx (REP-242).
+ */
+export function siteNavLinks(pathname: string): SiteNavLink[] {
+  return [
+    { title: 'Home', href: '/', active: pathname === '/' },
+    { title: 'Portfolio', href: '/projects', active: pathname.includes('projects') },
+    { title: 'Blog', href: '/blog', active: pathname.includes('blog') },
+  ]
+}

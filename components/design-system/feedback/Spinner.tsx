@@ -1,5 +1,5 @@
 /*
- * Loader, from app/components/Loader: a ring of 16 mint pixels where an 8-pixel arc chases around
+ * Loader, from app/components/Loader (replaced by this in REP-242): a ring of 16 mint pixels where an 8-pixel arc chases around
  * once a second. "page" fills 80vh; "small" scales to 40% and fills its parent (image placeholders).
  */
 export interface SpinnerProps {

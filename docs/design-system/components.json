@@ -46,6 +46,12 @@
               "doc": "Link target."
             },
             {
+              "name": "type",
+              "type": "\"button\" | \"submit\" | \"reset\"",
+              "required": false,
+              "doc": "The <button>'s type when there is no href. \"submit\" sends the form it sits in. Default \"button\"."
+            },
+            {
               "name": "disabled",
               "type": "boolean",
               "required": false,
@@ -1691,11 +1697,32 @@
       ],
       "interfaces": [
         {
+          "name": "SiteHeaderLink",
+          "props": [
+            {
+              "name": "title",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "href",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "required": false,
+              "doc": "Renders this link active. When set, it wins over `activeHref`, so more than one rule can decide (the site matches on the path)."
+            }
+          ]
+        },
+        {
           "name": "SiteHeaderProps",
           "props": [
             {
               "name": "links",
-              "type": "{ title: string",
+              "type": "SiteHeaderLink[]",
               "required": false,
               "doc": "Nav items. Default Home, Portfolio, Blog."
             },
@@ -1703,7 +1730,7 @@
               "name": "activeHref",
               "type": "string",
               "required": false,
-              "doc": "href of the current page; that link renders active."
+              "doc": "href of the current page; that link renders active. Ignored for links that set `active`."
             },
             {
               "name": "showAscii",
@@ -1716,6 +1743,12 @@
               "type": "boolean",
               "required": false,
               "doc": "position: sticky; top: 0. Default true."
+            },
+            {
+              "name": "style",
+              "type": "React.CSSProperties",
+              "required": false,
+              "doc": "Overrides on the <header>, e.g. a full-bleed width inside a narrower column."
             }
           ]
         }

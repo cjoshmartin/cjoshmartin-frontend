@@ -10,7 +10,7 @@ import HeaderGenerator from '@/app/components/HeaderGenerator'
 import { CalculateReadTime } from '@/app/components/CalculateReadTime/CalculateReadTime'
 import RecommendatedPost from '@/app/components/RecommendatedPost/RecommendatedPost'
 import PortableTextBody from '@/app/components/PortableTextBody/PortableTextBody'
-import UnlistedBanner from '@/app/components/UnlistedBanner/UnlistedBanner'
+import { Banner } from '@/components/design-system/feedback/Banner'
 import { getHeadings, readingMinutes, readingSourceFromBody, type Heading } from '@/lib/portableText'
 import { sanityFetch } from '@/sanity/lib/live'
 import { BLOG_POST_QUERY, BLOG_POST_SEO_QUERY } from '@/sanity/lib/queries'
@@ -147,7 +147,7 @@ export default async function Page(props: Props) {
       {/* generate clickaable links that jump to headers in this blog post */}
       <OutlineGenerator content={content} />
       <div className={`${styles.container} ${content.length > 0 ? styles.withOutline : ''}`}>
-        {isUnlisted && <UnlistedBanner />}
+        {isUnlisted && <Banner />}
         <HeaderGenerator
           className={styles.headerImage}
           heroMedia={heroMedia}
