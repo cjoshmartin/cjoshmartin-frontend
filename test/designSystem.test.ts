@@ -270,3 +270,116 @@ describe('the token map color swatches', () => {
     for (const [title, html] of tables) if (title !== 'Colors') assert.doesNotMatch(html, /data-swatch/, title)
   })
 })
+
+describe('the token map type previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const tables = TOKEN_MAP.map((group, i) => [group, markup.split('<table')[i + 1]!.split('</table>')[0]!] as const)
+  const [typeGroup, type] = tables.find(([group]) => group.title === 'Type')!
+  const rows = (html: string) => html.split('<tr').slice(2)
+  // Each preview sample in a row, as [token, its style attribute].
+  const samples = (row: string) =>
+    Array.from(row.matchAll(/data-preview="[^"]+" data-preview-token="([^"]+)" style="([^"]+)"/g), ([, token, style]) => [token!, style!] as const)
+
+  it('ends every row of the Type table with a preview that applies the row’s property through its token', () => {
+    assert.match(type, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows(type).length, typeGroup.rows.length)
+    rows(type).forEach((row, i) => {
+      const tokens = typeGroup.rows[i]!.tokens
+      assert.ok(row.lastIndexOf('data-preview') > row.lastIndexOf('<code'), `preview after the token, ${tokens[0]}`)
+      for (const [token, style] of samples(row)) assert.ok(style.includes(`var(${token})`), `${token} in ${style}`)
+    })
+    const style = (token: string) => samples(type).find(([t]) => t === token)![1]
+    assert.match(style('--font-display'), /font-family:var\(--font-display\)/)
+    assert.match(style('--text-h1'), /font-size:var\(--text-h1\)/)
+    assert.match(style('--leading-body'), /line-height:var\(--leading-body\)/)
+  })
+
+  it('shows one labeled sample per token on the weight and scale rows', () => {
+    const scale = rows(type).find((row) => row.includes('data-tokens="--text-12'))!
+    assert.deepEqual(samples(scale).map(([token]) => token), typeGroup.rows.find((r) => r.label === '--text-12 … --text-60')!.tokens)
+    assert.match(scale, /font-size:var\(--text-60\)/)
+    const weights = rows(type).find((row) => row.includes('data-tokens="--font-weight-light'))!
+    assert.equal(samples(weights).length, 5)
+    assert.match(weights, /font-weight:var\(--font-weight-bold\)[^>]*>Aa<\/span><span[^>]*>bold</)
+  })
+
+  it('adds no preview column to the tables without previews', () => {
+    for (const [group, html] of tables) if (!group.previews) assert.doesNotMatch(html, /data-preview|>Preview</, group.title)
+    assert.deepEqual(TOKEN_MAP.filter((group) => !group.previews).map((group) => group.title), ['Colors', 'Code'])
+  })
+})
+
+describe('the token map code example', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const examples = markup.split('data-token-example=""').slice(1)
+
+  it('follows the Code table with one example code block that uses every --code-* color', () => {
+    assert.equal(examples.length, 1)
+    const before = markup.slice(0, markup.indexOf('data-token-example'))
+    assert.ok(before.lastIndexOf('<table') > before.lastIndexOf('>Code<'), 'right after the Code table')
+    const tokens = TOKEN_MAP.find((group) => group.title === 'Code')!.rows.flatMap((row) => row.tokens)
+    const example = examples[0]!.split('</pre>')[0]!
+    for (const token of tokens) assert.ok(example.includes(`var(${token})`), token)
+  })
+})
+
+describe('the token map spacing, radius and layout previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const index = TOKEN_MAP.findIndex((group) => group.title === 'Spacing, radius, layout')
+  const group = TOKEN_MAP[index]!
+  const html = markup.split('<table')[index + 1]!.split('</table>')[0]!
+  const rows = html.split('<tr').slice(2)
+  const preview = (row: string) => row.match(/data-preview="([^"]+)" data-preview-token="([^"]+)" style="([^"]+)"/)
+
+  it('ends every row with a drawing that uses the row’s token', () => {
+    assert.match(html, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows.length, group.rows.length)
+    rows.forEach((row, i) => {
+      const token = group.rows[i]!.tokens[0]!
+      const found = preview(row)
+      assert.ok(found, token)
+      assert.equal(found[2], token)
+      assert.ok(found[3]!.includes(`var(${token})`), `${token} in ${found[3]}`)
+    })
+  })
+
+  it('draws each kind of token with the property it sets', () => {
+    const style = (token: string) => preview(rows.find((row) => row.includes(`data-tokens="${token}"`))!)![3]!
+    assert.match(style('--space-4'), /width:var\(--space-4\)/)
+    assert.match(style('--radius-photo'), /border-radius:var\(--radius-photo\)/)
+    assert.match(style('--border-frame'), /border-width:var\(--border-frame\)/)
+    assert.match(style('--border-ascii'), /border-width:var\(--border-ascii\)/)
+    assert.match(style('--content-max'), /width:calc\(var\(--content-max\) \/ 10\)/)
+    assert.match(style('--breakpoint-desktop'), /left:calc\(var\(--breakpoint-desktop\) \/ 10\)/)
+    assert.match(style('--footer-height'), /height:var\(--footer-height\)/)
+  })
+})
+
+describe('the token map motion previews', () => {
+  const markup = renderToStaticMarkup(createElement(TokenMap))
+  const index = TOKEN_MAP.findIndex((group) => group.title === 'Motion')
+  const group = TOKEN_MAP[index]!
+  const html = markup.split('<table')[index + 1]!.split('</table>')[0]!
+  const rows = html.split('<tr').slice(2)
+  const preview = (row: string) => row.match(/data-preview="([^"]+)" data-preview-token="([^"]+)" style="([^"]+)"/)
+  const style = (token: string) => preview(rows.find((row) => row.includes(`data-tokens="${token}"`))!)![3]!
+
+  it('ends every row with an example that runs the row’s token', () => {
+    assert.match(html, /<th[^>]*>Preview<\/th><\/tr>/, 'Preview is the last header')
+    assert.equal(rows.length, group.rows.length)
+    rows.forEach((row, i) => {
+      const token = group.rows[i]!.tokens[0]!
+      const found = preview(row)
+      assert.ok(found, token)
+      assert.equal(found[2], token)
+      assert.ok(found[3]!.includes(`var(${token})`), `${token} in ${found[3]}`)
+    })
+  })
+
+  it('runs durations and eases as transitions, and scales as the hover transform', () => {
+    assert.match(style('--duration-slow'), /transition:transform var\(--duration-slow\) var\(--ease-standard\)/)
+    assert.match(style('--ease-out'), /transition:transform 1s var\(--ease-out\)/)
+    assert.match(style('--scale-link-hover'), /--to:var\(--scale-link-hover\)/)
+    assert.match(style('--scale-card-hover'), /--to:var\(--scale-card-hover\)/)
+  })
+})

@@ -22,6 +22,14 @@ export interface TokenMapGroup {
   note?: string
   /** Show a column of color swatches (see rowSwatches). */
   swatches?: boolean
+  /**
+   * Show a last Preview column: "type" sets each type token on sample text (see rowTypePreview);
+   * "layout" draws each spacing, radius, border or layout token (see rowLayoutPreview);
+   * "motion" runs each motion token as a looping transition (see rowMotionPreview).
+   */
+  previews?: 'type' | 'layout' | 'motion'
+  /** Code shown in a CodeBlock under the table, to preview the group's colors together. */
+  example?: string
   rows: TokenMapRow[]
 }
 
@@ -37,6 +45,91 @@ export function rowSwatches(row: TokenMapRow): string[] {
   if (row.label) return row.tokens.map((token) => `var(${token})`)
   return [`var(${row.tokens[0]})`]
 }
+
+/** A type token's preview: sample text with one CSS property set to each token. */
+export interface TypePreview {
+  property: 'fontFamily' | 'fontWeight' | 'fontSize' | 'lineHeight'
+  text: string
+  /** One per token. A range labels each with its step (light, 12, …). */
+  samples: Array<{ token: string; label?: string }>
+}
+
+const typeProperties: Array<[prefix: string, property: TypePreview['property']]> = [
+  ['--font-weight-', 'fontWeight'],
+  ['--font-', 'fontFamily'],
+  ['--text-', 'fontSize'],
+  ['--leading-', 'lineHeight'],
+]
+
+/**
+ * What the Type table's Preview column shows for a row: the property the row's tokens set, and
+ * the sample text it's set on. A range (a row with a `label`) gets "Aa" per token, labeled; one
+ * token gets a phrase. Null for a row with no type token.
+ */
+export function rowTypePreview(row: TokenMapRow): TypePreview | null {
+  const first = row.tokens[0]
+  const match = first && typeProperties.find(([prefix]) => first.startsWith(prefix))
+  if (!match) return null
+  const [prefix, property] = match
+  if (row.label) return { property, text: 'Aa', samples: row.tokens.map((token) => ({ token, label: token.slice(prefix.length) })) }
+  const text = property === 'lineHeight' ? 'Two lines\nof text' : property === 'fontSize' ? 'Who Am I?' : 'Who Am I? [Blog] 0123'
+  return { property, text, samples: [{ token: first }] }
+}
+
+/** How the Spacing, radius, layout table's Preview column draws a row's token. */
+export type LayoutPreviewKind = 'space' | 'radius' | 'frame' | 'ascii-frame' | 'width' | 'breakpoint' | 'height'
+
+const layoutKinds: Array<[prefix: string, kind: LayoutPreviewKind]> = [
+  ['--space-', 'space'],
+  ['--radius', 'radius'],
+  ['--border-frame', 'frame'],
+  ['--border-ascii', 'ascii-frame'],
+  ['--content-max', 'width'],
+  ['--breakpoint-', 'breakpoint'],
+  ['--footer-height', 'height'],
+]
+
+/**
+ * What the Spacing, radius, layout table's Preview column draws for a row: a bar as wide as a
+ * space, a box with a radius or a border, a 1:10 bar or track for the 1200px widths, a bar as
+ * tall as the footer. Null for a row with no such token.
+ */
+export function rowLayoutPreview(row: TokenMapRow): { kind: LayoutPreviewKind; token: string } | null {
+  const token = row.tokens[0]
+  const match = token && layoutKinds.find(([prefix]) => token.startsWith(prefix))
+  return match ? { kind: match[1], token } : null
+}
+
+/** How the Motion table's Preview column runs a row's token. */
+export type MotionPreviewKind = 'duration' | 'easing' | 'scale-link' | 'scale-card'
+
+const motionKinds: Array<[prefix: string, kind: MotionPreviewKind]> = [
+  ['--duration-', 'duration'],
+  ['--ease-', 'easing'],
+  ['--scale-link-', 'scale-link'],
+  ['--scale-card-', 'scale-card'],
+]
+
+/**
+ * What the Motion table's Preview column runs for a row: a dot crossing a track (a duration, or
+ * an ease over 1s), or a link or card scaling to its hover scale. Null for a row with no such token.
+ */
+export function rowMotionPreview(row: TokenMapRow): { kind: MotionPreviewKind; token: string } | null {
+  const token = row.tokens[0]
+  const match = token && motionKinds.find(([prefix]) => token.startsWith(prefix))
+  return match ? { kind: match[1], token } : null
+}
+
+/**
+ * The Code table's example: short enough to read at a glance, and it uses every --code-* color
+ * (CodeBlock's tokenizer: comment, keyword, function, string, number, type, line numbers).
+ */
+export const CODE_EXAMPLE = `// Teaser for a post card: the first 280 characters
+async function teaser(slug: string): Promise<string> {
+  const res = await fetch(\`/api/posts/\${slug}\`)
+  const post: Post = await res.json()
+  return post.body.slice(0, 280) + "…"
+}`
 
 const textScale = [12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60]
 
@@ -103,6 +196,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Type',
     source: 'tokens/typography.css, tokens/fonts.css',
+    previews: 'type',
     note: 'IBM type scale: 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 54, 60. Roles point at scale steps.',
     rows: [
       { tokens: ['--font-mono'], value: '"IBM Plex Mono", ui-monospace, …', replaces: '`IBM_Plex_Mono` className in app/layout.tsx' },
@@ -137,6 +231,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
     title: 'Code',
     source: 'tokens/colors.css',
     note: 'REP-242: CodeArea.tsx needs a custom Prism style object built from these tokens in place of `gruvboxDark`.',
+    example: CODE_EXAMPLE,
     rows: [
       { tokens: ['--code-bg', '--code-border'], value: 'var(--gray-1), var(--gray-2)', replaces: '`gruvboxDark` background in CodeArea.tsx' },
       { tokens: ['--code-fg'], value: 'var(--gray-6)', replaces: 'gruvbox foreground' },
@@ -152,6 +247,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Spacing, radius, layout',
     source: 'tokens/spacing.css',
+    previews: 'layout',
     rows: [
       { tokens: ['--space-1'], value: '0.25rem', replaces: '`5px`, `0.3rem` gaps' },
       { tokens: ['--space-2'], value: '0.5rem', replaces: '`0.5rem`, `8px`, `0.4rem`' },
@@ -171,6 +267,7 @@ export const TOKEN_MAP: TokenMapGroup[] = [
   {
     title: 'Motion',
     source: 'tokens/motion.css',
+    previews: 'motion',
     rows: [
       { tokens: ['--duration-fast'], value: '150ms', replaces: '`.nav-link` transitions (0.15s)' },
       { tokens: ['--duration-base'], value: '300ms', replaces: 'navFadeIn 0.3s; card hover 0.2s / 0.3s' },
