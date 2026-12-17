@@ -1,15 +1,13 @@
 import {StreamLanguage} from '@codemirror/language'
 import {codeInput} from '@sanity/code-input'
-import {CogIcon} from '@sanity/icons/Cog'
-import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
-import {HomeIcon} from '@sanity/icons/Home'
-import {RocketIcon} from '@sanity/icons/Rocket'
 import {visionTool} from '@sanity/vision'
 import type {ComponentType} from 'react'
 import {defineConfig, defineSingleton, type WorkspaceOptions} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
 
+import {studioIcon} from './components/StudioIcon'
+import {StudioLayout} from './components/StudioLayout'
 import {VideoConversionDocumentInput} from './components/VideoConversionWatcher'
 import {
   API_VERSION,
@@ -22,6 +20,11 @@ import {
 import {resolve} from './presentation/resolve'
 import {HOME_PAGE_ID, schemaTypes, SITE_SETTINGS_ID} from './schemaTypes'
 import {structure} from './structure'
+import {installStudioCss} from './theme/install'
+import {studioTheme} from './theme/theme'
+import type {StudioWorkspace} from './theme/tokens'
+
+installStudioCss()
 
 /**
  * Site the Presentation tool opens. Defaults to production; set SANITY_STUDIO_PREVIEW_URL
@@ -49,13 +52,13 @@ const HOME_PAGE_REMOVED_ACTIONS = new Set(['delete', 'duplicate', 'unpublish'])
 const SINGLETON_TYPES = new Set(['homePage', 'siteSettings'])
 
 interface WorkspaceSettings {
-  name: string
+  name: StudioWorkspace
   dataset: string
   subtitle: string
   icon: ComponentType
 }
 
-/** Both workspaces share the schema, structure and plugins; only the dataset differs. */
+/** Both workspaces share the schema, structure and plugins; the dataset and the accent differ. */
 function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): WorkspaceOptions {
   return {
     name,
@@ -65,6 +68,8 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
     icon,
     projectId: PROJECT_ID,
     dataset,
+    theme: studioTheme(name),
+    studio: {components: {layout: StudioLayout}},
     plugins: [
       structureTool({structure}),
       presentationTool({
@@ -97,13 +102,13 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
           documentId: HOME_PAGE_ID,
           schemaType: 'homePage',
           title: 'Home',
-          icon: HomeIcon,
+          icon: studioIcon('terminal'),
         }),
         defineSingleton({
           documentId: SITE_SETTINGS_ID,
           schemaType: 'siteSettings',
           title: 'Site settings',
-          icon: CogIcon,
+          icon: studioIcon('settings'),
         }),
       ],
       actions: (prev, context) =>
@@ -119,12 +124,12 @@ export default defineConfig([
     name: 'production',
     dataset: PRODUCTION_DATASET,
     subtitle: 'Production (live site)',
-    icon: EarthGlobeIcon,
+    icon: studioIcon('world'),
   }),
   workspace({
     name: 'staging',
     dataset: STAGING_DATASET,
     subtitle: 'Staging (test copy)',
-    icon: RocketIcon,
+    icon: studioIcon('rocket'),
   }),
 ])

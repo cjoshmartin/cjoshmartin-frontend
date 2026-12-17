@@ -1,20 +1,16 @@
-import {ArchiveIcon} from '@sanity/icons/Archive'
-import {ComposeIcon} from '@sanity/icons/Compose'
-import {ControlsIcon} from '@sanity/icons/Controls'
-import {ImageIcon} from '@sanity/icons/Image'
-import {SearchIcon} from '@sanity/icons/Search'
 import {defineField, type FieldGroupDefinition} from 'sanity'
 
 import {AUDIENCE_OPTIONS, DEFAULT_AUDIENCE} from '../constants'
 import {validateSlugFormat} from './validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Field groups used across document types. `content` opens by default. */
 export const GROUPS = {
-  content: {name: 'content', title: 'Content', icon: ComposeIcon, default: true},
-  media: {name: 'media', title: 'Media', icon: ImageIcon},
-  details: {name: 'details', title: 'Details', icon: ControlsIcon},
-  seo: {name: 'seo', title: 'SEO', icon: SearchIcon},
-  migration: {name: 'migration', title: 'Migration', icon: ArchiveIcon},
+  content: {name: 'content', title: 'Content', icon: studioIcon('file'), default: true},
+  media: {name: 'media', title: 'Media', icon: studioIcon('photo')},
+  details: {name: 'details', title: 'Details', icon: studioIcon('settings')},
+  seo: {name: 'seo', title: 'SEO', icon: studioIcon('search')},
+  migration: {name: 'migration', title: 'Migration', icon: studioIcon('database')},
 } satisfies Record<string, FieldGroupDefinition>
 
 /**

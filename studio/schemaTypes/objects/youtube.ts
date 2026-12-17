@@ -1,14 +1,14 @@
-import {PlayIcon} from '@sanity/icons/Play'
 import {defineField, defineType} from 'sanity'
 
 import {getYouTubeVideoId, validateYouTubeUrl} from '../shared/validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** YouTube embed, from Wagtail `<embed embedtype="media">` and `youtube_video` hero blocks. */
 export const youtube = defineType({
   name: 'youtube',
   title: 'YouTube video',
   type: 'object',
-  icon: PlayIcon,
+  icon: studioIcon('brand-youtube'),
   fields: [
     defineField({
       name: 'url',
@@ -29,7 +29,7 @@ export const youtube = defineType({
       return {
         title: url || 'YouTube video',
         subtitle: id ? `YouTube · ${id}` : 'YouTube',
-        media: PlayIcon,
+        media: studioIcon('brand-youtube'),
       }
     },
   },

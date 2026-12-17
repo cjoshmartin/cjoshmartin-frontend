@@ -1,4 +1,3 @@
-import {DocumentTextIcon} from '@sanity/icons/DocumentText'
 import {defineType} from 'sanity'
 
 import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
@@ -15,13 +14,14 @@ import {
   preparePostPreview,
   titleField,
 } from '../shared/post-fields'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Blog post at /blog/<slug> (Wagtail `blog.BlogPage`). */
 export const blogPost = defineType({
   name: 'blogPost',
   title: 'Blog post',
   type: 'document',
-  icon: DocumentTextIcon,
+  icon: studioIcon('rss'),
   groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration],
   fields: [
     titleField(),

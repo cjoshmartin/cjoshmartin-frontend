@@ -1,9 +1,9 @@
-import {SearchIcon} from '@sanity/icons/Search'
 import {defineField, defineType} from 'sanity'
 
 import {SeoDescriptionInput, SeoTitleInput} from '../../components/SeoDefaultInput'
 import {SeoInput} from '../../components/SeoPreview'
 import {seoWarnings} from '../shared/seo-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * Replaces Wagtail's `seo_title` and `search_description`. All fields are optional overrides: while
@@ -19,7 +19,7 @@ export const seo = defineType({
   name: 'seo',
   title: 'SEO',
   type: 'object',
-  icon: SearchIcon,
+  icon: studioIcon('search'),
   options: {collapsible: true, collapsed: false},
   components: {input: SeoInput},
   // A field of this type that sets its own validation replaces this: Site settings adds it back.

@@ -25,9 +25,15 @@ export interface DeployPlan {
 
 /**
  * Changes under these paths change the hosted Studio. app/components/Testimonial/ holds the
- * site's testimonial card, which the Studio's testimonial editor also shows (REP-238).
+ * site's testimonial card, which the Studio's testimonial editor also shows (REP-238). The Studio
+ * also uses the design system's pixel icons and fonts (REP-240).
  */
-export const STUDIO_PATHS = ['studio/', 'app/components/Testimonial/']
+export const STUDIO_PATHS = [
+  'studio/',
+  'app/components/Testimonial/',
+  'components/design-system/icons/',
+  'components/design-system/fonts/',
+]
 
 /** Changes under these paths change the Functions. */
 export const FUNCTION_PATHS = ['studio/functions/', 'studio/sanity.blueprint.ts']

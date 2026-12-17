@@ -1,4 +1,3 @@
-import {UserIcon} from '@sanity/icons/User'
 import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
@@ -6,13 +5,14 @@ import {GROUPS, legacyField} from '../shared/fields'
 import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Author of posts and the person shown on the home page (Wagtail `home.Author`). */
 export const person = defineType({
   name: 'person',
   title: 'Person',
   type: 'document',
-  icon: UserIcon,
+  icon: studioIcon('users'),
   groups: [GROUPS.content, GROUPS.migration],
   fields: [
     defineField({

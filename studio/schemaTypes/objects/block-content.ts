@@ -1,6 +1,3 @@
-import {DocumentsIcon} from '@sanity/icons/Documents'
-import {DownloadIcon} from '@sanity/icons/Download'
-import {LinkIcon} from '@sanity/icons/Link'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {
@@ -10,6 +7,7 @@ import {
   type CodeLanguage,
 } from '../constants'
 import {FILE_LINK_ACCEPT, fileLinkProblem} from '../shared/validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 const CODE_LANGUAGE_VALUES: readonly string[] = CODE_LANGUAGES.map((language) => language.value)
 
@@ -51,7 +49,7 @@ export const blockContent = defineType({
             name: 'link',
             title: 'Link',
             type: 'object',
-            icon: LinkIcon,
+            icon: studioIcon('link'),
             fields: [
               defineField({
                 name: 'href',
@@ -76,7 +74,7 @@ export const blockContent = defineType({
             name: 'internalLink',
             title: 'Internal link',
             type: 'object',
-            icon: DocumentsIcon,
+            icon: studioIcon('copy'),
             fields: [
               defineField({
                 name: 'reference',
@@ -91,7 +89,7 @@ export const blockContent = defineType({
             name: 'fileLink',
             title: 'File link',
             type: 'object',
-            icon: DownloadIcon,
+            icon: studioIcon('download'),
             fields: [
               defineField({
                 name: 'file',

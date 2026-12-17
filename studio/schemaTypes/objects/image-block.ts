@@ -1,4 +1,3 @@
-import {ImageIcon} from '@sanity/icons/Image'
 import {defineField, defineType} from 'sanity'
 
 import {DEFAULT_IMAGE_LAYOUT, IMAGE_LAYOUT_OPTIONS} from '../constants'
@@ -6,13 +5,14 @@ import {altField} from '../shared/alt-field'
 import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Inline image inside rich text. `layout` carries Wagtail's embed format (fullwidth/left/right). */
 export const imageBlock = defineType({
   name: 'imageBlock',
   title: 'Image',
   type: 'image',
-  icon: ImageIcon,
+  icon: studioIcon('photo'),
   options: PRIVATE_IMAGE_OPTIONS,
   components: {input: ImagePrivacyInput},
   fields: [

@@ -1,14 +1,14 @@
-import {DocumentIcon} from '@sanity/icons/Document'
 import {defineField, defineType} from 'sanity'
 
 import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Free-form page at /flex/<slug> (Wagtail `flex.FlexPage`). Not listed in the sitemap. */
 export const flexPage = defineType({
   name: 'flexPage',
   title: 'Flex page',
   type: 'document',
-  icon: DocumentIcon,
+  icon: studioIcon('file'),
   groups: [GROUPS.content, GROUPS.seo, GROUPS.migration],
   fields: [
     defineField({

@@ -4,8 +4,10 @@
  * it below and add it to ICONS. Within a group, /design-system shows icons in ICONS order.
  */
 import { PIXEL_ICON_GROUPS, type PixelIconDefinition, type PixelIconGroup } from './pixelGrid.ts'
+import { alertTriangle } from './pixel/alert-triangle.ts'
 import { api } from './pixel/api.ts'
 import { arrowRight } from './pixel/arrow-right.ts'
+import { box } from './pixel/box.ts'
 import { brandAws } from './pixel/brand-aws.ts'
 import { brandDiscord } from './pixel/brand-discord.ts'
 import { brandDocker } from './pixel/brand-docker.ts'
@@ -33,12 +35,24 @@ import { deviceLaptop } from './pixel/device-laptop.ts'
 import { deviceMobile } from './pixel/device-mobile.ts'
 import { download } from './pixel/download.ts'
 import { externalLink } from './pixel/external-link.ts'
+import { file } from './pixel/file.ts'
 import { gitBranch } from './pixel/git-branch.ts'
 import { gitCommit } from './pixel/git-commit.ts'
+import { link } from './pixel/link.ts'
 import { mail } from './pixel/mail.ts'
+import { minus } from './pixel/minus.ts'
+import { photo } from './pixel/photo.ts'
+import { playerPlay } from './pixel/player-play.ts'
+import { quote } from './pixel/quote.ts'
+import { rocket } from './pixel/rocket.ts'
 import { rss } from './pixel/rss.ts'
+import { search } from './pixel/search.ts'
 import { server } from './pixel/server.ts'
+import { settings } from './pixel/settings.ts'
+import { tag } from './pixel/tag.ts'
 import { terminal } from './pixel/terminal.ts'
+import { users } from './pixel/users.ts'
+import { world } from './pixel/world.ts'
 import { x } from './pixel/x.ts'
 
 const ICONS = [
@@ -49,6 +63,20 @@ const ICONS = [
   copy,
   download,
   circleCheck,
+  settings,
+  users,
+  quote,
+  tag,
+  file,
+  world,
+  rocket,
+  photo,
+  search,
+  playerPlay,
+  box,
+  minus,
+  link,
+  alertTriangle,
   // Social
   brandGithub,
   brandLinkedin,

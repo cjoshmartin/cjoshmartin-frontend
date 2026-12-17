@@ -1,6 +1,3 @@
-import {CogIcon} from '@sanity/icons/Cog'
-import {ComposeIcon} from '@sanity/icons/Compose'
-import {DocumentsIcon} from '@sanity/icons/Documents'
 import {defineField, defineType, type Rule} from 'sanity'
 
 import {
@@ -13,10 +10,11 @@ import {
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
 import {seoWarnings} from '../shared/seo-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 const GROUPS = {
-  site: {name: 'site', title: 'Site', icon: ComposeIcon, default: true},
-  pages: {name: 'pages', title: 'Pages', icon: DocumentsIcon},
+  site: {name: 'site', title: 'Site', icon: studioIcon('file'), default: true},
+  pages: {name: 'pages', title: 'Pages', icon: studioIcon('copy')},
 }
 
 /** Titles of the Pages fields, which are the site's pages that are not Sanity documents. */
@@ -49,7 +47,7 @@ export const siteSettings = defineType({
   name: 'siteSettings',
   title: 'Site settings',
   type: 'document',
-  icon: CogIcon,
+  icon: studioIcon('settings'),
   groups: [GROUPS.site, GROUPS.pages],
   fields: [
     defineField({
