@@ -1,5 +1,5 @@
-import {ArchiveIcon} from '@sanity/icons/Archive'
 import {defineField, defineType} from 'sanity'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * Where a document came from in Wagtail. Written by the migration and kept permanently for QA and
@@ -9,7 +9,7 @@ export const legacy = defineType({
   name: 'legacy',
   title: 'Wagtail origin',
   type: 'object',
-  icon: ArchiveIcon,
+  icon: studioIcon('database'),
   readOnly: true,
   fields: [
     defineField({

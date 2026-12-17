@@ -1,4 +1,3 @@
-import {CommentIcon} from '@sanity/icons/Comment'
 import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
@@ -6,13 +5,14 @@ import {GROUPS, legacyField} from '../shared/fields'
 import {TestimonialImageInput} from '../../components/TestimonialImageInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Testimonial shown on the home page, on projects and on /screen (Wagtail `home.Testimonial`). */
 export const testimonial = defineType({
   name: 'testimonial',
   title: 'Testimonial',
   type: 'document',
-  icon: CommentIcon,
+  icon: studioIcon('quote'),
   groups: [GROUPS.content, GROUPS.migration],
   fields: [
     defineField({

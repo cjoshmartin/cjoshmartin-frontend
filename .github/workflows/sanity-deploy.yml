@@ -16,11 +16,16 @@ on:
       - 'studio/**'
       # The site's testimonial card, which the Studio's testimonial editor also shows.
       - 'app/components/Testimonial/**'
+      # The design system's pixel icons and fonts, which the Studio also uses.
+      - 'components/design-system/icons/**'
+      - 'components/design-system/fonts/**'
       - '.github/workflows/sanity-deploy.yml'
   pull_request:
     paths:
       - 'studio/**'
       - 'app/components/Testimonial/**'
+      - 'components/design-system/icons/**'
+      - 'components/design-system/fonts/**'
       - '.github/workflows/sanity-deploy.yml'
   workflow_dispatch:
     inputs:

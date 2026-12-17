@@ -1,8 +1,3 @@
-import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
-import {CopyIcon} from '@sanity/icons/Copy'
-import {EarthGlobeIcon} from '@sanity/icons/EarthGlobe'
-import {LaunchIcon} from '@sanity/icons/Launch'
-import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import {createImageUrlBuilder} from '@sanity/image-url'
 import {Box, Button, Card, Flex, Stack, Tab, TabList, TabPanel, Text} from '@sanity/ui'
 import {type CSSProperties, type ReactNode, useEffect, useMemo, useState} from 'react'
@@ -44,6 +39,13 @@ import {
   SEO_PAGES_QUERY,
 } from '../schemaTypes/shared/seo-validation'
 import {useSiteFavicon, useSiteSeo, useStaticPage} from './useSiteSettings'
+import {studioIcon} from './StudioIcon'
+
+const CheckmarkCircleIcon = studioIcon('circle-check')
+const CopyIcon = studioIcon('copy')
+const EarthGlobeIcon = studioIcon('world')
+const LaunchIcon = studioIcon('external-link')
+const WarningOutlineIcon = studioIcon('alert-triangle')
 
 /**
  * Input of the `seo` object: its fields, then a preview of what the page shows search engines and

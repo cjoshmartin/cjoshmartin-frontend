@@ -1,14 +1,14 @@
-import {CubeIcon} from '@sanity/icons/Cube'
 import {defineField, defineType} from 'sanity'
 
 import {fileAssetExtension} from '../shared/validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** 3D model rendered by the frontend's three.js STL viewer. */
 export const stlModel = defineType({
   name: 'stlModel',
   title: '3D model (STL)',
   type: 'object',
-  icon: CubeIcon,
+  icon: studioIcon('box'),
   fields: [
     defineField({
       name: 'file',
@@ -37,7 +37,7 @@ export const stlModel = defineType({
       return {
         title: filename || '3D model',
         subtitle: typeof scale === 'number' ? `STL · scale ${scale}` : 'STL',
-        media: CubeIcon,
+        media: studioIcon('box'),
       }
     },
   },

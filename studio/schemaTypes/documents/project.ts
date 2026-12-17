@@ -1,4 +1,3 @@
-import {ProjectsIcon} from '@sanity/icons/Projects'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {DEFAULT_PROJECT_TYPE, PROJECT_TYPE_OPTIONS} from '../constants'
@@ -16,6 +15,7 @@ import {
   preparePostPreview,
   titleField,
 } from '../shared/post-fields'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * Portfolio project at /projects/<slug> (Wagtail `blog.ProjectPage`, which extends BlogPage).
@@ -25,7 +25,7 @@ export const project = defineType({
   name: 'project',
   title: 'Project',
   type: 'document',
-  icon: ProjectsIcon,
+  icon: studioIcon('device-laptop'),
   groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration],
   fields: [
     titleField(),

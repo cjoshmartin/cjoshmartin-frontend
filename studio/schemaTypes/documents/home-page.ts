@@ -1,7 +1,7 @@
-import {HomeIcon} from '@sanity/icons/Home'
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {GROUPS, legacyField, seoField} from '../shared/fields'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * The home page. A singleton with the fixed `_id` "homePage": sanity.config.ts registers it in
@@ -11,7 +11,7 @@ export const homePage = defineType({
   name: 'homePage',
   title: 'Home',
   type: 'document',
-  icon: HomeIcon,
+  icon: studioIcon('terminal'),
   groups: [GROUPS.content, GROUPS.seo, GROUPS.migration],
   fields: [
     defineField({

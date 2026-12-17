@@ -45,6 +45,18 @@ describe('planFromChanges', () => {
     assert.equal(plan.functions, false)
   })
 
+  it('deploys the Studio when a pixel icon or a font it uses changes', () => {
+    for (const path of [
+      'components/design-system/icons/pixel/rss.ts',
+      'components/design-system/fonts/Silkscreen-Bold.ttf',
+    ]) {
+      const plan = planFromChanges([modified(path)])
+      assert.deepEqual([plan.studio, plan.functions], [true, false], path)
+    }
+    // The rest of the design system is only on the site.
+    assert.equal(planFromChanges([modified('components/design-system/tokens.css')]).studio, false)
+  })
+
   it('does not take other folders that only start with the same name', () => {
     const plan = planFromChanges([
       modified('studio-notes/readme.md'),

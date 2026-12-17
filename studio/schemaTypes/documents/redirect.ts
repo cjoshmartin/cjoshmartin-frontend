@@ -1,15 +1,15 @@
-import {TransferIcon} from '@sanity/icons/Transfer'
 import {defineField, defineType} from 'sanity'
 
 import {uniqueInType} from '../shared/unique'
 import {validatePathOrAbsoluteUrl, validateSitePath} from '../shared/validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Redirect served by the Next.js app (Wagtail `wagtail.contrib.redirects`). */
 export const redirect = defineType({
   name: 'redirect',
   title: 'Redirect',
   type: 'document',
-  icon: TransferIcon,
+  icon: studioIcon('arrow-right'),
   fields: [
     defineField({
       name: 'source',

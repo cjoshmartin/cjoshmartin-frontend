@@ -12,10 +12,11 @@ export default defineCliConfig({
     /** Application id of the hosted Studio, assigned by its first `sanity deploy`. */
     appId: 'uihrx4okiju6hmbteqql9b8u',
     /**
-     * Enable auto-updates for studios.
+     * Auto-updates for studios: off. The theme and the custom parts build on Sanity internals, so
+     * a new version goes through a pull request first (README.md, "Updating Sanity").
      * Learn more at https://www.sanity.io/docs/studio/latest-version-of-sanity#k47faf43faf56
      */
-    autoUpdates: true,
+    autoUpdates: false,
   },
   /**
    * The testimonial editor shows the site's own testimonial card, imported from
@@ -23,11 +24,21 @@ export default defineCliConfig({
    * - `dedupe`: that file must use the Studio's React, not the copy in the repo root's
    *   node_modules, or its hooks break. Sanity's default config dedupes these too; listing them
    *   here keeps the shared card from depending on that default.
-   * - `fs.allow`: the dev server serves files outside studio/ only from that folder.
+   * - `fs.allow`: the dev server serves files outside studio/ only from that folder, and from the
+   *   site's pixel icons (components/StudioIcon.tsx) and fonts (theme/fonts.css).
    */
   vite: {
     resolve: {dedupe: ['react', 'react-dom']},
-    server: {fs: {allow: ['.', '../app/components/Testimonial']}},
+    server: {
+      fs: {
+        allow: [
+          '.',
+          '../app/components/Testimonial',
+          '../components/design-system/icons',
+          '../components/design-system/fonts',
+        ],
+      },
+    },
   },
   /**
    * `sanity build`, `sanity dev` and `sanity deploy` keep schema.json current. Both workspaces

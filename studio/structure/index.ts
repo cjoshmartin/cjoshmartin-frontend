@@ -1,7 +1,7 @@
-import {TagsIcon} from '@sanity/icons/Tags'
 import type {StructureBuilder, StructureResolver} from 'sanity/structure'
 
 import {HOME_PAGE_ID, SITE_SETTINGS_ID} from '../schemaTypes/constants'
+import {studioIcon} from '../components/StudioIcon'
 
 /** Document list sorted by `date`, newest first, for blog posts and projects. */
 function datedList(S: StructureBuilder, schemaType: string, title: string) {
@@ -43,7 +43,7 @@ export const structure: StructureResolver = (S) =>
       S.listItem()
         .id('tags')
         .title('Tags')
-        .icon(TagsIcon)
+        .icon(studioIcon('tag'))
         .child(
           S.list()
             .id('tags')

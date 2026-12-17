@@ -1,4 +1,3 @@
-import {CaseIcon} from '@sanity/icons/Case'
 import {defineField, defineType} from 'sanity'
 
 import {AUDIENCE_OPTIONS} from '../constants'
@@ -7,13 +6,14 @@ import {audienceField, GROUPS, legacyField} from '../shared/fields'
 import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {studioIcon} from '../../components/StudioIcon'
 
 /** Service card on the home page (Wagtail `home.Service`). */
 export const service = defineType({
   name: 'service',
   title: 'Service',
   type: 'document',
-  icon: CaseIcon,
+  icon: studioIcon('server'),
   groups: [GROUPS.content, GROUPS.migration],
   fields: [
     defineField({

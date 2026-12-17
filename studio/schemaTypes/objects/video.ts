@@ -1,4 +1,3 @@
-import {VideoIcon} from '@sanity/icons/Video'
 import {defineField, defineType, type ValidationContext} from 'sanity'
 
 import {SETTINGS_VERSION} from '../../functions/video-to-mp4/settings'
@@ -11,6 +10,7 @@ import {
   type FileValue,
   type VideoValue,
 } from '../shared/video-conversion'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * `file` must reference a file asset whose MIME type is video/*. The type is read from the asset
@@ -48,7 +48,7 @@ export const video = defineType({
   name: 'video',
   title: 'Video',
   type: 'object',
-  icon: VideoIcon,
+  icon: studioIcon('player-play'),
   fields: [
     defineField({
       name: 'file',
@@ -181,7 +181,7 @@ export const video = defineType({
       return {
         title: filename || 'Video',
         subtitle: videoPreviewSubtitle(state, videoOriginalState(conversion, originalAssetId, originalPrivacyStatus)),
-        media: VideoIcon,
+        media: studioIcon('player-play'),
       }
     },
   },

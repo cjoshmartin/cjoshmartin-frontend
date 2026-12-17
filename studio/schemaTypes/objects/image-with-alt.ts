@@ -1,4 +1,3 @@
-import {ImageIcon} from '@sanity/icons/Image'
 import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
@@ -6,6 +5,7 @@ import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
 import {isLinkPreviewImageField} from '../shared/link-preview-image'
+import {studioIcon} from '../../components/StudioIcon'
 
 /**
  * Image with alt text and caption, used for hero media, content images and preview images. Only
@@ -17,7 +17,7 @@ export const imageWithAlt = defineType({
   name: 'imageWithAlt',
   title: 'Image',
   type: 'image',
-  icon: ImageIcon,
+  icon: studioIcon('photo'),
   options: PRIVATE_IMAGE_OPTIONS,
   components: {input: ImagePrivacyInput},
   fields: [

@@ -1,7 +1,8 @@
 # cjoshmartin.com Studio
 
 Standalone Sanity Studio for cjoshmartin.com. Project `j3vdh6ti`, hosted at
-<https://cjoshmartin.sanity.studio> (opens through the Sanity Dashboard; auto-updates on).
+<https://cjoshmartin.sanity.studio> (opens through the Sanity Dashboard; auto-updates off, see
+[Updating Sanity](#updating-sanity)).
 
 It has its own `package.json` and is not part of the Next.js build. The content model is
 documented in [`docs/sanity-migration/schema-contract.md`](../docs/sanity-migration/schema-contract.md).
@@ -40,6 +41,7 @@ Run from this folder after `npm install`.
 - `sanity.cli.ts`: project, hosted Studio, schema extraction and TypeGen settings.
 - `schemaTypes/`: `documents/`, `objects/` and `shared/` field helpers. `schemaTypes/index.ts`
   exports `schemaTypes` and the option constants.
+- `theme/`: the Studio's look: colors, theme, global CSS and fonts (see [Look](#look)).
 - `structure/`: the desk structure. `presentation/`: routes for the Presentation tool.
 - `functions/` and `sanity.blueprint.ts`: the testimonial ASCII art Sanity Function.
   `functions/video-to-mp4/settings.ts` holds the MP4 conversion settings (`SETTINGS_VERSION`,
@@ -51,7 +53,7 @@ Run from this folder after `npm install`.
 ## Deploying
 
 The Sanity deploy workflow (`.github/workflows/sanity-deploy.yml`) deploys after every merge to
-`main` that changes this folder (or the site's testimonial card, which the Studio also shows), and
+`main` that changes this folder (or the site's testimonial card, pixel icons or fonts, which the Studio also uses), and
 only what the merge needs (`lib/deploy-plan.ts`):
 
 | What changed | What runs |
@@ -68,6 +70,34 @@ migrations by hand.
 It uses three robot tokens, kept in the GitHub environment `sanity-deploy`, which only `main` can
 use: `SANITY_STUDIO_DEPLOY_TOKEN` (Deploy Studio role), `SANITY_FUNCTIONS_DEPLOY_TOKEN`
 (Blueprints Deployer, from `blueprints mint-deploy-token`) and `SANITY_MIGRATIONS_TOKEN` (Editor).
+
+## Look
+
+The Studio follows the site's design system: black, IBM Plex Mono, square corners, pixel icons, and
+one accent per workspace (production mint, staging white). It has no light look: both of Sanity's
+color schemes get the same colors.
+
+- `theme/tokens.ts`: the colors, copied from `../components/design-system/tokens.css`. A test fails
+  when the two differ.
+- `theme/theme.ts`: the theme of each workspace, for the parts built with Sanity UI 4.
+- `theme/css.ts`: global CSS for the parts built with Sanity UI 5 (`ui5` in `node_modules`), which
+  take no theme.
+- `components/StudioIcon.tsx`: `studioIcon('rss')` turns a pixel icon into a Sanity icon. Draw new
+  icons with [`docs/design-system/pixel-icons.md`](../docs/design-system/pixel-icons.md).
+
+## Updating Sanity
+
+Auto-updates are off, and `sanity`, `@sanity/vision`, `@sanity/ui` and `@sanity/code-input` have
+exact versions, because the look builds on Sanity internals. To update:
+
+1. On a branch, run `npm install --save-exact sanity@<version> @sanity/vision@<version>` here. Set
+   `@sanity/ui` to the version the new `sanity` asks for (`npm view sanity@<version> dependencies`).
+2. Run all checks. `test/theme.test.ts` fails when Sanity renames a color, font or corner variable.
+3. Run `npm run dev` and click through the Studio in both workspaces, on a laptop and at phone size:
+   the top bar, a list, an editor, a dialog, Presentation and Vision.
+4. Open a pull request. Merging it deploys the new version.
+
+Do this at least every few months: security fixes also wait for it.
 
 ## Notes
 
