@@ -239,20 +239,22 @@ After merging:
 - The header shows the title (for example "Blog posts · Developer"), a sort button with its current order, and `+`.
 - Sort orders: blog posts and projects by date, newest first. Services, flex pages, mediums and technologies by title. People, testimonials and redirects by last edited. The browser remembers the order you pick for each list.
 - The list updates live, shows drafts and published state, and has loading, error and empty states.
-- Empty audience lists show the design's message, for example "No Maker blog posts yet", with a **+ New Maker blog post** button.
-- The Tags pane shows live counts, such as "8 tags".
+- Empty audience lists show the design's message, for example "No Maker blog posts yet" and "All 7 blog posts are Developer. A post you create here starts as Maker.", with a **+ New Maker blog post** button.
+- The Tags pane shows a live count on each row, as Sanity's badge ("8"). The design's "8 tags" subtitle needs a custom pane that search can't look inside, so Josh chose the badge on 2026-12-18.
 - The sort button goes into Sanity's own pane header. That header also has the back button on phones and the folded title on narrow screens. If Sanity changes the header, the sort button appears on its own line under it.
+- In a pane narrower than 420px, the sort button shows only its icon, so the title stays readable. Its tooltip and menu still name the current order.
 
 **New documents start with the right audience**
 - Six templates: blog post, project and service, each for Developer and Maker.
-- `+` on a list uses that list's template. Sanity's create menu shows the 12 entries in the order from REP-240. Home and Site settings aren't offered.
+- `+` on a list uses that list's template. Sanity's create menu shows the 12 entries. Home and Site settings aren't offered.
+- The config lists the 12 entries in the order from REP-240, but Sanity's own menu always sorts them A to Z by title. The order shows once phase 3's "+ Create" menu replaces Sanity's (Josh chose this on 2026-12-18).
 
 **Opening a document from search**
 - A small live index holds the audience of each blog post, project and service. Lists use it to claim only their own documents, so a Maker post opens under Maker. A document that isn't in the index yet opens on its own, not in the wrong list.
 
 **Tests**
 - The sidebar's groups, order, filters and sort orders.
-- Each template sets its type and audience, and the create menu has 12 entries in order.
+- Each template sets its type and audience, and the create menu config has the 12 entries in order.
 - An audience list claims its own documents and no others.
 - The list query, run with `groq-js` on made-up documents, splits Developer and Maker.
 - Row, empty, loading and error states of `ContentList`.
@@ -300,7 +302,7 @@ After merging:
 
 **Top bar**, in `studio/components/navbar/`, connected through `studio.components.navbar`
 - **Workspace button:** icon, "cjoshmartin.com" and "Production (live site)" or "Staging (test copy)". Its menu lists both workspaces with the design's note.
-- **"+ Create":** the 12 entries with icons, a filter field, the "Tag" label on Medium and Technology, and the design's footnote. Entries you have no permission for are disabled.
+- **"+ Create":** the 12 entries in the order from REP-240 (Sanity's own menu sorts them A to Z, so phase 2 can't show it), with icons, a filter field, the "Tag" label on Medium and Technology, and the design's footnote. Entries you have no permission for are disabled.
 - **Tools:** Structure, Presentation and Vision on the left. The active one is filled. Tools added later appear by themselves.
 - **Search box:** opens Sanity's own search panel, restyled. `⌘K` and `Ctrl K` keep working.
 - **Perspective menu:** Sanity's own, restyled.
@@ -323,7 +325,8 @@ On the local Studio, on your laptop:
 - [ ] Open `/production`. The bar shows, from left to right: workspace, "+ Create", tools, search box, perspective menu, avatar.
 - [ ] Click each tool. The active one is filled with mint.
 - [ ] Click the search box and search for a project. Open it. Then press `⌘K`: the search opens again.
-- [ ] Click **+ Create** and type `maker`. Only the three Maker entries remain. Press `Esc`.
+- [ ] Click **+ Create**. The entries run: Blog post · Developer, Blog post · Maker, Project · Developer, Project · Maker, Service · Developer, Service · Maker, Flex page, Person, Testimonial, Medium, Technology, Redirect.
+- [ ] Type `maker`. Only the three Maker entries remain. Press `Esc`.
 - [ ] Open the account menu. All five entries are there.
 - [ ] Switch to staging in the workspace menu. A white bar appears and the accents turn white.
 - [ ] In staging, open a project and click **Open in production**. The same project opens in production and the white bar is gone.

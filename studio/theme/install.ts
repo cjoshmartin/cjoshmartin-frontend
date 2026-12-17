@@ -1,5 +1,6 @@
 import './fonts.css'
 
+import {sidebarGroupCss} from '../structure/groups.ts'
 import {baseCss} from './css.ts'
 import {ACCENTS} from './tokens.ts'
 
@@ -14,7 +15,7 @@ export function installStudioCss(): void {
   if (typeof document === 'undefined') return
   const style = document.getElementById(STYLE_ID) ?? document.createElement('style')
   style.id = STYLE_ID
-  style.textContent = baseCss(ACCENTS.production)
+  style.textContent = `${baseCss(ACCENTS.production)}\n\n${sidebarGroupCss()}`
   // Again on a hot reload: the same element, with the new CSS.
   if (!style.isConnected) document.head.append(style)
 }
