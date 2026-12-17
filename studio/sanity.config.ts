@@ -20,6 +20,7 @@ import {
 import {resolve} from './presentation/resolve'
 import {HOME_PAGE_ID, schemaTypes, SITE_SETTINGS_ID} from './schemaTypes'
 import {structure} from './structure'
+import {newDocumentOptions, templates} from './structure/templates'
 import {installStudioCss} from './theme/install'
 import {studioTheme} from './theme/theme'
 import type {StudioWorkspace} from './theme/tokens'
@@ -93,10 +94,11 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
         ],
       }),
     ],
-    schema: {types: schemaTypes},
+    schema: {types: schemaTypes, templates},
     // Restarts stuck video conversions while a document that can hold videos is open.
     form: {components: {input: VideoConversionDocumentInput}},
     document: {
+      newDocumentOptions,
       singletons: [
         defineSingleton({
           documentId: HOME_PAGE_ID,

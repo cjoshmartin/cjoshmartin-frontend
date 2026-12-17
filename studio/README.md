@@ -43,6 +43,14 @@ Run from this folder after `npm install`.
   exports `schemaTypes` and the option constants.
 - `theme/`: the Studio's look: colors, theme, global CSS and fonts (see [Look](#look)).
 - `structure/`: the desk structure. `presentation/`: routes for the Presentation tool.
+  - The sidebar has three groups: Developer content, Maker content and Shared
+    (`structure/index.ts`, group titles in `structure/groups.ts`).
+  - Every document list is one component, `components/lists/ContentList.tsx`. Each list's title,
+    sort orders and template are in `lib/content-lists.ts`. The browser remembers the sort you
+    pick per list.
+  - Blog posts, projects and services have a template per audience (`structure/templates.ts`),
+    so `+` on a Maker list starts a Maker document. `lib/audience-index.ts` makes search open a
+    document in the list of its own audience.
 - `functions/` and `sanity.blueprint.ts`: the testimonial ASCII art Sanity Function.
   `functions/video-to-mp4/settings.ts` holds the MP4 conversion settings (`SETTINGS_VERSION`,
   `buildFfmpegArgs`) that every video converter uses.
