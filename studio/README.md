@@ -51,6 +51,14 @@ Run from this folder after `npm install`.
   - Blog posts, projects and services have a template per audience (`structure/templates.ts`),
     so `+` on a Maker list starts a Maker document. `lib/audience-index.ts` makes search open a
     document in the list of its own audience.
+- `components/navbar/`: the top bar (`studio.components.navbar`) and the white staging bar under
+  it in staging. What the bar shows at each width, the "+ Create" entries and the staging bar's
+  text are plain data in `lib/navbar.ts`. If the bar crashes, Sanity's own bar takes its place.
+  - Under 1200px the tools, workspaces and account entries move into a drawer behind the menu
+    button. Under 900px search and "+ Create" open full screen (a dialog for "+ Create" on
+    tablets).
+  - The bar keeps Sanity's own parts where it can: the tool menu (it hides Schedules until
+    scheduled publishing is on), search, the perspective menu and the Tasks button.
 - `functions/` and `sanity.blueprint.ts`: the testimonial ASCII art Sanity Function.
   `functions/video-to-mp4/settings.ts` holds the MP4 conversion settings (`SETTINGS_VERSION`,
   `buildFfmpegArgs`) that every video converter uses.
@@ -101,6 +109,8 @@ exact versions, because the look builds on Sanity internals. To update:
 1. On a branch, run `npm install --save-exact sanity@<version> @sanity/vision@<version>` here. Set
    `@sanity/ui` to the version the new `sanity` asks for (`npm view sanity@<version> dependencies`).
 2. Run all checks. `test/theme.test.ts` fails when Sanity renames a color, font or corner variable.
+   `test/navbar.test.ts` fails when Sanity renames its search panel, which the top bar moves under
+   the search box.
 3. Run `npm run dev` and click through the Studio in both workspaces, on a laptop and at phone size:
    the top bar, a list, an editor, a dialog, Presentation and Vision.
 4. Open a pull request. Merging it deploys the new version.

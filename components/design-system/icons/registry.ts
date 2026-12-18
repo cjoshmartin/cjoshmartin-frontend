@@ -25,6 +25,8 @@ import { brandTypescript } from './pixel/brand-typescript.ts'
 import { brandX } from './pixel/brand-x.ts'
 import { brandYoutube } from './pixel/brand-youtube.ts'
 import { bug } from './pixel/bug.ts'
+import { chevronDown } from './pixel/chevron-down.ts'
+import { chevronRight } from './pixel/chevron-right.ts'
 import { circleCheck } from './pixel/circle-check.ts'
 import { cloud } from './pixel/cloud.ts'
 import { code } from './pixel/code.ts'
@@ -40,9 +42,11 @@ import { gitBranch } from './pixel/git-branch.ts'
 import { gitCommit } from './pixel/git-commit.ts'
 import { link } from './pixel/link.ts'
 import { mail } from './pixel/mail.ts'
+import { menu2 } from './pixel/menu-2.ts'
 import { minus } from './pixel/minus.ts'
 import { photo } from './pixel/photo.ts'
 import { playerPlay } from './pixel/player-play.ts'
+import { plus } from './pixel/plus.ts'
 import { quote } from './pixel/quote.ts'
 import { rocket } from './pixel/rocket.ts'
 import { rss } from './pixel/rss.ts'
@@ -51,6 +55,7 @@ import { server } from './pixel/server.ts'
 import { settings } from './pixel/settings.ts'
 import { tag } from './pixel/tag.ts'
 import { terminal } from './pixel/terminal.ts'
+import { user } from './pixel/user.ts'
 import { users } from './pixel/users.ts'
 import { world } from './pixel/world.ts'
 import { x } from './pixel/x.ts'
@@ -77,6 +82,11 @@ const ICONS = [
   minus,
   link,
   alertTriangle,
+  plus,
+  menu2,
+  chevronDown,
+  chevronRight,
+  user,
   // Social
   brandGithub,
   brandLinkedin,

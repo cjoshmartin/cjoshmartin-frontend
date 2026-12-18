@@ -6,6 +6,7 @@ import {defineConfig, defineSingleton, type WorkspaceOptions} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
 
+import {StudioNavbar} from './components/navbar/StudioNavbar'
 import {studioIcon} from './components/StudioIcon'
 import {StudioLayout} from './components/StudioLayout'
 import {VideoConversionDocumentInput} from './components/VideoConversionWatcher'
@@ -70,7 +71,7 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
     projectId: PROJECT_ID,
     dataset,
     theme: studioTheme(name),
-    studio: {components: {layout: StudioLayout}},
+    studio: {components: {layout: StudioLayout, navbar: StudioNavbar}},
     plugins: [
       structureTool({structure}),
       presentationTool({
