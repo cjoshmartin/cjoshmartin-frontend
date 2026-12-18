@@ -2,7 +2,9 @@ import {defineField, defineType} from 'sanity'
 
 import {uniqueInType} from '../shared/unique'
 import {validatePathOrAbsoluteUrl, validateSitePath} from '../shared/validation'
+import {withNote} from '../../components/EditorNote'
 import {studioIcon} from '../../components/StudioIcon'
+import {REDIRECT_NOTE} from '../../lib/editor-notes'
 
 /** Redirect served by the Next.js app (Wagtail `wagtail.contrib.redirects`). */
 export const redirect = defineType({
@@ -10,6 +12,7 @@ export const redirect = defineType({
   title: 'Redirect',
   type: 'document',
   icon: studioIcon('arrow-right'),
+  components: {input: withNote(() => REDIRECT_NOTE)},
   fields: [
     defineField({
       name: 'source',

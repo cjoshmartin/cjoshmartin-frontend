@@ -1,6 +1,6 @@
 import {defineType} from 'sanity'
 
-import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
+import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, seoField, slugField} from '../shared/fields'
 import {
   authorField,
   bodyField,
@@ -21,7 +21,7 @@ export const blogPost = defineType({
   title: 'Blog post',
   type: 'document',
   icon: studioIcon('rss'),
-  groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     titleField(),
     slugField(GROUPS.content.name),

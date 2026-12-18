@@ -9,6 +9,7 @@ import {
 } from '../../lib/seo-defaults'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
+import {HIDDEN_ALL_FIELDS_GROUP} from '../shared/fields'
 import {seoWarnings} from '../shared/seo-validation'
 import {studioIcon} from '../../components/StudioIcon'
 
@@ -48,7 +49,7 @@ export const siteSettings = defineType({
   title: 'Site settings',
   type: 'document',
   icon: studioIcon('settings'),
-  groups: [GROUPS.site, GROUPS.pages],
+  groups: [GROUPS.site, GROUPS.pages, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     defineField({
       name: 'siteName',
@@ -66,7 +67,7 @@ export const siteSettings = defineType({
       rows: 3,
       group: GROUPS.site.name,
       description:
-        'Meta description of the home page and of every page without its own (flex pages with an empty SEO description), and the WebSite description in structured data.',
+        'Meta description of the home page and of every page without its own, and the WebSite description in structured data.',
       validation: (rule) => [
         rule.required(),
         rule
@@ -82,7 +83,7 @@ export const siteSettings = defineType({
       type: 'imageWithAlt',
       group: GROUPS.site.name,
       description:
-        'Link-preview image (Open Graph and X cards) of pages without an image of their own, cropped to 1200x630 around the hotspot. Best from 1200x630 up, with alternative text.',
+        'Link-preview image of pages without an image of their own, cropped to 1200x630 around the hotspot. Best from 1200x630 up.',
       validation: (rule) =>
         rule.custom((value: {asset?: unknown} | undefined) =>
           value?.asset ? true : 'Upload the default social image',
@@ -94,7 +95,7 @@ export const siteSettings = defineType({
       type: 'image',
       group: GROUPS.site.name,
       options: PRIVATE_IMAGE_OPTIONS,
-      description: `The site's icon in browser tabs, bookmarks, phone home screens and Google search results (next to the site name). The site makes square PNGs from it: a picture that is not square is padded with transparent space, never cut off. Best square, at least ${FAVICON_LARGEST_SIZE}x${FAVICON_LARGEST_SIZE}, with a transparent background.`,
+      description: `The site's icon in browser tabs, bookmarks, phone home screens and Google results. Best square, at least ${FAVICON_LARGEST_SIZE}x${FAVICON_LARGEST_SIZE}, transparent background. A picture that is not square is padded, never cut off.`,
       validation: (rule) => [
         ...privateImageValidation(rule),
         rule

@@ -1,6 +1,6 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
-import {GROUPS, legacyField, seoField} from '../shared/fields'
+import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, seoField} from '../shared/fields'
 import {studioIcon} from '../../components/StudioIcon'
 
 /**
@@ -12,7 +12,7 @@ export const homePage = defineType({
   title: 'Home',
   type: 'document',
   icon: studioIcon('terminal'),
-  groups: [GROUPS.content, GROUPS.seo, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.seo, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     defineField({
       name: 'title',

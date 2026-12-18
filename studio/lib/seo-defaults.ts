@@ -268,6 +268,50 @@ export function shareImageSource(
   return candidates.find(hasAsset)
 }
 
+/** Where a page's link-preview image comes from while its SEO image is empty. */
+export interface ShareImageFallback {
+  /** The image, or undefined when there is none, not even the site default. */
+  image?: ImageFieldValue
+  /** The field it is set in, as the Studio shows it ("Media › Preview image"). */
+  label: string
+}
+
+/** Shown when a page has no image of its own and Site settings has no default either. */
+export const NO_SHARE_IMAGE_LABEL = 'no image: Site settings has no default social image'
+
+/**
+ * The image a page shares while its SEO image is empty (shareImageSource without the SEO image),
+ * and where to change it, for the "Now using" line under Social image. Undefined while the SEO
+ * image is set, since that is what the page uses. `defaultImage` is Site settings' default social
+ * image; a page in Site settings (`staticPage`) names it as "Site › …", the tab it is on there.
+ */
+export function shareImageFallback(
+  document: SeoPreviewSource | undefined,
+  options: {authorImage?: ImageFieldValue; defaultImage?: ImageFieldValue; staticPage?: StaticPage},
+  seoImage: ImageFieldValue | undefined,
+): ShareImageFallback | undefined {
+  if (hasAsset(seoImage)) return undefined
+  const page = options.staticPage
+    ? undefined
+    : shareImageSource({...document, seo: undefined}, options.authorImage)
+  if (page) {
+    const label =
+      document?._type === 'blogPost'
+        ? 'Media › Hero media'
+        : document?._type === 'project'
+          ? 'Media › Preview image'
+          : "Content › Author's photo"
+    return {image: page, label}
+  }
+  if (hasAsset(options.defaultImage)) {
+    return {
+      image: options.defaultImage,
+      label: options.staticPage ? 'Site › Default social image' : 'Site settings › Default social image',
+    }
+  }
+  return {label: NO_SHARE_IMAGE_LABEL}
+}
+
 /** Width and height of an image asset, read from its id (`image-<sha1>-<width>x<height>-<format>`). */
 export function assetDimensions(ref: string): {width: number; height: number} | undefined {
   const match = /^image-[^-]+-(\d+)x(\d+)-[a-z0-9]+$/i.exec(ref)

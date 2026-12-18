@@ -1,6 +1,7 @@
 import {defineField, defineType} from 'sanity'
 
 import {SeoDescriptionInput, SeoTitleInput} from '../../components/SeoDefaultInput'
+import {SeoImageInput} from '../../components/SeoImageInput'
 import {SeoInput} from '../../components/SeoPreview'
 import {seoWarnings} from '../shared/seo-validation'
 import {studioIcon} from '../../components/StudioIcon'
@@ -45,7 +46,8 @@ export const seo = defineType({
       title: 'Social image',
       type: 'imageWithAlt',
       description:
-        "Overrides the image in link previews (Open Graph and X cards), cropped to 1200x630 around the hotspot. When empty, the site uses the page's own image, or the site's default. Best from 1200x630 up.",
+        'Overrides the image in link previews, cropped to 1200x630 around the hotspot. Best from 1200x630 up.',
+      components: {input: SeoImageInput},
     }),
   ],
 })

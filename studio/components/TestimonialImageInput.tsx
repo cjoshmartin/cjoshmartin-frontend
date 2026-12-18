@@ -4,7 +4,7 @@ import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/700.css'
 
 import {createImageUrlBuilder} from '@sanity/image-url'
-import {Box} from '@sanity/ui'
+import {Stack, Text} from '@sanity/ui'
 import {type ReactNode, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {type ImageValue, type InputProps, useClient, useFormValue} from 'sanity'
 
@@ -16,6 +16,10 @@ import styles from './TestimonialImageInput.module.css'
 
 /** The card's width on the home page on a desktop screen: the 1200px column less 1rem padding on each side. */
 const CARD_WIDTH = 1168
+
+/** The line under the card (from the design). */
+export const CARD_CAPTION =
+  'The home page card, desktop layout scaled to the form. Updates as you type; hover the portrait to see the photo.'
 
 /** Width of the photo revealed on hover: the portrait is 208px wide, doubled for high-density screens. */
 const PHOTO_WIDTH = 416
@@ -46,7 +50,11 @@ function ScaledToWidth({width, children}: {width: number; children: ReactNode}) 
 
   return (
     <div ref={outer} className={styles.scaled} style={{height: size.height}}>
-      <div ref={inner} className={styles.scaledContent} style={{width, transform: `scale(${size.scale})`}}>
+      <div
+        ref={inner}
+        className={styles.scaledContent}
+        style={{width, transform: `scale(${size.scale})`}}
+      >
         {children}
       </div>
     </div>
@@ -78,23 +86,33 @@ export function TestimonialImageInput(props: InputProps) {
   return (
     <>
       <ImagePrivacyInput {...props} />
-      <Box marginTop={3}>
-        <ScaledToWidth width={CARD_WIDTH}>
-          <div className={styles.site}>
-            <TestimonialCard
-              layout="desktop"
-              testimonial={testimonialCardData(testimonial)}
-              renderRevealedImage={
-                photoUrl
-                  ? ({className, alt, isRevealed}) => (
-                      <img className={className} src={photoUrl} alt={alt} style={{opacity: isRevealed ? 1 : 0}} />
-                    )
-                  : undefined
-              }
-            />
-          </div>
-        </ScaledToWidth>
-      </Box>
+      <Stack marginTop={3} gap={2}>
+        <div className={styles.frame}>
+          <ScaledToWidth width={CARD_WIDTH}>
+            <div className={styles.site}>
+              <TestimonialCard
+                layout="desktop"
+                testimonial={testimonialCardData(testimonial)}
+                renderRevealedImage={
+                  photoUrl
+                    ? ({className, alt, isRevealed}) => (
+                        <img
+                          className={className}
+                          src={photoUrl}
+                          alt={alt}
+                          style={{opacity: isRevealed ? 1 : 0}}
+                        />
+                      )
+                    : undefined
+                }
+              />
+            </div>
+          </ScaledToWidth>
+        </div>
+        <Text size={1} muted>
+          {CARD_CAPTION}
+        </Text>
+      </Stack>
     </>
   )
 }

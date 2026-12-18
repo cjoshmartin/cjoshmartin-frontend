@@ -1,7 +1,8 @@
 import {defineField, defineType} from 'sanity'
 
-import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
+import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, seoField, slugField} from '../shared/fields'
 import {studioIcon} from '../../components/StudioIcon'
+import {documentPath} from '../../lib/seo-defaults'
 
 /** Free-form page at /flex/<slug> (Wagtail `flex.FlexPage`). Not listed in the sitemap. */
 export const flexPage = defineType({
@@ -9,7 +10,7 @@ export const flexPage = defineType({
   title: 'Flex page',
   type: 'document',
   icon: studioIcon('file'),
-  groups: [GROUPS.content, GROUPS.seo, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.seo, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     defineField({
       name: 'title',
@@ -17,7 +18,7 @@ export const flexPage = defineType({
       group: GROUPS.content.name,
       validation: (rule) => rule.required(),
     }),
-    slugField(GROUPS.content.name),
+    slugField(GROUPS.content.name, (slug) => documentPath('flexPage', slug)),
     defineField({name: 'body', type: 'blockContent', group: GROUPS.content.name}),
     seoField(),
     legacyField(),

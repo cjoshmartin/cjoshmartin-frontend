@@ -45,6 +45,10 @@ The order matters in three places:
 | Staging row icons | White |
 | Testimonial slugs | A migration on merge, not a script that you run |
 | Your devices | Phone, laptop and large monitor. Tablets must work, but get fewer checks |
+| Sanity's "All fields" tab (2026-12-18) | Hidden, like the mockups |
+| Editor header (2026-12-18) | Sanity's layout stays: Publish at the bottom, the status at the top. The title gets the pixel font in capitals |
+| Toolbars with icons (2026-12-18) | Sanity's toolbars get the new style and keep their icons, instead of being rebuilt with words |
+| Help texts (2026-12-18) | The mockups' wording, but a fact the field needs stays. Section 5 lists every text that differs |
 
 Three of these replace what a ticket says: REP-280 kept links in code, REP-239 had you run a script, and the theme sheet sorted People by title.
 
@@ -61,6 +65,10 @@ The design and the tickets don't answer these. Claude uses the choice below unle
 | 3 | Sanity's perspective menu (Drafts / Published) stays, next to your avatar | The design leaves it out, but without it you can't switch perspective |
 | 3 | Sanity's "who is online" and help buttons leave the top bar. Help moves into the account menu | Matches the design |
 | 3 | The search box shows `⌘K` on a Mac and `Ctrl K` elsewhere | The design shows only `Ctrl K` |
+| 5 | Long document titles are cut with "…" after three lines | The mockups' redirect title takes three lines |
+| 5 | Alternative text shows only once the image has an upload | The mockups show no Alternative text under an empty image |
+| 5 | Migration shows only the Wagtail values a document has | The mockups' person, service and testimonial show only ID and model |
+| 5 | Warnings in dialogs are white with black text | The mockups' "Can't delete yet" box |
 | 7 | Deleting a group that still has links asks first, inside the page | It saves right away and there is no undo |
 
 **Pull request titles.** Linear has no room for new tickets, so phases 1, 3, 4 and 5 use `REP-240`, as you decided on 2026-12-17.
@@ -87,6 +95,33 @@ These facts come from Sanity 6.25.0's source, the repo and the live datasets. Th
 | Avatar in the top bar | Shown in the local Studio, hidden in the hosted one | The Dashboard shows its own (fact 5) |
 | "Used on" list is open | Closed until you click it | Sanity draws this panel and starts it closed |
 | Delete dialog, document actions and publish menu | Sanity's own, with the new colors, fonts and corners | They guard your content, so Claude doesn't rebuild them |
+| Editor header: status and "Publish v" next to the title | Status chips at the top, Publish at the bottom, as in Sanity | Your decision (section 2) |
+| Rich text and Presentation toolbars with words ("B", "Code", "Desktop", "Mobile") | Sanity's toolbars with their icons, in the new style | Your decision (section 2) |
+| "Published · Delete, Duplicate and Unpublish removed" in the header of Home and Site settings | A badge at the bottom next to Sanity's "Singleton" | Sanity puts document badges there |
+| Testimonial slug, "Page: /testimonials/…" and the full "Used on" list | Not yet | Phase 6 adds them |
+| "No privacy line: Sanity found no location or camera data" under a testimonial photo | Nothing | A note about the mockup, not text for the Studio |
+| Body footer "76 blocks: 56 text, … Showing the start." | Nothing | A note about the mockup, not text for the Studio |
+| "Documents on this page: Home, Josh Martin, Andy Fate" as one line in Presentation | Sanity's list of the page's documents | Sanity draws it and opens the main document on its own |
+| Vision: Query and Params on the left, half the width | Sanity's layout, with its saved-queries column | Sanity draws Vision; it keeps the accent Fetch button and readable colors |
+
+### Help texts that differ from the mockups
+
+Each keeps a fact that the mockup's text dropped.
+
+| Field | What the Studio keeps that the mockup's text leaves out |
+|---|---|
+| SEO › Title | "The site adds the section and site name after it." |
+| SEO › Description | ": the intro, or the site's default description." |
+| SEO › Social image | "around the hotspot. Best from 1200x630 up." |
+| Site settings › Default social image | "around the hotspot. Best from 1200x630 up." |
+| Site settings › Favicon | "at least 192x192" and "A picture that is not square is padded, never cut off." |
+| Site settings › Blog section name | "their article:section and their structured data" |
+| Site settings › Projects section name | "their article:section and their structured data" |
+| Project › Unlisted | "The page stays reachable by its URL and shows an "unlisted" banner." |
+| Migration › Wagtail ID | "Was the Disqus thread identifier before the site moved to giscus." |
+| Technology note | "Projects filter by it: /projects?technologies=<title>", like the Medium note |
+
+Claude also removed the Alternative text help and the help of Wagtail type and Wagtail URL path, and named the box "Wagtail origin (read-only)".
 
 ## 6. Screen sizes
 

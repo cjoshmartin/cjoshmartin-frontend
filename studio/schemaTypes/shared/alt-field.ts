@@ -11,7 +11,8 @@ export function altField() {
     name: 'alt',
     title: 'Alternative text',
     type: 'string',
-    description: 'Describes the image for screen readers and search engines.',
+    // Only under an image: an empty image field shows just its upload box, as in the design.
+    hidden: ({parent, value}) => !(parent as {asset?: unknown} | undefined)?.asset && !value,
     validation: (rule) =>
       rule
         .custom((alt, context) => {

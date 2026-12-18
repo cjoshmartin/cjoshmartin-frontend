@@ -1,0 +1,69 @@
+/**
+ * The editors' stylesheet (theme/editor-css.ts) targets Sanity's markup, which has no stable API.
+ * These tests read the installed Sanity and @sanity/ui code and fail when an update renames a
+ * hook the stylesheet relies on, so the new look can't quietly disappear.
+ */
+import assert from 'node:assert/strict'
+import {readdirSync, readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {describe, it} from 'node:test'
+
+import {BOXED_FIELDS, editorCss, SANITY_HOOKS} from '../theme/editor-css'
+import {studioCss} from '../theme/install'
+
+function readCode(directory: string): string {
+  return readdirSync(directory)
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => readFileSync(join(directory, name), 'utf8'))
+    .join('\n')
+}
+
+const code = [
+  readCode(join(import.meta.dirname, '../node_modules/sanity/lib')),
+  readCode(join(import.meta.dirname, '../node_modules/@sanity/ui/dist')),
+].join('\n')
+
+const css = editorCss()
+
+describe('editor stylesheet', () => {
+  it("relies only on test ids that Sanity's code still sets", () => {
+    for (const hook of Object.values(SANITY_HOOKS)) {
+      // A whole id ("document-pane") or the start of a template (`group-tab-${name}`).
+      const found =
+        code.includes(`"${hook}"`) || code.includes(`'${hook}'`) || code.includes(`\`${hook}\${`)
+      assert.ok(found, `Sanity no longer has "${hook}" in its markup`)
+    }
+  })
+
+  it("relies only on data-ui names that Sanity's code still sets", () => {
+    const names = new Set([...css.matchAll(/data-ui="([^"]+)"/g)].map((match) => match[1]))
+    assert.ok(names.size > 5, 'expected the stylesheet to use data-ui names')
+    for (const name of names) {
+      assert.ok(
+        code.includes(`"data-ui": "${name}"`) || code.includes(`data-ui='${name}'`),
+        `Sanity no longer sets data-ui="${name}"`,
+      )
+    }
+  })
+
+  it('styles the parts of the design', () => {
+    // Title in the pixel font, cut after three lines.
+    assert.match(css, /document-panel-document-title[\s\S]*Silkscreen/)
+    assert.match(css, /-webkit-line-clamp: 3/)
+    // Tabs: the active one in the accent, the tab icons hidden.
+    assert.match(css, /\[aria-selected="true"\] \{\s*--card-fg-color: var\(--studio-accent\)/)
+    // First and last name: two columns, one on phones.
+    assert.match(css, /fieldset-name"\] > :first-child \{\s*position: absolute/)
+    assert.match(css, /max-width: 599\.98px[\s\S]*grid-template-columns: minmax\(0, 1fr\)/)
+    // SEO and Migration as boxes with their title in the border.
+    for (const field of BOXED_FIELDS) {
+      assert.match(css, new RegExp(`\\[data-testid="field-${field}"\\][^{]*\\{[^}]*border: 1px solid`))
+    }
+    assert.match(css, /content: 'No document selected'/)
+    assert.match(css, /presentation-root"\] iframe/)
+  })
+
+  it('is part of the Studio stylesheet', () => {
+    assert.ok(studioCss().includes(css))
+  })
+})

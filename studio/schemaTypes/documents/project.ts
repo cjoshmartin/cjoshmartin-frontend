@@ -1,7 +1,7 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {DEFAULT_PROJECT_TYPE, PROJECT_TYPE_OPTIONS} from '../constants'
-import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
+import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, seoField, slugField} from '../shared/fields'
 import {
   authorField,
   bodyField,
@@ -25,7 +25,7 @@ export const project = defineType({
   title: 'Project',
   type: 'document',
   icon: studioIcon('device-laptop'),
-  groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.media, GROUPS.details, GROUPS.seo, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     titleField(),
     slugField(GROUPS.content.name),
