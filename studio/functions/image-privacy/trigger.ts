@@ -60,8 +60,8 @@ export const RETRY_DELAY_SECONDS = 10 * 60
  * image block), from studio/schemaTypes/documents. A test compares them with the schema.
  */
 export const IMAGE_FIELDS_BY_TYPE = {
-  blogPost: ['heroMedia', 'contentImage', 'body'],
-  project: ['heroMedia', 'contentImage', 'previewImage', 'body'],
+  blogPost: ['heroMedia', 'body'],
+  project: ['heroMedia', 'previewImage', 'body'],
   flexPage: ['body'],
   testimonial: ['image', 'body'],
   homePage: ['bio'],

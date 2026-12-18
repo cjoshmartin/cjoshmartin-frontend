@@ -54,8 +54,8 @@ async function getPostSeo(slug: string) {
     title: text(content.seo?.title) ?? text(content.title) ?? '',
     // The SEO description, falling back to the intro (never the SEO title).
     description: text(content.seo?.description) ?? content.intro,
-    // The SEO image, then the first hero image, then the content image (else the site's default).
-    image: [content.seo?.image, content.heroImage, content.contentImage].find(hasAsset),
+    // The SEO image, then the first hero image (else the site's default).
+    image: [content.seo?.image, content.heroImage].find(hasAsset),
     // The post's author, else the home page's author.
     author: content.author ?? owner,
   }
@@ -116,7 +116,7 @@ export default async function Page(props: Props) {
     notFound()
   }
 
-  const { title, body, date, author, heroMedia, contentImage, isUnlisted } = post;
+  const { title, body, date, author, heroMedia, isUnlisted } = post;
 
   // The outline and the rendered headings use the same ids (lib/portableText.ts).
   const content = getHeadings(body);
@@ -150,7 +150,6 @@ export default async function Page(props: Props) {
         <HeaderGenerator
           className={styles.headerImage}
           heroMedia={heroMedia}
-          contentImage={contentImage}
         />
         <div className={styles.contentArea}>
           <div className={styles.title}>

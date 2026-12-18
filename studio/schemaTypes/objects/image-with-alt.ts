@@ -8,7 +8,7 @@ import {isLinkPreviewImageField} from '../shared/link-preview-image'
 import {studioIcon} from '../../components/StudioIcon'
 
 /**
- * Image with alt text and caption, used for hero media, content images and preview images. Only
+ * Image with alt text and caption, used for hero media, preview images and link preview images. Only
  * formats the image-privacy Function can strip are accepted, no EXIF or location is extracted, and
  * the input shows the Function's progress (../shared/image-privacy.ts). The caption is hidden on
  * images that only go into link previews (SEO images, Site settings), which show no caption.

@@ -29,10 +29,9 @@ export interface ProjectListingData {
   readMinutes: number
 }
 
-/** The content image, then the preview image, then the first hero image (as the old site did). */
+/** The preview image, then the first hero image. */
 function thumbnailOf(project: ProjectListItem): ProjectListingData['thumbnail'] {
   const candidates: Array<SanityImageValue | null | undefined> = [
-    project.contentImage,
     project.previewImage,
     ...(project.heroImages ?? []),
   ]

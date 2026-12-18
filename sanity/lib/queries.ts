@@ -198,7 +198,6 @@ export const PROJECTS_LIST_QUERY = defineQuery(`
     && isUnlisted != true
   ] | order(date desc, legacy.wagtailId asc){
     ${projectCardProjection},
-    contentImage,
     "heroImages": heroMedia[_type == "imageWithAlt"],
     ${readingProjection}
   }
@@ -213,7 +212,7 @@ export const PROJECT_QUERY = defineQuery(`
     isUnlisted,
     client,
     heroMedia,
-    contentImage,
+    previewImage,
     "mediums": mediums[]->title,
     "technologies": technologies[]->title,
     "testimonials": testimonials[]->${testimonialCardProjection},
@@ -230,7 +229,6 @@ export const PROJECT_SEO_QUERY = defineQuery(`
     isUnlisted,
     seo,
     "author": author->{firstName, lastName},
-    contentImage,
     previewImage,
     "technologies": technologies[]->title
   }
@@ -274,7 +272,6 @@ export const BLOG_POST_QUERY = defineQuery(`
     date,
     isUnlisted,
     heroMedia,
-    contentImage,
     author->{
       firstName,
       lastName,
@@ -297,8 +294,7 @@ export const BLOG_POST_SEO_QUERY = defineQuery(`
     isUnlisted,
     seo,
     "author": author->{firstName, lastName},
-    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0],
-    contentImage
+    "heroImage": heroMedia[0...1][_type == "imageWithAlt"][0]
   }
 `)
 
@@ -391,21 +387,18 @@ export const DESIGN_SYSTEM_QUERY = defineQuery(`{
   "clientProject": *[_type == "project" && defined(slug.current) && projectType == "CLI"]
     | order(date desc, legacy.wagtailId asc)[0]{
     ${projectCardProjection},
-    contentImage,
     "heroImages": heroMedia[_type == "imageWithAlt"],
     ${readingProjection}
   },
   "personalProject": *[_type == "project" && defined(slug.current) && projectType == "PER"]
     | order(date desc, legacy.wagtailId asc)[0]{
     ${projectCardProjection},
-    contentImage,
     "heroImages": heroMedia[_type == "imageWithAlt"],
     ${readingProjection}
   },
   "projects": *[_type == "project" && defined(slug.current)]
     | order(date desc, legacy.wagtailId asc)[0...3]{
-    ${projectCardProjection},
-    contentImage
+    ${projectCardProjection}
   },
   "service": *[_type == "service"] | order(_createdAt desc, _id desc)[0]{
     _id,

@@ -76,8 +76,8 @@ function project(value: ProjectResult): ProjectDemo {
     mediums: tagTitles(value.mediums),
     technologies: tagTitles(value.technologies),
     intro: value.intro ?? '',
-    // Cards use the content image first (as /projects does); home page tiles use the preview image.
-    image: firstImage('heroImages' in value ? [value.contentImage, value.previewImage, ...(value.heroImages ?? [])] : [value.previewImage, value.contentImage], title),
+    // Cards use the preview image, then the hero images (as /projects does); home page tiles use the preview image.
+    image: firstImage([value.previewImage, ...('heroImages' in value ? (value.heroImages ?? []) : [])], title),
   }
 }
 
@@ -141,7 +141,7 @@ export function toDemoData(result: Result): DemoData {
             text: excerpt(clientProject.readingText, WRAP_CHARS),
             textBefore: paragraphs(clientProject.readingText)[0] ?? '',
             textAfter: excerpt(paragraphs(clientProject.readingText).slice(1).join('\n\n'), WRAP_CHARS),
-            image: firstImage([clientProject.contentImage, clientProject.previewImage, ...(clientProject.heroImages ?? [])], clientProject.title ?? ''),
+            image: firstImage([clientProject.previewImage, ...(clientProject.heroImages ?? [])], clientProject.title ?? ''),
           }
         : null,
     service: service

@@ -32,11 +32,11 @@ function HeroImage({ src, alt, width, height, className }: {
 
 /**
  * The hero of a blog post or project: the first hero media item (a YouTube video or an image),
- * otherwise the content image, otherwise the default image.
+ * otherwise the fallback image (a project's preview image), otherwise the default image.
  */
-export default function HeaderGenerator({heroMedia, contentImage, className}: {
+export default function HeaderGenerator({heroMedia, fallbackImage, className}: {
     heroMedia?: HeroMediaValue | null,
-    contentImage?: ImageWithAltValue | null,
+    fallbackImage?: ImageWithAltValue | null,
     className?: string,
 }){
     const currentVisual = heroMedia ? heroMedia[0] : undefined
@@ -48,7 +48,7 @@ export default function HeaderGenerator({heroMedia, contentImage, className}: {
         );
     }
 
-    const image = currentVisual ?? contentImage;
+    const image = currentVisual ?? fallbackImage;
     if (!hasAsset(image)) {
         return (
           <HeroImage

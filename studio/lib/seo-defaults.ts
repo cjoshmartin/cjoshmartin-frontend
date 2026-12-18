@@ -229,7 +229,6 @@ export interface SeoPreviewSource extends SeoDefaultsSource {
   seo?: SeoFieldsValue
   isUnlisted?: unknown
   heroMedia?: unknown
-  contentImage?: ImageFieldValue
   previewImage?: ImageFieldValue
   date?: unknown
 }
@@ -243,8 +242,8 @@ export interface SeoFieldsValue {
 
 /**
  * The image the page shares in link previews, in the order the site picks it: the SEO image, then
- * the page's own image (the first hero image or the content image of a blog post; the content or
- * preview image of a project; the author's photo on the home page). Undefined: the site's default.
+ * the page's own image (the first hero image of a blog post; the preview image of a project; the
+ * author's photo on the home page). Undefined: the site's default.
  */
 export function shareImageSource(
   document: SeoPreviewSource | undefined,
@@ -257,10 +256,10 @@ export function shareImageSource(
   const candidates: (ImageFieldValue | undefined)[] = [document?.seo?.image]
   switch (document?._type) {
     case 'blogPost':
-      candidates.push(heroImage, document.contentImage)
+      candidates.push(heroImage)
       break
     case 'project':
-      candidates.push(document.contentImage, document.previewImage)
+      candidates.push(document.previewImage)
       break
     case 'homePage':
       candidates.push(authorImage)

@@ -101,7 +101,7 @@ describe('a new upload', () => {
         sleep: async (ms) => {
           clock += ms
           polls += 1
-          if (polls === 2) store.put({_id: 'drafts.blogPost-1', _type: 'blogPost', contentImage: imageRef(gps)})
+          if (polls === 2) store.put({_id: 'drafts.project-1', _type: 'project', previewImage: imageRef(gps)})
         },
       }),
     )
@@ -147,7 +147,7 @@ describe('a new upload', () => {
         sleep: async (ms) => {
           clock += ms
           polls += 1
-          store.put({_id: 'drafts.blogPost-1', _type: 'blogPost', contentImage: imageRef(gps)})
+          store.put({_id: 'drafts.project-1', _type: 'project', previewImage: imageRef(gps)})
         },
       }),
     )

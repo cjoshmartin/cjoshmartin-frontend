@@ -41,8 +41,8 @@ export type TestimonialCardData = StegaBranded<TestimonialCard> | TestimonialCar
 /** The hero media array of a blog post or project. */
 export type HeroMediaValue = NonNullable<BlogPost['heroMedia']>
 
-/** An `imageWithAlt` value (hero images, content image, preview image). */
-export type ImageWithAltValue = NonNullable<BlogPost['contentImage']>
+/** An `imageWithAlt` value (hero images, preview image). */
+export type ImageWithAltValue = NonNullable<ProjectListItem['previewImage']>
 
 /** A project card as PROJECTS_LIST_QUERY returns it. */
 export type ProjectListItem = StegaBranded<PROJECTS_LIST_QUERY_RESULT>[number]

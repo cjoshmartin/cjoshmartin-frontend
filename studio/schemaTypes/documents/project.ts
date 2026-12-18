@@ -5,7 +5,6 @@ import {GROUPS, legacyField, seoField, slugField} from '../shared/fields'
 import {
   authorField,
   bodyField,
-  contentImageField,
   dateField,
   heroMediaField,
   introField,
@@ -34,14 +33,14 @@ export const project = defineType({
     introField(),
     authorField(),
     bodyField(),
-    heroMediaField(),
-    contentImageField(),
+    heroMediaField('project'),
     defineField({
       name: 'previewImage',
       title: 'Preview image',
       type: 'imageWithAlt',
       group: GROUPS.media.name,
-      description: 'Listing thumbnail when there is no content image.',
+      description:
+        'Listing thumbnail, the page header when there is no hero image, and the default share image.',
     }),
     defineField({
       name: 'projectType',
@@ -94,7 +93,6 @@ export const project = defineType({
       date: 'date',
       isUnlisted: 'isUnlisted',
       projectType: 'projectType',
-      contentImage: 'contentImage',
       previewImage: 'previewImage',
       firstHeroMedia: 'heroMedia.0',
     },

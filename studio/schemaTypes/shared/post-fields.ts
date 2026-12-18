@@ -56,25 +56,22 @@ export function bodyField() {
   })
 }
 
-export function heroMediaField() {
+/** The help texts of Hero media, from the design: what its first image is used for differs. */
+export const HERO_MEDIA_DESCRIPTIONS = {
+  blogPost:
+    'Shown at the top of the page. The first image is also the listing thumbnail and the default share image.',
+  project:
+    'Shown at the top of the page. The first image is the last fallback for the listing thumbnail.',
+} as const
+
+export function heroMediaField(type: keyof typeof HERO_MEDIA_DESCRIPTIONS) {
   return defineField({
     name: 'heroMedia',
     title: 'Hero media',
     type: 'array',
     group: GROUPS.media.name,
-    description:
-      'Shown at the top of the page. The first image is the last fallback for the listing thumbnail.',
+    description: HERO_MEDIA_DESCRIPTIONS[type],
     of: [defineArrayMember({type: 'imageWithAlt'}), defineArrayMember({type: 'youtube'})],
-  })
-}
-
-export function contentImageField() {
-  return defineField({
-    name: 'contentImage',
-    title: 'Content image',
-    type: 'imageWithAlt',
-    group: GROUPS.media.name,
-    description: 'Listing thumbnail and social sharing image.',
   })
 }
 
@@ -122,7 +119,6 @@ interface PostPreviewSelection {
   title?: string
   date?: string
   isUnlisted?: boolean
-  contentImage?: PreviewMedia
   firstHeroMedia?: PreviewMedia
 }
 
@@ -141,18 +137,21 @@ function isHeroImage(value: PreviewMedia): boolean {
   )
 }
 
-/** Listing preview: title, date (plus "Unlisted"), and the first image that the site would use. */
+/**
+ * Listing preview: title, date (plus "Unlisted"), and the image the site's listing uses: a
+ * project's Preview image, else the first hero image.
+ */
 export function preparePostPreview(
   selection: PostPreviewSelection,
   prefix?: string,
-  fallbackImage?: PreviewMedia,
+  previewImage?: PreviewMedia,
 ): PreviewValue {
-  const {title, date, isUnlisted, contentImage, firstHeroMedia} = selection
+  const {title, date, isUnlisted, firstHeroMedia} = selection
   const subtitle = [prefix, date, isUnlisted ? 'Unlisted' : undefined].filter(Boolean).join(' · ')
   const heroImage = isHeroImage(firstHeroMedia) ? firstHeroMedia : undefined
   return {
     title: title || 'Untitled',
     subtitle,
-    media: [contentImage, fallbackImage, heroImage].find(hasImageAsset),
+    media: [previewImage, heroImage].find(hasImageAsset),
   }
 }

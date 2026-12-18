@@ -43,8 +43,8 @@ async function getProjectSeo(slug: string) {
     title: text(content.seo?.title) ?? text(content.title) ?? '',
     // The SEO description, falling back to the intro (never the SEO title).
     description: text(content.seo?.description) ?? content.intro,
-    // The SEO image, then the content image, then the preview image (else the site's default).
-    image: [content.seo?.image, content.contentImage, content.previewImage].find(hasAsset),
+    // The SEO image, then the preview image (else the site's default).
+    image: [content.seo?.image, content.previewImage].find(hasAsset),
     technologies: tagTitles(content.technologies),
     // The project's author, else the home page's author.
     author: content.author ?? owner,
@@ -101,7 +101,7 @@ export default async function Page(props: Props) {
     title,
     body,
     heroMedia,
-    contentImage,
+    previewImage,
     client,
     isUnlisted,
   } = project;
@@ -132,7 +132,7 @@ export default async function Page(props: Props) {
       <HeaderGenerator
         className={styles.headerImage}
         heroMedia={heroMedia}
-        contentImage={contentImage}
+        fallbackImage={previewImage}
       />
       <div className={styles.projectInfo}>
         <PageTitle>{title}</PageTitle>
