@@ -185,6 +185,10 @@ jobs:
         env:
           npm_config_platform: linux
           npm_config_arch: arm64
+          # The Functions' lockfiles were made without peer dependencies (Josh's npm config has
+          # legacy-peer-deps), so @sanity/functions' @aws-lite peers are not in them and a plain
+          # npm ci refuses them as out of sync. This matches the lockfiles and the deploy below.
+          npm_config_legacy_peer_deps: true
         run: |
           for dir in functions/*/; do
             if [ -f "${dir}index.ts" ] && [ -f "${dir}package-lock.json" ]; then
@@ -200,6 +204,9 @@ jobs:
           # this machine: ffmpeg-static must download the arm64 binary (functions/video-to-mp4/README.md).
           npm_config_platform: linux
           npm_config_arch: arm64
+          # blueprints deploy installs each Function's dependencies again, into its bundle. Leave
+          # the peers out there too, like the step above and the deploys from Josh's machine.
+          npm_config_legacy_peer_deps: true
         run: npx sanity blueprints deploy --message "Sanity deploy workflow, ${GITHUB_SHA}"
 
       # ffmpeg-static downloads its binary in an install script. npm 11 runs such scripts with a

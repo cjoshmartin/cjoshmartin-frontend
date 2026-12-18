@@ -5,6 +5,7 @@
  * the bundler resolves imports from the nearest node_modules. Each Function has its own
  * package.json, so the job has to install every Function's dependencies first. Without that, the
  * first deploy from CI failed with `Rolldown failed to resolve import "@sanity/functions"`.
+ * The Functions' lockfiles have no peer dependencies, so both installs need legacy-peer-deps.
  */
 import assert from 'node:assert/strict'
 import {existsSync, readFileSync} from 'node:fs'
@@ -48,7 +49,9 @@ function blueprintFunctions(): string[] {
 describe('Deploy the Functions', () => {
   const jobSteps = steps(jobBlock('functions'))
   const installIndex = jobSteps.findIndex((step) => /npm ci --prefix/.test(step.text))
-  const deployIndex = jobSteps.findIndex((step) => /run: npx sanity blueprints deploy/.test(step.text))
+  const deployIndex = jobSteps.findIndex((step) =>
+    /run: npx sanity blueprints deploy/.test(step.text),
+  )
 
   it("installs each Function's dependencies before blueprints deploy", () => {
     assert.notEqual(installIndex, -1, 'no step runs `npm ci --prefix` for the Functions')
@@ -67,6 +70,42 @@ describe('Deploy the Functions', () => {
     const install = jobSteps[installIndex]?.text ?? ''
     assert.match(install, /npm_config_platform: linux/)
     assert.match(install, /npm_config_arch: arm64/)
+  })
+
+  it('installs without peer dependencies, the way the lockfiles were made', () => {
+    // A Function's lockfile with a package whose required peers it doesn't hold: a plain `npm ci`
+    // refuses it as out of sync (the second CI deploy, after PR #33, failed that way).
+    const lockfilesWithoutPeers = blueprintFunctions().filter((name) => {
+      const lock = JSON.parse(
+        readFileSync(path.join(studioDir, 'functions', name, 'package-lock.json'), 'utf8'),
+      ) as {
+        packages: Record<
+          string,
+          {
+            peerDependencies?: Record<string, string>
+            peerDependenciesMeta?: Record<string, {optional?: boolean}>
+          }
+        >
+      }
+      return Object.values(lock.packages).some((pkg) =>
+        Object.keys(pkg.peerDependencies ?? {}).some(
+          (peer) =>
+            !pkg.peerDependenciesMeta?.[peer]?.optional &&
+            !(`node_modules/${peer}` in lock.packages),
+        ),
+      )
+    })
+    assert.ok(
+      lockfilesWithoutPeers.length > 0,
+      'every lockfile now has its peers; this setting may go',
+    )
+    for (const index of [installIndex, deployIndex]) {
+      assert.match(
+        jobSteps[index]?.text ?? '',
+        /npm_config_legacy_peer_deps: true/,
+        `"${jobSteps[index]?.name}" does not set npm_config_legacy_peer_deps`,
+      )
+    }
   })
 
   it('covers every Function in the Blueprint', () => {
