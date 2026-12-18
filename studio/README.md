@@ -74,7 +74,7 @@ only what the merge needs (`lib/deploy-plan.ts`):
 
 | What changed | What runs |
 |---|---|
-| `functions/` or `sanity.blueprint.ts` | `blueprints deploy` with `npm_config_platform=linux npm_config_arch=arm64`, then a check that both bundled ffmpeg binaries are linux/arm64 |
+| `functions/` or `sanity.blueprint.ts` | `npm ci` in each Function's folder (the bundler needs its own dependencies), then `blueprints deploy`, both with `npm_config_platform=linux npm_config_arch=arm64`, then a check that both bundled ffmpeg binaries are linux/arm64 |
 | A migration added to `migrations/` | The migration on `staging`, a backup of `production`, then the migration on `production` ([`migrations/README.md`](migrations/README.md)) |
 | Anything in this folder | `sanity deploy` (the hosted Studio and both workspace schemas), last |
 
