@@ -204,6 +204,26 @@ export type BlockContent = Array<
     } & Divider)
 >;
 
+export type StudioLinks = {
+  _id: string;
+  _type: "studioLinks";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  groups?: Array<{
+    title?: string;
+    links?: Array<{
+      title?: string;
+      url?: string;
+      newTab?: boolean;
+      _type: "studioLink";
+      _key: string;
+    }>;
+    _type: "linkGroup";
+    _key: string;
+  }>;
+};
+
 export type Redirect = {
   _id: string;
   _type: "redirect";
@@ -655,6 +675,7 @@ export type AllSanitySchemaTypes =
   | FlexPageReference
   | HomePageReference
   | BlockContent
+  | StudioLinks
   | Redirect
   | Technology
   | Slug
@@ -1160,6 +1181,14 @@ export type HOME_PAGE_QUERY_RESULT =
   | {
       _id: "homePage";
       _type: "siteSettings";
+      title: null;
+      bio: null;
+      author: null;
+      services: null;
+    }
+  | {
+      _id: "homePage";
+      _type: "studioLinks";
       title: null;
       bio: null;
       author: null;

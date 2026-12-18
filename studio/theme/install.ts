@@ -1,5 +1,6 @@
 import './fonts.css'
 
+import {linksCss} from '../components/links/css.ts'
 import {navbarCss} from '../components/navbar/css.ts'
 import {sidebarGroupCss} from '../structure/groups.ts'
 import {baseCss} from './css.ts'
@@ -8,9 +9,9 @@ import {ACCENTS} from './tokens.ts'
 
 const STYLE_ID = 'cjoshmartin-studio-theme'
 
-/** All of the Studio's own CSS: the theme, the sidebar groups, the top bar and the editors. */
+/** All of the Studio's own CSS: the theme, the sidebar groups, the top bar, the editors and Links. */
 export function studioCss(): string {
-  return [baseCss(ACCENTS.production), sidebarGroupCss(), navbarCss(), editorCss()].join('\n\n')
+  return [baseCss(ACCENTS.production), sidebarGroupCss(), navbarCss(), editorCss(), linksCss()].join('\n\n')
 }
 
 /**

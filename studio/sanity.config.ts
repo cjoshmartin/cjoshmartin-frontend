@@ -9,6 +9,7 @@ import {structureTool} from 'sanity/structure'
 import {StudioNavbar} from './components/navbar/StudioNavbar'
 import {studioIcon} from './components/StudioIcon'
 import {StudioLayout} from './components/StudioLayout'
+import {linksTool} from './components/links/LinksTool'
 import {VideoConversionDocumentInput} from './components/VideoConversionWatcher'
 import {
   API_VERSION,
@@ -89,6 +90,8 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
         ],
       }),
     ],
+    // The Links page (REP-280), after Structure, Presentation and Vision.
+    tools: (prev) => [...prev, linksTool],
     schema: {types: schemaTypes, templates},
     // Restarts stuck video conversions while a document that can hold videos is open.
     form: {components: {input: VideoConversionDocumentInput}},

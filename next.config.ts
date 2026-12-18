@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 
+import { adminRedirect } from './lib/adminRedirect'
 import { fetchSanityRedirects } from './sanity/lib/redirects'
 
 function requireEnv(name: string): string {
@@ -39,11 +40,8 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: true,
       },
-      {
-        source: "/admin",
-        destination: sanityStudioUrl,
-        permanent: false,
-      },
+      // The Studio's Links page in production (REP-280).
+      adminRedirect(sanityStudioUrl),
       ...(await fetchSanityRedirects()),
     ];
   },
