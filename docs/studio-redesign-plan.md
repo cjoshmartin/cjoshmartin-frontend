@@ -312,6 +312,14 @@ After merging:
 - **Safety net:** if the new top bar crashes, the Studio shows Sanity's own top bar, and the staging bar stays.
 - Draw the pixel icons this phase needs: plus, menu, chevron-down, chevron-right and user.
 
+**Decided while building** (Josh, 2026-12-18)
+- **Releases** stays a tool: a tab after Vision, and in the drawer under 1200px.
+- **Tasks** stays Sanity's own icon button, restyled, between the perspective menu and the avatar. Like in Sanity's own bar, it has a "Tasks" tooltip.
+- The **free trial button** is dropped.
+- **Schedules** stays hidden until scheduled publishing is on, as Sanity decides, because the bar uses Sanity's own tool menu.
+- **Help and resources** opens `sanity.io/contact/support`, as Sanity's own menu does.
+- The search panel opens under the search box, as in the mockup, instead of centered on the page.
+
 **Tests**
 - What the bar shows at each breakpoint.
 - The staging bar shows only in staging, and its link keeps the current path.
