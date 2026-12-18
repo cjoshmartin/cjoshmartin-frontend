@@ -5,6 +5,7 @@
 import type {NewDocumentOptionsResolver, Template, TemplateResolver} from 'sanity'
 
 import {AUDIENCE_NAMES, AUDIENCE_TYPES, audienceTemplateId} from '../lib/content-lists.ts'
+import {LINKS_TYPE} from '../lib/links.ts'
 import {AUDIENCE_OPTIONS} from '../schemaTypes/constants.ts'
 
 const TYPE_TITLES = {blogPost: 'Blog post', project: 'Project', service: 'Service'} as const
@@ -21,10 +22,14 @@ export const AUDIENCE_TEMPLATES: Template[] = AUDIENCE_TYPES.flatMap((schemaType
 
 /**
  * Replaces Sanity's one template per audience type with the two audience templates, so every new
- * blog post, project or service is made for one audience on purpose.
+ * blog post, project or service is made for one audience on purpose. The Links document has no
+ * template: each dataset has one, and the Links page makes it if it's missing.
  */
 export const templates: TemplateResolver = (prev) => [
-  ...prev.filter((template) => !(AUDIENCE_TYPES as readonly string[]).includes(template.id)),
+  ...prev.filter(
+    (template) =>
+      !(AUDIENCE_TYPES as readonly string[]).includes(template.id) && template.id !== LINKS_TYPE,
+  ),
   ...AUDIENCE_TEMPLATES,
 ]
 

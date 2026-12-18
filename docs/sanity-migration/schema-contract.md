@@ -79,6 +79,7 @@ Assets keep Sanity's content-hash ids (`image-<sha1>-<w>x<h>-<ext>`, `file-<sha1
 | `medium` | `medium-<slug>` |
 | `technology` | `technology-<slug>` |
 | `redirect` | `redirect-<wagtailRedirectId>` |
+| `studioLinks` | `private.studioLinks` (one per dataset; the dot makes it readable only when logged in) |
 
 There are no video documents: videos are file assets referenced from `video` blocks (see
 [Videos](#videos-video-contract-v2)).
@@ -258,6 +259,25 @@ No `legacy` field.
 | `permanent` | boolean | yes | `true`: 308, `false`: 307. |
 
 No `legacy` field.
+
+### `studioLinks` (one per dataset, `_id: "private.studioLinks"`)
+
+The Studio's Links page (REP-280): every link for running the site. Only the Studio reads it, and
+only someone logged in can: both datasets are public, but a document whose id has a dot is not.
+You edit it on the Links page (`/<workspace>/links`, which `cjoshmartin.com/admin` opens), so it
+isn't in the sidebar, in search or in "+ Create". The migration `2026-12-18-studio-links` writes
+the first list (`studio/lib/links.ts`) once into each dataset.
+
+| Field | Type | Req. | Notes |
+|---|---|---|---|
+| `groups[]` | array of `linkGroup` | | Shown in this order. |
+| `groups[].title` | string | yes | |
+| `groups[].links[]` | array of `studioLink` | | |
+| `groups[].links[].title` | string | yes | |
+| `groups[].links[].url` | url | yes | `https` only. No two links share an address (the page checks). |
+| `groups[].links[].newTab` | boolean | | Opens in a new tab with `rel="noopener noreferrer"`. Off for links into the Studio. |
+
+No `legacy` field. Nothing in it may be secret: no tokens, keys or private share links.
 
 ## Object types
 

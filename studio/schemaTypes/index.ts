@@ -9,6 +9,7 @@ import {project} from './documents/project'
 import {redirect} from './documents/redirect'
 import {service} from './documents/service'
 import {siteSettings} from './documents/site-settings'
+import {studioLinks} from './documents/studio-links'
 import {technology} from './documents/technology'
 import {testimonial} from './documents/testimonial'
 import {blockContent} from './objects/block-content'
@@ -40,6 +41,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   medium,
   technology,
   redirect,
+  studioLinks,
   // Objects
   blockContent,
   imageWithAlt,
@@ -69,6 +71,7 @@ export {
   service,
   siteSettings,
   stlModel,
+  studioLinks,
   technology,
   testimonial,
   video,
