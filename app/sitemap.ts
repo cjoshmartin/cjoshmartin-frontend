@@ -1,18 +1,23 @@
 import { MetadataRoute } from 'next'
 import { sanityFetch } from '@/sanity/lib/live';
 import { SITEMAP_QUERY } from '@/sanity/lib/queries';
+import { testimonialPath } from '@/lib/seo';
 
 const baseURL = "https://cjoshmartin.com"
 
-/** Sitemap order: the home page, then blog posts, then projects (each newest first). */
-const TYPE_ORDER: Record<string, number> = { homePage: 0, blogPost: 1, project: 2 }
+/**
+ * Sitemap order: the home page, then blog posts, then projects (each newest first), then testimonial
+ * pages (by slug).
+ */
+const TYPE_ORDER: Record<string, number> = { homePage: 0, blogPost: 1, project: 2, testimonial: 3 }
 
 /** Indexable pages that are not Sanity documents: the lists and the contact page. */
 const STATIC_PATHS = ['/blog', '/projects', '/start-a-project']
 
 /**
- * The home page, the blog and project lists, the contact page, and every listed blog post and
- * project. Unlisted pages and flex pages are left out. `lastModified` is the document's last edit
+ * The home page, the blog and project lists, the contact page, every listed blog post and project,
+ * and every testimonial page (REP-239; only testimonials with a slug have one). Unlisted pages and
+ * flex pages are left out. `lastModified` is the document's last edit
  * in Sanity (the lists: their newest post's or project's).
  */
 export default async function sitemap() :Promise<MetadataRoute.Sitemap> {
@@ -57,9 +62,15 @@ export default async function sitemap() :Promise<MetadataRoute.Sitemap> {
                         lastModified: page._updatedAt,
                         changeFrequency: 'yearly',
                     };
+                case 'testimonial':
+                    return {
+                        url: `${baseURL}${testimonialPath(page.slug ?? '')}`,
+                        lastModified: page._updatedAt,
+                        changeFrequency: 'yearly',
+                    };
             }
         });
 
-    // The home page first, then the lists, then the posts and projects.
+    // The home page first, then the lists, then the posts, projects and testimonials.
     return [...documents.slice(0, 1), ...lists, ...documents.slice(1)];
 }

@@ -64,6 +64,23 @@ export function documentPath(type: SeoDocumentType, slug?: string | null): strin
   }
 }
 
+/** Site path of a testimonial's page (REP-239). Testimonials have no SEO fields of their own. */
+export function testimonialPath(slug: string): string {
+  return `/testimonials/${slug}`
+}
+
+/**
+ * Text cut to a meta description's length: whole words, ending in "…" when it was cut. Whitespace
+ * runs become single spaces.
+ */
+export function cutDescription(value: string, maxLength: number = DESCRIPTION_MAX_LENGTH): string {
+  const flat = value.replace(/\s+/g, ' ').trim()
+  if (flat.length <= maxLength) return flat
+  const cut = flat.slice(0, maxLength - 1)
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\-–—]+$/, '')}…`
+}
+
 /** Absolute URL of a site path. The home page is the bare origin, as it always has been. */
 export function absoluteUrl(path: string): string {
   return path === '/' ? SITE_URL : `${SITE_URL}${path}`
