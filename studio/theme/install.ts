@@ -3,9 +3,15 @@ import './fonts.css'
 import {navbarCss} from '../components/navbar/css.ts'
 import {sidebarGroupCss} from '../structure/groups.ts'
 import {baseCss} from './css.ts'
+import {editorCss} from './editor-css.ts'
 import {ACCENTS} from './tokens.ts'
 
 const STYLE_ID = 'cjoshmartin-studio-theme'
+
+/** All of the Studio's own CSS: the theme, the sidebar groups, the top bar and the editors. */
+export function studioCss(): string {
+  return [baseCss(ACCENTS.production), sidebarGroupCss(), navbarCss(), editorCss()].join('\n\n')
+}
 
 /**
  * Adds the global CSS to the page as soon as the config loads, so the login and loading screens
@@ -16,7 +22,7 @@ export function installStudioCss(): void {
   if (typeof document === 'undefined') return
   const style = document.getElementById(STYLE_ID) ?? document.createElement('style')
   style.id = STYLE_ID
-  style.textContent = [baseCss(ACCENTS.production), sidebarGroupCss(), navbarCss()].join('\n\n')
+  style.textContent = studioCss()
   // Again on a hot reload: the same element, with the new CSS.
   if (!style.isConnected) document.head.append(style)
 }

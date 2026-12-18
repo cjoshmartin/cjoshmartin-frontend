@@ -2,7 +2,7 @@ import {defineField, defineType} from 'sanity'
 
 import {AUDIENCE_OPTIONS} from '../constants'
 import {altField} from '../shared/alt-field'
-import {audienceField, GROUPS, legacyField} from '../shared/fields'
+import {audienceField, GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField} from '../shared/fields'
 import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
@@ -14,7 +14,7 @@ export const service = defineType({
   title: 'Service',
   type: 'document',
   icon: studioIcon('server'),
-  groups: [GROUPS.content, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
   fields: [
     defineField({
       name: 'title',

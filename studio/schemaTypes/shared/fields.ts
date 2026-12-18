@@ -1,7 +1,8 @@
-import {defineField, type FieldGroupDefinition} from 'sanity'
+import {ALL_FIELDS_GROUP, defineField, type FieldGroupDefinition, type FieldsetDefinition} from 'sanity'
 
 import {AUDIENCE_OPTIONS, DEFAULT_AUDIENCE} from '../constants'
 import {validateSlugFormat} from './validation'
+import {withPageNote} from '../../components/EditorNote'
 import {studioIcon} from '../../components/StudioIcon'
 
 /** Field groups used across document types. `content` opens by default. */
@@ -14,15 +15,33 @@ export const GROUPS = {
 } satisfies Record<string, FieldGroupDefinition>
 
 /**
+ * First and last name side by side (Person and Testimonial). The fieldset draws no box or title
+ * of its own: the Studio stylesheet removes them, and stacks the two names on phones.
+ */
+export const NAME_FIELDSET = {
+  name: 'name',
+  title: 'Name',
+  options: {columns: 2},
+} satisfies FieldsetDefinition
+
+/**
+ * Sanity's "All fields" tab, hidden: the design's editors start at their first tab. Sanity still
+ * shows it while Review changes is open, or when a link points at a field outside every tab.
+ */
+export const HIDDEN_ALL_FIELDS_GROUP = {...ALL_FIELDS_GROUP, hidden: true} satisfies FieldGroupDefinition
+
+/**
  * `slug` generated from `title`. Uniqueness is Sanity's default slug check, which is scoped to the
  * document's own `_type` (a blog post and a project may share a slug, two blog posts may not).
  */
-export function slugField(group?: string) {
+export function slugField(group?: string, page?: (slug: string) => string) {
   return defineField({
     name: 'slug',
     type: 'slug',
     group,
     options: {source: 'title', maxLength: 96},
+    // With `page`, the address of the document's page shows under the slug ("Page: /flex/blog").
+    ...(page ? {components: {input: withPageNote(page)}} : {}),
     validation: (rule) => rule.required().custom(validateSlugFormat),
   })
 }
@@ -44,6 +63,7 @@ export function seoField() {
 export function legacyField() {
   return defineField({
     name: 'legacy',
+    title: 'Wagtail origin (read-only)',
     type: 'legacy',
     group: GROUPS.migration.name,
     readOnly: true,

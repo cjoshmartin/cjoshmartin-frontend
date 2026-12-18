@@ -41,6 +41,8 @@ describe('icons in the Studio', () => {
     for (const type of documents) {
       assert.match(iconName(type.icon) ?? 'none', /^StudioIcon\(/, type.name)
       for (const group of ('groups' in type && type.groups) || []) {
+        // Sanity's hidden "All fields" tab (HIDDEN_ALL_FIELDS_GROUP) is not shown, so has no icon.
+        if (group.hidden === true) continue
         assert.match(iconName(group.icon) ?? 'none', /^StudioIcon\(/, `${type.name}: ${group.name}`)
       }
     }

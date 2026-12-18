@@ -49,3 +49,10 @@
 .scaledContent {
     transform-origin: top left;
 }
+
+/* The dark frame around the card, as in the design. */
+.frame {
+    padding: 12px;
+    border: 1px solid #444;
+    background: #0d0d0d;
+}

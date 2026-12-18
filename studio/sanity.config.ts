@@ -18,6 +18,7 @@ import {
   STAGING_DATASET,
   VERCEL_PREVIEW_ORIGIN,
 } from './lib/constants'
+import {singletonActions, singletonBadges} from './lib/singleton-document'
 import {resolve} from './presentation/resolve'
 import {HOME_PAGE_ID, schemaTypes, SITE_SETTINGS_ID} from './schemaTypes'
 import {structure} from './structure'
@@ -45,13 +46,6 @@ const PREVIEW_ORIGINS = [
   'https://cjoshmartin.com',
   'https://www.cjoshmartin.com',
 ]
-
-/**
- * Actions removed from the home page and Site settings singletons so they can never disappear from
- * the site (every page reads Site settings).
- */
-const HOME_PAGE_REMOVED_ACTIONS = new Set(['delete', 'duplicate', 'unpublish'])
-const SINGLETON_TYPES = new Set(['homePage', 'siteSettings'])
 
 interface WorkspaceSettings {
   name: StudioWorkspace
@@ -114,10 +108,9 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
           icon: studioIcon('settings'),
         }),
       ],
-      actions: (prev, context) =>
-        SINGLETON_TYPES.has(context.schemaType)
-          ? prev.filter(({action}) => !action || !HOME_PAGE_REMOVED_ACTIONS.has(action))
-          : prev,
+      // Home and Site settings can never be deleted, duplicated or unpublished, and say so.
+      actions: (prev, context) => singletonActions(prev, context.schemaType),
+      badges: (prev, context) => singletonBadges(prev, context.schemaType),
     },
   }
 }

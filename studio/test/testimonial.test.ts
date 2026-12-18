@@ -48,7 +48,7 @@ describe('testimonial schema', () => {
 
   it('has no ASCII art group', () => {
     assert.deepEqual(
-      testimonial.groups?.map((group) => group.name),
+      testimonial.groups?.filter((group) => !('hidden' in group && group.hidden)).map((group) => group.name),
       ['content', 'migration'],
     )
   })

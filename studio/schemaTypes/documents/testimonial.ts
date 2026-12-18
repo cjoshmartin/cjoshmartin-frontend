@@ -1,7 +1,7 @@
 import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
-import {GROUPS, legacyField} from '../shared/fields'
+import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, NAME_FIELDSET} from '../shared/fields'
 import {TestimonialImageInput} from '../../components/TestimonialImageInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
@@ -13,18 +13,21 @@ export const testimonial = defineType({
   title: 'Testimonial',
   type: 'document',
   icon: studioIcon('quote'),
-  groups: [GROUPS.content, GROUPS.migration],
+  groups: [GROUPS.content, GROUPS.migration, HIDDEN_ALL_FIELDS_GROUP],
+  fieldsets: [NAME_FIELDSET],
   fields: [
     defineField({
       name: 'firstName',
       type: 'string',
       group: GROUPS.content.name,
+      fieldset: NAME_FIELDSET.name,
       validation: (rule) => rule.required(),
     }),
     defineField({
       name: 'lastName',
       type: 'string',
       group: GROUPS.content.name,
+      fieldset: NAME_FIELDSET.name,
       validation: (rule) => rule.required(),
     }),
     defineField({
