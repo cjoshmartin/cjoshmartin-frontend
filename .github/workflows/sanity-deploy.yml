@@ -176,6 +176,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Each Function has its own package.json. blueprints deploy bundles a Function before it
+      # installs that Function's dependencies, and the bundler resolves imports from the nearest
+      # node_modules: without this step that is studio/node_modules, which has no
+      # @sanity/functions, and every Function fails to bundle. Same platform as the deploy below,
+      # so ffmpeg-static downloads its arm64 binary here too.
+      - name: Install the Functions' dependencies
+        env:
+          npm_config_platform: linux
+          npm_config_arch: arm64
+        run: |
+          for dir in functions/*/; do
+            if [ -f "${dir}index.ts" ] && [ -f "${dir}package-lock.json" ]; then
+              echo "Installing ${dir}"
+              npm ci --prefix "$dir" --omit=dev --no-audit --no-fund
+            fi
+          done
+
       - name: Deploy
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_FUNCTIONS_DEPLOY_TOKEN }}
