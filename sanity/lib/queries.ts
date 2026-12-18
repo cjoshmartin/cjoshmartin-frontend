@@ -165,6 +165,26 @@ export const TESTIMONIAL_CARDS_QUERY = defineQuery(`
   *[_type == "testimonial"] | order(_createdAt desc, _id desc) ${testimonialCardProjection}
 `)
 
+/**
+ * A testimonial's own page, /testimonials/<slug> (REP-239): the card's fields, and the listed
+ * projects of the given audience that use it, newest first.
+ */
+export const TESTIMONIAL_PAGE_QUERY = defineQuery(`
+  *[_type == "testimonial" && slug.current == $slug][0]{${testimonialCardFields},
+    "projects": *[
+      _type == "project"
+      && audience == $audience
+      && defined(slug.current)
+      && isUnlisted != true
+      && references(^._id)
+    ] | order(date desc, legacy.wagtailId asc){
+      _id,
+      title,
+      "slug": slug.current
+    }
+  }
+`)
+
 /** One testimonial's stored art, for /api/testimonials/<id>/ascii-art. */
 export const TESTIMONIAL_ASCII_ART_QUERY = defineQuery(`
   *[_type == "testimonial" && _id == $id][0]{ _id, asciiArt }
@@ -326,11 +346,16 @@ export const SCREEN_PROJECTS_QUERY = defineQuery(`
   }
 `)
 
+/**
+ * The pages /sitemap.xml lists: the home page, every listed blog post and project, and every
+ * testimonial page (REP-239). A document without a slug has no page, so it is left out: before the
+ * testimonial-slugs migration, no testimonial is listed.
+ */
 export const SITEMAP_QUERY = defineQuery(`
   *[
-    _type in ["homePage", "blogPost", "project"]
+    _type in ["homePage", "blogPost", "project", "testimonial"]
     && (_type == "homePage" || (defined(slug.current) && isUnlisted != true))
-  ] | order(_type asc, date desc){
+  ] | order(_type asc, date desc, slug.current asc){
     _type,
     "slug": slug.current,
     _updatedAt

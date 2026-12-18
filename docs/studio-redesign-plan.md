@@ -49,6 +49,7 @@ The order matters in three places:
 | Editor header (2026-12-18) | Sanity's layout stays: Publish at the bottom, the status at the top. The title gets the pixel font in capitals |
 | Toolbars with icons (2026-12-18) | Sanity's toolbars get the new style and keep their icons, instead of being rebuilt with words |
 | Help texts (2026-12-18) | The mockups' wording, but a fact the field needs stays. Section 5 lists every text that differs |
+| REP-231 in phase 6 (2026-12-18) | Phase 6 goes ahead without it. The sitemap only gains the testimonial pages: maker projects stay in it until REP-231. Phase 6 adds the groq-js sitemap test itself |
 
 Three of these replace what a ticket says: REP-280 kept links in code, REP-239 had you run a script, and the theme sheet sorted People by title.
 

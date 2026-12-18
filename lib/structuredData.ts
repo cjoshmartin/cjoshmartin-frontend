@@ -5,7 +5,8 @@ import { absoluteUrl, LOCALE, SITE_URL, type SiteSeo } from './seo-rules.ts'
  *
  * - the home page: the WebSite, a ProfilePage and the Person it is about (the home page's author);
  * - blog posts (BlogPosting) and projects (Article): headline, description, images, publish and
- *   modify dates, author, section and keywords, as part of the WebSite.
+ *   modify dates, author, section and keywords, as part of the WebSite;
+ * - testimonial pages (REP-239): a Review of Josh by the person who wrote it, without a rating.
  *
  * The Person and the WebSite have fixed @ids, so search engines can tell that every page refers to
  * the same person and site. Every value comes from Sanity (the page, its author, the Site settings),
@@ -137,6 +138,45 @@ export function articleJsonLd(site: SiteSeo, article: ArticleInfo): JsonLd {
     author: authorName ? { '@type': 'Person', '@id': PERSON_ID, name: authorName, url: SITE_URL } : undefined,
     articleSection: article.section,
     keywords: article.keywords?.length ? article.keywords.join(', ') : undefined,
+    inLanguage: LANGUAGE,
+    isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: site.name, url: SITE_URL },
+  })
+}
+
+export interface ReviewInfo {
+  /** Site path, starting with `/`. */
+  path: string
+  /** The person who wrote the testimonial. */
+  author: { firstName?: string | null; lastName?: string | null; jobTitle?: string | null; link?: string | null }
+  /** The testimonial's text. */
+  body?: string | null
+  /** Who is reviewed: the home page's author. */
+  reviewed?: PersonInfo | null
+}
+
+/**
+ * A testimonial page: a Review of the site's person (the same @id as on the home page) by the
+ * testimonial's author, with their profile link as their url. Testimonials have no rating.
+ */
+export function reviewJsonLd(site: SiteSeo, review: ReviewInfo): JsonLd {
+  const url = absoluteUrl(review.path)
+  const authorName = personName(review.author)
+  return compact({
+    '@context': SCHEMA_CONTEXT,
+    '@type': 'Review',
+    '@id': `${url}#review`,
+    url,
+    mainEntityOfPage: url,
+    author: authorName
+      ? compact({
+          '@type': 'Person',
+          name: authorName,
+          jobTitle: clean(review.author.jobTitle),
+          url: clean(review.author.link),
+        })
+      : undefined,
+    itemReviewed: personNode(review.reviewed),
+    reviewBody: clean(review.body),
     inLanguage: LANGUAGE,
     isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: site.name, url: SITE_URL },
   })

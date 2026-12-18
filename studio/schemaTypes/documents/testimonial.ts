@@ -2,12 +2,18 @@ import {defineField, defineType} from 'sanity'
 
 import {altField} from '../shared/alt-field'
 import {GROUPS, HIDDEN_ALL_FIELDS_GROUP, legacyField, NAME_FIELDSET} from '../shared/fields'
+import {validateSlugFormat} from '../shared/validation'
+import {withPageNote} from '../../components/EditorNote'
+import {slugifyName, testimonialPath, testimonialSlugSource} from '../../lib/testimonial-slug'
 import {TestimonialImageInput} from '../../components/TestimonialImageInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
 import {studioIcon} from '../../components/StudioIcon'
 
-/** Testimonial shown on the home page, on projects and on /screen (Wagtail `home.Testimonial`). */
+/**
+ * Testimonial shown on the home page, on projects, on /screen and on its own page,
+ * /testimonials/<slug> (Wagtail `home.Testimonial`).
+ */
 export const testimonial = defineType({
   name: 'testimonial',
   title: 'Testimonial',
@@ -29,6 +35,21 @@ export const testimonial = defineType({
       group: GROUPS.content.name,
       fieldset: NAME_FIELDSET.name,
       validation: (rule) => rule.required(),
+    }),
+    // The testimonial's page, /testimonials/<slug> (REP-239). Unique among testimonials: Sanity's
+    // default slug check. The testimonial-slugs migration gave the migrated ones the same slug
+    // "Generate" makes.
+    defineField({
+      name: 'slug',
+      type: 'slug',
+      group: GROUPS.content.name,
+      description: 'Required. Generated from the name.',
+      options: {
+        source: (document) => testimonialSlugSource(document),
+        slugify: (name: string) => slugifyName(name).slice(0, 96).replace(/-+$/, ''),
+      },
+      components: {input: withPageNote(testimonialPath)},
+      validation: (rule) => rule.required().custom(validateSlugFormat),
     }),
     defineField({
       name: 'image',

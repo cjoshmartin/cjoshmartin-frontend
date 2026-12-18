@@ -173,6 +173,7 @@ picture to a square itself before the CDN pads it (`paddedSquare` in
 |---|---|---|---|
 | `firstName` | string | yes | |
 | `lastName` | string | yes | |
+| `slug` | slug (source `firstName lastName`) | yes | Unique among `testimonial` documents. Same format rule. Its page is `/testimonials/<slug>` (REP-239). The `2026-12-18-testimonial-slugs` migration gave every testimonial without one `<first>-<last>`. |
 | `image` | image (hotspot) with `alt` string | | Warning when missing (the ASCII art comes from it). Private image options. |
 | `jobTitle` | string | | |
 | `relationship` | string | | |
@@ -184,7 +185,9 @@ picture to a square itself before the CDN pads it (`paddedSquare` in
 
 Every published testimonial shows on the home page and in `GET /api/testimonials`, newest first
 (`_createdAt`, then `_id`; `TESTIMONIALS_QUERY`). Nothing else lists them, so a new testimonial
-shows once it is published. Projects still choose theirs (`project.testimonials`).
+shows once it is published. Projects still choose theirs (`project.testimonials`). Each testimonial
+with a slug also has its own page, `/testimonials/<slug>`, listed in the sitemap: the card, the
+person and the listed developer projects that use it (`TESTIMONIAL_PAGE_QUERY`).
 ### `service`
 
 | Field | Type | Req. | Notes |
@@ -840,7 +843,7 @@ All 29 migrated video blocks are contract v2 and `ready` (`h264-crf23-max1920-v2
 | `blogPost` | `/blog/:slug` | the post, Blog `/blog` |
 | `project` | `/projects/:slug` | the project, Projects `/projects` |
 | `flexPage` | `/flex/:slug` | the page |
-| `testimonial` | (none) | Home `/`, which shows every published testimonial |
+| `testimonial` | `/testimonials/:slug` | its page, Home `/` (which shows every published testimonial), each project that uses it, and `/screen` when it is a listed project's first testimonial |
 
 `previewUrl.initial` is `https://cjoshmartin.com` (override with `SANITY_STUDIO_PREVIEW_URL` for
 `sanity dev`), `previewMode.enable` is `/api/draft-mode/enable` on whichever allowed origin is

@@ -8,6 +8,7 @@ const DETAIL_ROUTES: ReadonlyArray<{ pattern: RegExp; type: SluggedType }> = [
   { pattern: /^\/blog\/([^/]+)\/?$/, type: 'blogPost' },
   { pattern: /^\/projects\/([^/]+)\/?$/, type: 'project' },
   { pattern: /^\/flex\/([^/]+)\/?$/, type: 'flexPage' },
+  { pattern: /^\/testimonials\/([^/]+)\/?$/, type: 'testimonial' },
 ];
 
 /** Next.js sets this cookie while Draft Mode is on; drafts may then exist under any slug. */

@@ -20,7 +20,7 @@ const client = createClient({
   perspective: 'published',
 })
 
-export type SluggedType = 'blogPost' | 'project' | 'flexPage'
+export type SluggedType = 'blogPost' | 'project' | 'flexPage' | 'testimonial'
 
 /** Whether a published document of `type` has this slug. */
 export async function publishedSlugExists(type: SluggedType, slug: string): Promise<boolean> {
