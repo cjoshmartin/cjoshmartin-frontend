@@ -2150,14 +2150,6 @@
         },
         "optional": true
       },
-      "contentImage": {
-        "type": "objectAttribute",
-        "value": {
-          "type": "inline",
-          "name": "imageWithAlt"
-        },
-        "optional": true
-      },
       "audience": {
         "type": "objectAttribute",
         "value": {
@@ -2558,14 +2550,6 @@
               }
             ]
           }
-        },
-        "optional": true
-      },
-      "contentImage": {
-        "type": "objectAttribute",
-        "value": {
-          "type": "inline",
-          "name": "imageWithAlt"
         },
         "optional": true
       },

@@ -41,6 +41,7 @@ async function filterMatches(doc: Record<string, unknown>, assets: unknown[], da
 }
 
 const post = (fields: Record<string, unknown>) => ({_id: 'drafts.blogPost-1', _type: 'blogPost', title: 'T', ...fields})
+const project = (fields: Record<string, unknown>) => ({_id: 'drafts.project-1', _type: 'project', title: 'T', ...fields})
 
 describe('which assets need work', () => {
   const cases: [string, ImageAssetDocument, boolean][] = [
@@ -59,15 +60,15 @@ describe('which assets need work', () => {
   for (const [name, a, needs] of cases) {
     it(name, async () => {
       assert.equal(assetNeedsWork(a, NOW), needs, 'TypeScript rule')
-      assert.equal(await filterMatches(post({contentImage: image(ASSET)}), [a]), needs, 'event filter')
+      assert.equal(await filterMatches(project({previewImage: image(ASSET)}), [a]), needs, 'event filter')
     })
   }
 
   it('ignores missing assets and file assets', async () => {
     assert.equal(assetNeedsWork(null, NOW), false)
-    assert.equal(await filterMatches(post({contentImage: image(ASSET)}), []), false)
+    assert.equal(await filterMatches(project({previewImage: image(ASSET)}), []), false)
     const fileAsset = {_id: 'file-1-mov', _type: 'sanity.fileAsset'}
-    assert.equal(await filterMatches(post({contentImage: image('file-1-mov')}), [fileAsset]), false)
+    assert.equal(await filterMatches(project({previewImage: image('file-1-mov')}), [fileAsset]), false)
   })
 })
 
@@ -107,7 +108,7 @@ describe('event filter scope', () => {
 
   it('ignores other types, other datasets and documents without images', async () => {
     assert.equal(await filterMatches({_id: 'm', _type: 'medium', image: image(ASSET)}, [asset()]), false)
-    assert.equal(await filterMatches(post({contentImage: image(ASSET)}), [asset()], 'other'), false)
+    assert.equal(await filterMatches(project({previewImage: image(ASSET)}), [asset()], 'other'), false)
     assert.equal(await filterMatches(post({heroMedia: [{_type: 'youtube', _key: 'y', url: 'x'}]}), []), false)
   })
 })
@@ -117,14 +118,14 @@ describe('referencePaths', () => {
     const doc = {
       _id: 'drafts.project-1',
       _type: 'project',
-      contentImage: image(ASSET, {crop: {top: 0.1}, hotspot: {x: 0.5}, alt: 'a'}),
+      previewImage: image(ASSET, {crop: {top: 0.1}, hotspot: {x: 0.5}, alt: 'a'}),
       heroMedia: [image(ASSET, {_key: 'h1'}), {_type: 'youtube', _key: 'y'}],
       body: [{_type: 'imageBlock', _key: 'b"1', asset: {_type: 'reference', _ref: ASSET}, layout: 'left'}],
       seo: {og: [image(ASSET)]},
       other: image('image-2-8x8-png'),
     }
     assert.deepEqual(referencePaths(doc, ASSET), [
-      'contentImage.asset._ref',
+      'previewImage.asset._ref',
       'heroMedia[_key=="h1"].asset._ref',
       'body[_key=="b\\"1"].asset._ref',
       'seo.og[0].asset._ref',

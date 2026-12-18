@@ -162,7 +162,6 @@ describe('SEO defaults', () => {
 describe('share image', () => {
   const seoImage = image('image-aaaa-1200x630-jpg')
   const hero = image('image-bbbb-1600x900-jpg')
-  const content = image('image-cccc-800x600-png')
   const preview = image('image-dddd-640x480-png')
 
   it('is the SEO image first, then the page image the site picks', () => {
@@ -170,23 +169,26 @@ describe('share image', () => {
       shareImageSource({_type: 'blogPost', seo: {image: seoImage}, heroMedia: [hero]}),
       seoImage,
     )
+    assert.equal(shareImageSource({_type: 'blogPost', heroMedia: [hero]}), hero)
+    // A blog post's preview image is never shared: the site uses the first hero image.
     assert.equal(
-      shareImageSource({_type: 'blogPost', heroMedia: [hero], contentImage: content}),
-      hero,
+      shareImageSource({_type: 'blogPost', heroMedia: [{_type: 'youtube'}], previewImage: preview}),
+      undefined,
     )
+    // A project shares its preview image, not its hero image.
     assert.equal(
-      shareImageSource({_type: 'blogPost', heroMedia: [{_type: 'youtube'}], contentImage: content}),
-      content,
+      shareImageSource({_type: 'project', heroMedia: [hero], previewImage: preview}),
+      preview,
     )
+    assert.equal(shareImageSource({_type: 'project', heroMedia: [hero]}), undefined)
     assert.equal(
-      shareImageSource({_type: 'project', contentImage: content, previewImage: preview}),
-      content,
+      shareImageSource({_type: 'project', seo: {image: seoImage}, previewImage: preview}),
+      seoImage,
     )
-    assert.equal(shareImageSource({_type: 'project', previewImage: preview}), preview)
     assert.equal(shareImageSource({_type: 'homePage'}, hero), hero)
-    assert.equal(shareImageSource({_type: 'flexPage', contentImage: content}), undefined)
+    assert.equal(shareImageSource({_type: 'flexPage', previewImage: preview}), undefined)
     assert.equal(
-      shareImageSource({_type: 'blogPost', contentImage: {_type: 'imageWithAlt'}}),
+      shareImageSource({_type: 'project', previewImage: {_type: 'imageWithAlt'}}),
       undefined,
     )
   })
@@ -275,7 +277,7 @@ describe('SEO preview', () => {
         title: 'A title long enough that the full page title runs well past seventy characters',
         intro: 'x'.repeat(200),
         slug: {current: 'long'},
-        contentImage: image('image-eeee-600x300-jpg'),
+        heroMedia: [image('image-eeee-600x300-jpg')],
       },
       options,
     )

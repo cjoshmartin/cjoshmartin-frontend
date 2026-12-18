@@ -208,7 +208,6 @@ shows once it is published. Projects still choose theirs (`project.testimonials`
 | `author` | reference → `person` | | |
 | `body` | `blockContent` | | |
 | `heroMedia` | array of `imageWithAlt` \| `youtube` | | Each item has `_key`. |
-| `contentImage` | `imageWithAlt` | | |
 | `audience` | string `DEV` \| `MAK` | yes | |
 | `isUnlisted` | boolean | | |
 | `seo` | `seo` | | |
@@ -221,7 +220,7 @@ Every `blogPost` field (same names, types and rules; slug unique among `project`
 | Field | Type | Req. | Notes |
 |---|---|---|---|
 | `projectType` | string `CLI` \| `PER` | yes | |
-| `previewImage` | `imageWithAlt` | | |
+| `previewImage` | `imageWithAlt` | | The listing thumbnail (then the first hero image), the page header when there is no hero media, and the default share image. |
 | `client` | string | | |
 | `website` | url | | http or https. |
 | `mediums` | array of reference → `medium` | | Unique. |
@@ -271,8 +270,8 @@ the site uses a default, and the Studio shows it in grey (`studio/lib/seo-defaul
 
 | Document | Title | Description | Link-preview image |
 |---|---|---|---|
-| `blogPost` | `title` | `intro` | first hero image, else `contentImage` |
-| `project` | `title` | `intro` | `contentImage`, else `previewImage` |
+| `blogPost` | `title` | `intro` | first hero image |
+| `project` | `title` | `intro` | `previewImage` |
 | `homePage` | `siteSettings.siteName` (not `title`, "Home") | `siteSettings.siteDescription` | the author's photo |
 | `flexPage` | `title` | `siteSettings.siteDescription` | none |
 | `siteSettings` pages | (required) | `siteSettings.siteDescription` | none |
@@ -347,7 +346,7 @@ Image type named `imageWithAlt`, hotspot on, with `alt` string and `caption` str
 `{_type: "imageWithAlt", asset: {_type: "reference", _ref: "image-..."}, hotspot?, crop?, alt?, caption?}`. The
 Studio hides `caption` on images that only go into link previews, where the site shows no caption:
 `seo.image` and every image in Site settings (`studio/schemaTypes/shared/link-preview-image.ts`).
-Used by `heroMedia[]`, `contentImage`, `previewImage`. Missing alt is a warning. Private image
+Used by `heroMedia[]`, `previewImage`. Missing alt is a warning. Private image
 options ([Privacy](#privacy-location-and-personal-metadata)).
 
 ### `imageBlock` (rich text)

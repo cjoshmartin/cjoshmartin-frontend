@@ -397,7 +397,9 @@ After merging:
 
 The site deploys by itself while the workflow runs the migration on staging, backs up production and then migrates production. Until it finishes, the three projects from section 4 can show their old Preview image. This fixes itself.
 
-The three old Preview images are replaced, which also changes those projects on `/screen`.
+The three old Preview images are replaced. That changes those projects where the site shows the Preview image: on `/screen` (Simon Malls, Squid Games Nerf Gun and the SAO Power Badge) and in the "Recent (client) projects" tiles on the home page (Simon Malls). Their `/projects` cards and page headers stay the same.
+
+The migration changes 8 documents in each dataset: the 6 published projects and 2 project drafts that were never published.
 
 A revert brings the field back, but not its data. The data is in the production backup that the workflow makes first.
 
@@ -405,8 +407,9 @@ A revert brings the field back, but not its data. The data is in the production 
 
 On the local Studio and site, both on staging, after Claude ran the migration on staging:
 
-- [ ] Open `/projects`. Compare it with `cjoshmartin.com/projects`. Simon Malls, Squid Games Nerf gun and SBA power badge have the same pictures on both.
-- [ ] Open the page of Simon Malls. The header shows the same picture as on the live site.
+- [ ] Open `/projects`. Compare it with `cjoshmartin.com/projects`. Every card has the same picture on both, Simon Malls included.
+- [ ] Open the pages of Simon Malls, Squid Games Nerf Gun and the SAO Power Badge. Each header shows the same picture as on the live site.
+- [ ] Open the home page. The Simon Malls tile under "Recent (client) projects" now shows the app screenshots from its `/projects` card, not the "40% OFF" picture.
 - [ ] In the Studio, open a project and click **Media**. There is Hero media and Preview image, and no Content image.
 - [ ] Open a blog post and click **Media**. There is only Hero media.
 - [ ] Open a project's **SEO** tab. The link preview shows an image.
@@ -415,6 +418,7 @@ After merging, when the "Sanity deploy" run is green in GitHub Actions:
 
 - [ ] Open `cjoshmartin.com/projects` and check the same three projects.
 - [ ] Open `cjoshmartin.com/screen` and let it show a few projects.
+- [ ] Open `cjoshmartin.com`. The Simon Malls tile shows the app screenshots.
 - [ ] Open a blog post on the live site. Its header is unchanged.
 
 ### Done when
@@ -423,7 +427,7 @@ After merging, when the "Sanity deploy" run is green in GitHub Actions:
 |---|---|
 | P4-1 | No `contentImage` in the code, apart from this migration and old migration documents |
 | P4-2 | Before and after screenshots of `/projects` and the six project pages match |
-| P4-3 | The dry run lists exactly the documents that have the field, and a second run changes nothing |
+| P4-3 | The dry run lists exactly the documents that have the field (8 in each dataset), and a second run changes nothing |
 | P4-4 | Share images still follow the site's order, proven by tests |
 
 ---

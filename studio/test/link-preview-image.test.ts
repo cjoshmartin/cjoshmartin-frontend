@@ -21,7 +21,7 @@ describe('link-preview image captions', () => {
 
   it('stay on images that pages show', () => {
     assert.equal(isLinkPreviewImageField(['heroMedia', {_key: 'a1'}, 'caption'], 'blogPost'), false)
-    assert.equal(isLinkPreviewImageField(['contentImage', 'caption'], 'project'), false)
+    assert.equal(isLinkPreviewImageField(['previewImage', 'caption'], 'project'), false)
     assert.equal(isLinkPreviewImageField(['previewImage', 'caption'], 'flexPage'), false)
     assert.equal(
       isLinkPreviewImageField(['body', {_key: 'b2'}, 'image', 'caption'], 'blogPost'),
