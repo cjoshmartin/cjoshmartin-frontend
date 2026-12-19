@@ -137,7 +137,7 @@ The design only has desktop mockups. Claude uses Sanity's own breakpoints, so th
 | **"+ Create"** | Full-screen dialog | Dialog | Menu under the button | Menu under the button | Menu under the button |
 | **Staging bar** | "Staging: the test copy" and a short "Production" link, on one line | Same as phone | Full text | Full text | Full text |
 | **List header** | Title on the first line, sort and `+` on the second | One line | One line | One line | One line |
-| **Editor** | Full width; First and Last name stacked | Opens in focus mode: the lists fold away and the form fills the screen; names side by side | Same as tablet | Same as tablet | Same as tablet |
+| **Editor** | Full width; title edited in place at the top, smaller; First and Last name stacked | Opens in focus mode: the lists fold away and the form fills the screen; title edited in place at the top; names side by side | Same as tablet | Same as tablet | Same as tablet |
 | **Links page** | One column; Edit and × always visible | One column | Two columns | Two columns | Two columns, up to 1200px wide |
 
 Rules for every phase:

@@ -167,7 +167,7 @@ describe('the Studio uses it', () => {
   it("in every document's form, next to the video watcher", async () => {
     const source = readFileSync(join(import.meta.dirname, '../components/DocumentInput.tsx'), 'utf8')
     assert.match(source, /<FocusOnOpen \/>/)
-    assert.match(source, /<VideoConversionDocumentInput \{\.\.\.props\} \/>/)
+    assert.match(source, /<VideoConversionDocumentInput \{\.\.\.formProps\} \/>/)
     const config = readFileSync(join(import.meta.dirname, '../sanity.config.ts'), 'utf8')
     assert.match(config, /form: \{components: \{input: DocumentInput\}\}/)
   })

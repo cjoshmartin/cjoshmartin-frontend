@@ -12,7 +12,7 @@ import {FOCUS_MEDIA_QUERY, shouldFocus} from '../lib/editor-focus'
  */
 
 /** The document pane, or null where there is none (a form outside Structure and Presentation). */
-function useOptionalDocumentPane(): ReturnType<typeof useDocumentPane> | null {
+export function useOptionalDocumentPane(): ReturnType<typeof useDocumentPane> | null {
   try {
     // useDocumentPane only reads a context and throws when it's missing, so the hook order stays
     // the same either way.
