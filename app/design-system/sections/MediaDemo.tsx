@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { MediaWrap } from '../../../components/design-system/content/MediaWrap.tsx'
 import { DitheredImage, type DitheredImageProps } from '../../../components/design-system/media/DitheredImage.tsx'
+import { ImageCarousel, type CarouselImageItem } from '../../../components/design-system/media/ImageCarousel.tsx'
 import { ModelViewer } from '../../../components/design-system/media/ModelViewer.tsx'
 import { SiteImage } from '../../../components/design-system/media/SiteImage.tsx'
 import type { DemoData, DemoImage, DemoSource } from '../demoTypes.ts'
@@ -97,10 +98,23 @@ function MediaWrapDemo({ wrap, video }: Pick<DemoData, 'wrap' | 'video'>) {
   )
 }
 
-/** Images, dithering, text wrapping around media, and the 3D model viewer. */
+/**
+ * A demo image as a carousel slide: its size from the Sanity CDN URL (`…-<width>x<height>.<ext>`),
+ * 4:3 when the URL doesn't say.
+ */
+function carouselItem(image: DemoImage, key: string): CarouselImageItem {
+  const size = /-(\d+)x(\d+)\.[a-z]+(?:\?|$)/.exec(image.url)
+  const [width, height] = size ? [Number(size[1]), Number(size[2])] : [800, 600]
+  return { key, src: image.url, largeSrc: image.url, largeWidth: width, width, height, alt: image.alt, caption: image.alt }
+}
+
+/** Images, dithering, text wrapping around media, the image carousel and the 3D model viewer. */
 export function MediaDemo({ author, testimonial, wrap, video, model }: Pick<DemoData, 'author' | 'testimonial' | 'wrap' | 'video' | 'model'>) {
   const portrait = author?.image
   const siteImage = wrap?.image ?? portrait
+  const slides = [wrap?.image, portrait, testimonial?.image]
+    .filter((image): image is DemoImage => Boolean(image))
+    .map((image, i) => carouselItem(image, `demo-${i}`))
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {portrait ? (
@@ -127,6 +141,15 @@ export function MediaDemo({ author, testimonial, wrap, video, model }: Pick<Demo
       <Spec label="Text wrapping around images and video (Pretext) · shown at the 720px article width" style={stretch}>
         <MediaWrapDemo wrap={wrap} video={video} />
       </Spec>
+      {slides.length >= 2 ? (
+        <Spec label="ImageCarousel · the Carousel block of post and project bodies · click an image to enlarge it" style={stretch}>
+          <ImageCarousel images={[...slides, ...slides].map((slide, i) => ({ ...slide, key: `${slide.key}-${i}` }))} />
+        </Spec>
+      ) : (
+        <Spec label="ImageCarousel" style={stretch}>
+          <EmptyNote>Fewer than 2 demo images in Sanity.</EmptyNote>
+        </Spec>
+      )}
       {portrait && (
         <Spec label="On the site's surfaces · mint dots vs white dots, on mint and white blocks" style={stretch}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>

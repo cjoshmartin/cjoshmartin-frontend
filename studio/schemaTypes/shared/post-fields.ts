@@ -51,7 +51,8 @@ export function authorField() {
 export function bodyField() {
   return defineField({
     name: 'body',
-    type: 'blockContent',
+    // Rich text plus image carousels (block-content.ts).
+    type: 'postBody',
     group: GROUPS.content.name,
   })
 }

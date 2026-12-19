@@ -246,9 +246,12 @@ describe('pending video rule', () => {
   }
 })
 
+/** The Portable Text types that offer the video block: blockContent, and postBody (blockContent plus carousels). */
+const PORTABLE_TEXT_TYPES = ['blockContent', 'postBody']
+
 /**
- * Every document field of type `blockContent` (the Portable Text type that offers the video
- * block) in the extracted Studio schema, studio/schema.json (`npm run schema:extract`).
+ * Every document field of a Portable Text type that offers the video block (PORTABLE_TEXT_TYPES)
+ * in the extracted Studio schema, studio/schema.json (`npm run schema:extract`).
  */
 function blockContentFieldsFromSchema(): Record<string, string[]> {
   const schema = JSON.parse(
@@ -262,7 +265,7 @@ function blockContentFieldsFromSchema(): Record<string, string[]> {
   for (const type of schema) {
     if (type.type !== 'document') continue
     for (const [field, attribute] of Object.entries(type.attributes ?? {})) {
-      if (attribute.value?.type === 'inline' && attribute.value.name === 'blockContent') {
+      if (attribute.value?.type === 'inline' && PORTABLE_TEXT_TYPES.includes(attribute.value.name ?? '')) {
         result[type.name] = [...(result[type.name] ?? []), field].sort()
       }
     }

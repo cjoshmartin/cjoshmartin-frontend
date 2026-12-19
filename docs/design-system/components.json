@@ -1609,6 +1609,35 @@
       ]
     },
     {
+      "name": "ImageCarousel",
+      "group": "media",
+      "path": "components/design-system/media/ImageCarousel.tsx",
+      "docs": "docs/design-system/components/media/ImageCarousel.prompt.md",
+      "description": "Images side by side (up to 3 from a 900px column, 2 from 600px, 1 on phones) moved with pixel-chevron arrows, swipes or arrow keys, never on their own; clicking an image opens it enlarged. Built on shadcn's carousel (Embla) and dialog (Base UI).",
+      "exports": [
+        "ImageCarousel"
+      ],
+      "interfaces": [
+        {
+          "name": "ImageCarouselProps",
+          "props": [
+            {
+              "name": "images",
+              "type": "CarouselImageItem[]",
+              "required": true,
+              "doc": "The images, each with its strip and enlarged sources, size, alt text and optional caption."
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": false,
+              "doc": "Accessible name of the carousel. Default \"Image carousel\"."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "SiteImage",
       "group": "media",
       "path": "components/design-system/media/SiteImage.tsx",

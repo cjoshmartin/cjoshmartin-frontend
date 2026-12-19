@@ -12,7 +12,8 @@ import {siteSettings} from './documents/site-settings'
 import {studioLinks} from './documents/studio-links'
 import {technology} from './documents/technology'
 import {testimonial} from './documents/testimonial'
-import {blockContent} from './objects/block-content'
+import {blockContent, postBody} from './objects/block-content'
+import {carousel, carouselImage} from './objects/carousel'
 import {divider} from './objects/divider'
 import {imageBlock} from './objects/image-block'
 import {imageWithAlt} from './objects/image-with-alt'
@@ -44,8 +45,11 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   studioLinks,
   // Objects
   blockContent,
+  postBody,
   imageWithAlt,
   imageBlock,
+  carousel,
+  carouselImage,
   youtube,
   stlModel,
   video,
@@ -57,6 +61,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
 export {
   blockContent,
   blogPost,
+  carousel,
+  carouselImage,
   divider,
   flexPage,
   homePage,
@@ -65,6 +71,7 @@ export {
   legacy,
   medium,
   person,
+  postBody,
   project,
   redirect,
   seo,

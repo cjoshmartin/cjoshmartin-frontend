@@ -27,6 +27,8 @@ import { brandYoutube } from './pixel/brand-youtube.ts'
 import { bug } from './pixel/bug.ts'
 import { chevronDown } from './pixel/chevron-down.ts'
 import { chevronRight } from './pixel/chevron-right.ts'
+import { chevronLeft } from './pixel/chevron-left.ts'
+import { carouselHorizontal } from './pixel/carousel-horizontal.ts'
 import { circleCheck } from './pixel/circle-check.ts'
 import { cloud } from './pixel/cloud.ts'
 import { code } from './pixel/code.ts'
@@ -87,6 +89,8 @@ const ICONS = [
   chevronDown,
   chevronRight,
   user,
+  chevronLeft,
+  carouselHorizontal,
   // Social
   brandGithub,
   brandLinkedin,

@@ -7,6 +7,7 @@ import { hasAsset, imageUrl, scaledDimensions } from '@/sanity/lib/image'
 import type { PortableTextBodyValue } from '@/sanity/lib/types'
 import type { BLOG_POST_QUERY_RESULT } from '@/sanity.types'
 
+import { ImageCarousel, type CarouselImageItem } from '../media/ImageCarousel.tsx'
 import { ModelViewer } from '../media/ModelViewer.tsx'
 import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock, INLINE_CODE_STYLE } from './CodeBlock.tsx'
@@ -24,7 +25,8 @@ import { MediaWrap } from './MediaWrap.tsx'
  * block uses the design system's piece: `code` → CodeBlock, `imageBlock` and `video` → MediaWrap
  * (laid out by the block's Layout setting in Sanity: left and right put the paragraphs after it
  * around it, full width puts it on its own; its Caption shows under it), `stlModel` →
- * ModelViewer, `youtube` → YouTubeEmbed, `divider` → <hr>.
+ * ModelViewer, `youtube` → YouTubeEmbed, `divider` → <hr>, `carousel` (blog post and project
+ * bodies) → ImageCarousel.
  *
  * It renders on the server like PortableTextBody did; only the heading's "#" (HeadingAnchor) and
  * the media pieces run in the browser. Text keeps its stega characters, so Visual Editing can
@@ -42,6 +44,7 @@ type BodyItem = NonNullable<RichTextProps['value']>[number]
 type TextBlock = Extract<BodyItem, { _type: 'block' }>
 type ImageBlock = Extract<BodyItem, { _type: 'imageBlock' }>
 type VideoItem = Extract<BodyItem, { _type: 'video' }>
+type CarouselBlock = Extract<BodyItem, { _type: 'carousel' }>
 type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
 type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
@@ -58,6 +61,9 @@ interface MediaWrapItem {
 
 /** Widest rendition of an inline image, the same width PortableTextBody used. */
 const INLINE_IMAGE_WIDTH = 800
+
+/** Widest rendition of a carousel image in the enlarged view. */
+const ENLARGED_IMAGE_WIDTH = 2400
 
 /** Room left above a heading its #anchor scrolls to, so the sticky site header doesn't cover it. */
 const HEADING_SCROLL_MARGIN = 100
@@ -202,6 +208,33 @@ function VideoBlock({ video }: { video: VideoItem }) {
   )
 }
 
+/**
+ * A carousel's images for ImageCarousel: each with its file, at 800px for the strip and up to
+ * 2400px for the enlarged view, its alt text and caption. Images without a file (a draft, a deleted
+ * asset) are left out; a carousel with none left renders nothing.
+ */
+export function carouselImages(carousel: CarouselBlock): CarouselImageItem[] {
+  const items: CarouselImageItem[] = []
+  for (const image of carousel.images ?? []) {
+    if (!hasAsset(image)) {
+      console.error(`RichText: carousel ${carousel._key} has an image (${image._key}) without a file`)
+      continue
+    }
+    const { width, height } = scaledDimensions(image, INLINE_IMAGE_WIDTH)
+    items.push({
+      key: image._key,
+      src: imageUrl(image, INLINE_IMAGE_WIDTH),
+      largeSrc: imageUrl(image, ENLARGED_IMAGE_WIDTH),
+      largeWidth: scaledDimensions(image, ENLARGED_IMAGE_WIDTH).width,
+      width,
+      height,
+      alt: stegaClean(image.alt) ?? '',
+      caption: image.caption ?? undefined,
+    })
+  }
+  return items
+}
+
 function components(ids: Map<string, string>): PortableTextComponents {
   const heading = (level: HeadingLevel) =>
     function RichTextHeading({ value, children }: PortableTextComponentProps<PortableTextBlock>) {
@@ -268,6 +301,7 @@ function components(ids: Map<string, string>): PortableTextComponents {
         <CodeBlock code={stegaClean(value.code ?? '')} language={stegaClean(value.language) ?? undefined} />
       ),
       imageBlock: ({ value }: { value: ImageBlock }) => <BodyImage image={value} />,
+      carousel: ({ value }: { value: CarouselBlock }) => <ImageCarousel images={carouselImages(value)} />,
       richTextMediaWrap: ({ value }: { value: MediaWrapItem }) => {
         // withMediaWraps only wraps an image with its file or a video with its MP4.
         const media =

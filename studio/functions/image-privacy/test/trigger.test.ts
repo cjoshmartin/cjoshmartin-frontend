@@ -40,6 +40,9 @@ async function filterMatches(doc: Record<string, unknown>, assets: unknown[], da
   return ((await result.get()) as string[]).length === 1
 }
 
+const CLEAN = 'image-2222222222222222222222222222222222222222-8x8-png'
+const cleanAsset = {_id: CLEAN, _type: 'sanity.imageAsset', _rev: 'r', _createdAt: '2026-11-26T11:00:00Z', privacy: {status: 'clean', version: IMAGE_STRIP_VERSION}}
+
 const post = (fields: Record<string, unknown>) => ({_id: 'drafts.blogPost-1', _type: 'blogPost', title: 'T', ...fields})
 const project = (fields: Record<string, unknown>) => ({_id: 'drafts.project-1', _type: 'project', title: 'T', ...fields})
 
@@ -84,7 +87,7 @@ describe('event filter scope', () => {
       if (type.type !== 'document') continue
       for (const [field, attribute] of Object.entries(type.attributes ?? {})) {
         const text = JSON.stringify(attribute.value)
-        if (/sanity\.imageAsset\.reference|"imageWithAlt"|"imageBlock"|"blockContent"/.test(text)) {
+        if (/sanity\.imageAsset\.reference|"imageWithAlt"|"imageBlock"|"blockContent"|"postBody"/.test(text)) {
           fromSchema[type.name] = [...(fromSchema[type.name] ?? []), field].sort()
         }
       }
@@ -104,6 +107,23 @@ describe('event filter scope', () => {
         assert.deepEqual(imageAssetIds(doc), [ASSET], `${type}.${field}`)
       }
     }
+  })
+
+  it('matches an unchecked image inside a carousel in a post or project body', async () => {
+    for (const make of [post, project]) {
+      const doc = make({
+        body: [
+          {_type: 'block', _key: 't', children: []},
+          {_type: 'carousel', _key: 'c', images: [{...image(CLEAN), _type: 'carouselImage', _key: 'a'}, {...image(ASSET), _type: 'carouselImage', _key: 'b'}]},
+        ],
+      })
+      assert.equal(await filterMatches(doc, [asset(), cleanAsset]), true, doc._type)
+      assert.deepEqual(imageAssetIds(doc), [CLEAN, ASSET], doc._type)
+      assert.deepEqual(referencePaths(doc, ASSET), ['body[_key=="c"].images[_key=="b"].asset._ref'], doc._type)
+    }
+    // Every carousel image already checked: nothing to do.
+    const checked = post({body: [{_type: 'carousel', _key: 'c', images: [{...image(CLEAN), _type: 'carouselImage', _key: 'a'}]}]})
+    assert.equal(await filterMatches(checked, [cleanAsset]), false)
   })
 
   it('ignores other types, other datasets and documents without images', async () => {
