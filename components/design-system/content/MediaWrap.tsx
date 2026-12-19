@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { SiteImage } from '../media/SiteImage.tsx'
 
@@ -111,12 +111,11 @@ export function MediaWrap({
   mediaMaxWidth,
 }: MediaWrapProps) {
   const box = useRef<HTMLDivElement>(null)
-  const videoEl = useRef<HTMLVideoElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
   const [flow, setFlow] = useState<Flow | null>(null)
-  // Rich content only: the column width at which the text was too short to wrap the media, so it
-  // shows full width instead. Null: wrap (and measure).
-  const [stack, setStack] = useState<number | null>(null)
+  // Rich content only: the column width (and the media's aspect, as known then) at which the text
+  // was too short to wrap the media, so it shows full width instead. Null: wrap (and measure).
+  const [stack, setStack] = useState<{ width: number; aspect: number | undefined } | null>(null)
   // The video's height / width, read from its metadata, for the src it was read from.
   const [video, setVideo] = useState<{ src: string; aspect: number } | null>(null)
   const aspect = kind === 'video' && video?.src === src ? video.aspect : undefined
@@ -133,14 +132,16 @@ export function MediaWrap({
   const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect) ? flow : null
 
   // The browser can read a video's size before React attaches onLoadedMetadata (the server-rendered
-  // <video> starts loading at once), and the event then never reaches us: read it from the element.
-  // The element changes when the layout does (side to full width), so check after every render.
-  useEffect(() => {
-    const el = videoEl.current
-    if (!el || el.readyState < 1 || !el.videoWidth || !el.videoHeight) return
-    const read = el.videoHeight / el.videoWidth
-    if (video?.src !== src || video.aspect !== read) setVideo({ src, aspect: read })
-  })
+  // <video> starts loading at once), and the event then never reaches us: read it from the element
+  // when it mounts. The element changes when the layout does (side to full width).
+  const videoRef = useCallback(
+    (el: HTMLVideoElement | null) => {
+      if (!el || el.readyState < 1 || !el.videoWidth || !el.videoHeight) return
+      const read = el.videoHeight / el.videoWidth
+      setVideo((v) => (v?.src === src && v.aspect === read ? v : { src, aspect: read }))
+    },
+    [src],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -208,7 +209,7 @@ export function MediaWrap({
 
   // Rich content beside the media: measure the text against the media after layout, and show the
   // media full width when the text is too short to fill it (shouldStack). Measured again when the
-  // column's width changes (stacked: wrap again and re-measure) or the wrap's height does (a
+  // column's width or the media's aspect changes (stacked: wrap again and re-measure) or the wrap's height does (a
   // video's size arrives, fonts load).
   useLayoutEffect(() => {
     if (!rich || align === 'full') return
@@ -218,7 +219,9 @@ export function MediaWrap({
     const measure = () => {
       const columnWidth = boxEl.clientWidth
       if (stack !== null) {
-        if (columnWidth !== stack) setStack(null)
+        // Decided for another width, or before the media's size arrived (a video's metadata): wrap
+        // again and re-measure.
+        if (columnWidth !== stack.width || sideAspect !== stack.aspect) setStack(null)
         return
       }
       const floated = boxEl.firstElementChild
@@ -227,7 +230,7 @@ export function MediaWrap({
       const mediaHeight = floated.getBoundingClientRect().height
       let textHeight = 0
       for (const el of Array.from(boxEl.children).slice(1)) textHeight = Math.max(textHeight, el.getBoundingClientRect().bottom - top)
-      if (shouldStack({ columnWidth, textHeight, mediaHeight, aspect: sideAspect })) setStack(columnWidth)
+      if (shouldStack({ columnWidth, textHeight, mediaHeight, aspect: sideAspect })) setStack({ width: columnWidth, aspect: sideAspect })
     }
     measure()
     const ro = new ResizeObserver(() => {
@@ -262,7 +265,7 @@ export function MediaWrap({
     >
       {kind === 'video' ? (
         <video
-          ref={videoEl}
+          ref={videoRef}
           src={src}
           autoPlay
           loop
