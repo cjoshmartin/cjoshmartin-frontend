@@ -46,6 +46,13 @@ describe('editor stylesheet', () => {
     }
   })
 
+  it('lets the form fill its pane instead of stopping at 640px', () => {
+    assert.match(
+      css,
+      /\[data-testid="document-panel-scroller"\] > div \{\s*margin-left: 0 !important;\s*max-width: none !important;/,
+    )
+  })
+
   it('styles the parts of the design', () => {
     // Title in the pixel font, cut after three lines.
     assert.match(css, /document-panel-document-title[\s\S]*Silkscreen/)

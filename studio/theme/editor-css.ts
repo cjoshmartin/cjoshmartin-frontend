@@ -1,7 +1,7 @@
 /**
  * The document editors' CSS (REP-240, phase 5): the title in the pixel font, tabs with an accent
- * line, a left-aligned form, names side by side, SEO and Migration as titled boxes, "No document
- * selected" next to a list, the Presentation frame and the dialogs' warnings.
+ * line, a left-aligned form that fills its pane, names side by side, SEO and Migration as titled
+ * boxes, "No document selected" next to a list, the Presentation frame and the dialogs' warnings.
  *
  * Sanity has no setting for these, so the rules target its markup: the `data-testid` and
  * `data-ui` hooks in SANITY_HOOKS. test/editor-css.test.ts checks that Sanity's code still has
@@ -70,9 +70,11 @@ ${TITLE} span {
   display: inline !important;
 }
 
-/* The form starts at the left of its pane, up to Sanity's 640px, instead of centred. */
+/* The form starts at the left of its pane instead of centred, and fills the pane instead of
+   stopping at Sanity's 640px (REP-240 follow-up: with focus mode, the whole screen). */
 [data-testid="${SANITY_HOOKS.formScroller}"] > div {
   margin-left: 0 !important;
+  max-width: none !important;
 }
 
 /* Tabs: plain words, the active one in the accent with a line under it. A tab's own icon goes;

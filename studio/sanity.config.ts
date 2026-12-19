@@ -6,11 +6,11 @@ import {defineConfig, defineSingleton, type WorkspaceOptions} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
 
+import {DocumentInput} from './components/DocumentInput'
 import {StudioNavbar} from './components/navbar/StudioNavbar'
 import {studioIcon} from './components/StudioIcon'
 import {StudioLayout} from './components/StudioLayout'
 import {linksTool} from './components/links/LinksTool'
-import {VideoConversionDocumentInput} from './components/VideoConversionWatcher'
 import {
   API_VERSION,
   PRODUCTION_DATASET,
@@ -93,8 +93,9 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
     // The Links page (REP-280), after Structure, Presentation and Vision.
     tools: (prev) => [...prev, linksTool],
     schema: {types: schemaTypes, templates},
-    // Restarts stuck video conversions while a document that can hold videos is open.
-    form: {components: {input: VideoConversionDocumentInput}},
+    // Restarts stuck video conversions while a document that can hold videos is open, and turns
+    // on focus mode when a document opens.
+    form: {components: {input: DocumentInput}},
     document: {
       newDocumentOptions,
       singletons: [
