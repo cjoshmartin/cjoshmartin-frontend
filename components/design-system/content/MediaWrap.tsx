@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { SiteImage } from '../media/SiteImage.tsx'
 
-import { fullMediaMaxWidth, mediaWrapHeight, shouldStack, sideMediaPixels, sideMediaWidth } from './mediaHeight.ts'
+import { fullMediaMaxWidth, isPortrait, mediaWrapHeight, shouldStack, sideMediaPixels, sideMediaWidth } from './mediaHeight.ts'
 
 /*
  * Text that flows around an image or video, laid out line by line with Pretext's
@@ -17,11 +17,14 @@ import { fullMediaMaxWidth, mediaWrapHeight, shouldStack, sideMediaPixels, sideM
  * Falls back to CSS float until Pretext and the font are ready.
  * Rich content (`children`: paragraphs with links, bold and so on, as RichText passes them) can't
  * be laid out line by line, so it always uses the CSS float (REP-242).
- * Sizes (MEDIAWRAP): left and right media are at most SIDE_MEDIA_MAX_HEIGHT (400px) tall, and a
- * full-width image at most FULL_MEDIA_MAX_HEIGHT (550px), like full-width videos. With rich
- * content, when the text beside the media can't fill half its height (a one-line lead-in beside a
- * phone screenshot), the media goes full width with the text below, except on phones
- * (shouldStack in mediaHeight.ts). That is measured in the browser, so the server renders the wrap.
+ * Sizes (MEDIAWRAP, mediaHeight.ts): portrait media (phone screenshots, vertical videos) is
+ * PORTRAIT_MEDIA_WIDTH (300px) wide, beside text or full width, so the text inside stays readable.
+ * Landscape media is at most SIDE_MEDIA_MAX_HEIGHT (400px) tall beside text, and a full-width
+ * landscape image at most FULL_MEDIA_MAX_HEIGHT (550px), like full-width videos.
+ * With rich content (shouldStack): on a wide column, landscape media whose text can't fill half its
+ * height goes full width with the text below, and portrait media always stays beside its text. On
+ * a phone, portrait media goes full width above its text, and landscape media wraps. That is
+ * measured in the browser, so the server renders the wrap.
  * Pretext is the npm package @chenglou/pretext, loaded on first use.
  */
 type Pretext = typeof import('@chenglou/pretext')
@@ -108,6 +111,7 @@ export function MediaWrap({
   mediaMaxWidth,
 }: MediaWrapProps) {
   const box = useRef<HTMLDivElement>(null)
+  const videoEl = useRef<HTMLVideoElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
   const [flow, setFlow] = useState<Flow | null>(null)
   // Rich content only: the column width at which the text was too short to wrap the media, so it
@@ -124,7 +128,19 @@ export function MediaWrap({
   const stacked = rich && align !== 'full' && stack !== null
   // Laid out like align "full": the column's width, the text below.
   const full = align === 'full' || stacked
+  // A vertical video, once its size is known: PORTRAIT_MEDIA_WIDTH wide when full width, not letterboxed.
+  const portraitVideo = kind === 'video' && isPortrait(aspect)
   const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect) ? flow : null
+
+  // The browser can read a video's size before React attaches onLoadedMetadata (the server-rendered
+  // <video> starts loading at once), and the event then never reaches us: read it from the element.
+  // The element changes when the layout does (side to full width), so check after every render.
+  useEffect(() => {
+    const el = videoEl.current
+    if (!el || el.readyState < 1 || !el.videoWidth || !el.videoHeight) return
+    const read = el.videoHeight / el.videoWidth
+    if (video?.src !== src || video.aspect !== read) setVideo({ src, aspect: read })
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -211,7 +227,7 @@ export function MediaWrap({
       const mediaHeight = floated.getBoundingClientRect().height
       let textHeight = 0
       for (const el of Array.from(boxEl.children).slice(1)) textHeight = Math.max(textHeight, el.getBoundingClientRect().bottom - top)
-      if (shouldStack({ columnWidth, textHeight, mediaHeight })) setStack(columnWidth)
+      if (shouldStack({ columnWidth, textHeight, mediaHeight, aspect: sideAspect })) setStack(columnWidth)
     }
     measure()
     const ro = new ResizeObserver(() => {
@@ -236,8 +252,9 @@ export function MediaWrap({
       style={{
         margin: full ? '0 auto' : 0,
         width: w,
-        // Full: at most the image's own width, and no taller than FULL_MEDIA_MAX_HEIGHT.
-        maxWidth: full ? fullMediaMaxWidth(mediaMaxWidth, imageAspect) : undefined,
+        // Full: an image at most its own width, and portrait media PORTRAIT_MEDIA_WIDTH wide or
+        // landscape at most FULL_MEDIA_MAX_HEIGHT tall. A landscape video keeps the column's width (letterboxed).
+        maxWidth: full ? (kind === 'video' ? (portraitVideo ? fullMediaMaxWidth(mediaMaxWidth, aspect) : mediaMaxWidth) : fullMediaMaxWidth(mediaMaxWidth, imageAspect)) : undefined,
         display: 'flex',
         flexDirection: 'column',
         gap: 6,
@@ -245,6 +262,7 @@ export function MediaWrap({
     >
       {kind === 'video' ? (
         <video
+          ref={videoEl}
           src={src}
           autoPlay
           loop
@@ -257,7 +275,10 @@ export function MediaWrap({
             if (videoWidth > 0 && videoHeight > 0) setVideo({ src, aspect: videoHeight / videoWidth })
           }}
           style={
-            full
+            full && portraitVideo
+              ? // Full, portrait: PORTRAIT_MEDIA_WIDTH wide (the figure's max width), the whole frame, no letterbox.
+                { display: 'block', width: '100%', height: 'auto', maxHeight: 'none', background: '#000' }
+              : full
               ? // Full: the column's width, at most 550px tall, and always the whole frame (a phone
                 // recording is letterboxed, never cropped), as the site's body videos always were.
                 { display: 'block', width: '100%', height: 'auto', maxHeight: 550, objectFit: 'contain', background: '#000' }

@@ -18,11 +18,14 @@ import { TokenMap } from '../app/design-system/sections/TokenMap.tsx'
 import {
   FULL_MEDIA_MAX_HEIGHT,
   fullMediaMaxWidth,
+  isPortrait,
   mediaWrapHeight,
+  PORTRAIT_MEDIA_WIDTH,
   shouldStack,
   SIDE_MEDIA_MAX_HEIGHT,
   sideMediaPixels,
   sideMediaWidth,
+  STACK_MIN_COLUMN_WIDTH,
 } from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
@@ -432,16 +435,34 @@ describe('the token map motion previews', () => {
 })
 
 describe('MediaWrap sizes (MEDIAWRAP)', () => {
-  // A phone screenshot (1080 × 2340) and a 4:3 photo, as height / width.
+  // A phone screenshot (1080 × 2340), a 4:3 photo and a 16:9 video, as height / width.
   const phone = 2340 / 1080
   const photo = 3 / 4
+  const wide = 9 / 16
 
-  it('caps left and right media at 400px tall', () => {
+  it('tells portrait media (taller than wide) from landscape', () => {
+    assert.equal(isPortrait(phone), true)
+    assert.equal(isPortrait(1.25), true, 'a 4:5 photo')
+    assert.equal(isPortrait(1), false, 'square')
+    assert.equal(isPortrait(photo), false)
+    assert.equal(isPortrait(undefined), false, 'a video before its size is known')
+    assert.equal(isPortrait(Number.NaN), false)
+  })
+
+  it('shows portrait media beside text 300px wide, so a phone screenshot is readable', () => {
+    assert.equal(PORTRAIT_MEDIA_WIDTH, 300)
+    assert.equal(sideMediaWidth(0.42, phone), 'min(42%, 300px)')
+    assert.equal(sideMediaPixels(835, 0.42, phone), 300)
+    assert.equal(sideMediaPixels(500, 0.42, phone), 210, 'never more than 42% of the column')
+    // A very tall capture stays at most 700px tall.
+    assert.equal(sideMediaWidth(0.42, 4), 'min(42%, 175px)')
+  })
+
+  it('caps landscape media beside text at 400px tall', () => {
     assert.equal(SIDE_MEDIA_MAX_HEIGHT, 400)
-    assert.equal(sideMediaWidth(0.42, phone), 'min(42%, 185px)')
     assert.equal(sideMediaWidth(0.42, photo), 'min(42%, 533px)')
-    assert.equal(sideMediaWidth(300, phone), 185, 'a px width is capped too')
-    assert.equal(sideMediaPixels(835, 0.42, phone), 185)
+    assert.equal(sideMediaWidth(300, wide), 300, 'a px width is capped too, and 300px of 16:9 is under it')
+    assert.equal(sideMediaWidth(800, photo), 533)
     assert.equal(sideMediaPixels(835, 0.42, photo), 351, 'a 4:3 photo at 42% is under the cap')
   })
 
@@ -451,29 +472,36 @@ describe('MediaWrap sizes (MEDIAWRAP)', () => {
     assert.equal(sideMediaPixels(835, 0.42), 351)
   })
 
-  it('caps full-width images at 550px tall, never wider than their own width', () => {
+  it('shows full-width portrait media 300px wide, and caps landscape images at 550px tall', () => {
     assert.equal(FULL_MEDIA_MAX_HEIGHT, 550)
-    assert.equal(fullMediaMaxWidth(800, phone), 254)
+    assert.equal(fullMediaMaxWidth(800, phone), 300)
+    assert.equal(fullMediaMaxWidth(undefined, phone), 300, 'a vertical video')
+    assert.equal(fullMediaMaxWidth(200, phone), 200, 'a small image keeps its own width')
     assert.equal(fullMediaMaxWidth(800, photo), 733)
     assert.equal(fullMediaMaxWidth(400, photo), 400, 'a small image keeps its own width')
     assert.equal(fullMediaMaxWidth(800, 0.25), 800, 'a wide image keeps its width')
     assert.equal(fullMediaMaxWidth(800), 800)
-    assert.equal(fullMediaMaxWidth(undefined, phone), 254)
     assert.equal(fullMediaMaxWidth(undefined), undefined)
   })
 
-  it('stacks on desktop when the text fills less than half the media', () => {
-    // A one-line lead-in beside a 400px phone screenshot.
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 400 }), true)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 199, mediaHeight: 400 }), true)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 200, mediaHeight: 400 }), false)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 900, mediaHeight: 400 }), false)
+  it('on desktop, stacks landscape media when its text fills less than half of it', () => {
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 400, aspect: photo }), true)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 199, mediaHeight: 400, aspect: photo }), true)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 200, mediaHeight: 400, aspect: photo }), false)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 400 }), true, 'size not known yet: as landscape')
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 0 }), false)
   })
 
-  it('never stacks on a phone, or before the media has a height', () => {
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 21, mediaHeight: 297 }), false)
-    assert.equal(shouldStack({ columnWidth: 599, textHeight: 0, mediaHeight: 400 }), false)
-    assert.equal(shouldStack({ columnWidth: 600, textHeight: 0, mediaHeight: 400 }), true)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 0 }), false)
+  it('on desktop, keeps portrait media beside its text, however short', () => {
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 650, aspect: phone }), false)
+    assert.equal(shouldStack({ columnWidth: 600, textHeight: 0, mediaHeight: 650, aspect: phone }), false)
+  })
+
+  it('on a phone, stacks portrait media and keeps landscape media wrapping', () => {
+    assert.equal(STACK_MIN_COLUMN_WIDTH, 600)
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 400, mediaHeight: 297, aspect: phone }), true)
+    assert.equal(shouldStack({ columnWidth: 599, textHeight: 900, mediaHeight: 297, aspect: phone }), true)
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 21, mediaHeight: 103, aspect: photo }), false)
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 0, mediaHeight: 297 }), false, 'size not known yet: as landscape')
   })
 })

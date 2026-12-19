@@ -174,14 +174,12 @@ describe('RichText', () => {
     assert.match(html, /<figure style="margin:0 auto;width:100%;max-width:733px/)
   })
 
-  it('keeps a tall phone screenshot small: 400px tall beside text, 550px full width (MEDIAWRAP)', () => {
+  it('shows a phone screenshot 300px wide, beside text or full width, so its text stays readable (MEDIAWRAP)', () => {
     const phone = 'image-5893cbb9-1080x2340-png'
     const beside = render([image('left', phone), block('normal', [span('Before making a connection:')])])
-    // 400 / (2340 / 1080) = 185px wide.
-    assert.match(beside, /<div style="display:flow-root"><div style="float:left;width:min\(42%, 185px\)/)
+    assert.match(beside, /<div style="display:flow-root"><div style="float:left;width:min\(42%, 300px\)/)
     const full = render([image('fullwidth', phone)])
-    // 550 / (2340 / 1080) = 254px wide, centered.
-    assert.match(full, /<figure style="margin:0 auto;width:100%;max-width:254px/)
+    assert.match(full, /<figure style="margin:0 auto;width:100%;max-width:300px/)
   })
 
   it('shows the caption set in Sanity under an image, full width or beside text', () => {
