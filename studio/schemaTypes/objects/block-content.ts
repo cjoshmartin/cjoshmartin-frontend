@@ -7,6 +7,7 @@ import {
   type CodeLanguage,
 } from '../constants'
 import {FILE_LINK_ACCEPT, fileLinkProblem} from '../shared/validation'
+import {CodePreview} from '../../components/CodePreview'
 import {studioIcon} from '../../components/StudioIcon'
 
 const CODE_LANGUAGE_VALUES: readonly string[] = CODE_LANGUAGES.map((language) => language.value)
@@ -111,6 +112,8 @@ export const blockContent = defineType({
     defineArrayMember({type: 'youtube'}),
     defineArrayMember({
       type: 'code',
+      // Highlighted as the site shows it, not with Sanity's own colors.
+      components: {preview: CodePreview},
       options: {
         language: DEFAULT_CODE_LANGUAGE,
         languageAlternatives: CODE_LANGUAGES.map((language) => ({...language})),

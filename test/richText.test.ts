@@ -68,7 +68,7 @@ describe('RichText', () => {
       block('normal', [span('One')], { listItem: 'number', level: 1 }),
       block('blockquote', [span('Quoted')]),
     ])
-    assert.match(html, /<p style="margin:1rem 0">Plain <strong>bold<\/strong> and <em>slanted<\/em> and <code>x = 1<\/code><\/p>/)
+    assert.match(html, /<p style="margin:1rem 0">Plain <strong>bold<\/strong> and <em>slanted<\/em> and <code style="[^"]+">x = 1<\/code><\/p>/)
     assert.match(html, /<ul><li>First<\/li><li>Second<\/li><\/ul>/)
     assert.match(html, /<ol><li>One<\/li><\/ol>/)
     assert.match(html, /<blockquote>Quoted<\/blockquote>/)
@@ -126,6 +126,15 @@ describe('RichText', () => {
     const href = vercelStegaCombine('https://example.com', { origin: 'sanity.io', href: '/studio' })
     const html = render([block('normal', [span(text, ['l'])], { markDefs: [{ _type: 'link', _key: 'l', href }] })])
     assert.ok(html.includes(`<a href="https://example.com">${text}</a>`))
+  })
+
+  it('shows inline code on the code background with its border, so it stands out from monospace text', () => {
+    const html = render([block('normal', [span('Run '), span('npm test', ['code'])])])
+    const style = /<code style="([^"]+)">npm test<\/code>/.exec(html)?.[1] ?? ''
+    assert.match(style, /background-color:var\(--code-bg\)/)
+    assert.match(style, /border:1px solid var\(--code-border\)/)
+    assert.match(style, /color:var\(--code-fg\)/)
+    assert.match(style, /padding:0\.1em 0\.35em/)
   })
 
   it('renders code with CodeBlock, highlighted for its language in the phosphor theme', () => {

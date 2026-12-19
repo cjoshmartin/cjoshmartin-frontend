@@ -92,6 +92,20 @@ export const PHOSPHOR_PRISM_STYLE: Record<string, CSSProperties> = {
   linenumber: { color: 'var(--code-line-number)', fontStyle: 'normal' },
 }
 
+/**
+ * Inline code (the Code mark in a body): plain code text on the code block's background, with its
+ * border, so it stands out from the text around it even though the site's text is monospace too.
+ * The Studio's rich text editor draws it the same way (studio/theme/editor-css.ts).
+ */
+export const INLINE_CODE_STYLE: CSSProperties = {
+  padding: '0.1em 0.35em',
+  backgroundColor: 'var(--code-bg)',
+  border: '1px solid var(--code-border)',
+  color: 'var(--code-fg)',
+  boxDecorationBreak: 'clone',
+  WebkitBoxDecorationBreak: 'clone',
+}
+
 const LINE_NUMBER_STYLE: CSSProperties = {
   minWidth: '2.25em',
   paddingRight: '1em',

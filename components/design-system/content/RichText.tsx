@@ -9,7 +9,7 @@ import type { BLOG_POST_QUERY_RESULT } from '@/sanity.types'
 
 import { ModelViewer } from '../media/ModelViewer.tsx'
 import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
-import { CodeBlock } from './CodeBlock.tsx'
+import { CodeBlock, INLINE_CODE_STYLE } from './CodeBlock.tsx'
 import { HeadingAnchor } from './HeadingAnchor.tsx'
 import { MediaWrap } from './MediaWrap.tsx'
 
@@ -232,6 +232,8 @@ function components(ids: Map<string, string>): PortableTextComponents {
   const self: PortableTextComponents = {
     block: blocks,
     marks: {
+      // Inline code: the Code mark (`<>` in the Studio's toolbar, or text between backticks).
+      code: ({ children }: { children: ReactNode }) => <code style={INLINE_CODE_STYLE}>{children}</code>,
       link: ({ value, children }: { value?: LinkDefinition; children: ReactNode }) => {
         const href = stegaClean(value?.href)
         if (!href) return <>{children}</>

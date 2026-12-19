@@ -94,8 +94,10 @@ export function studioTheme(workspace: StudioWorkspace): RootTheme {
           disabled: DISABLED,
         },
       },
+      // The code editor's colors, as close to the site's code blocks as Sanity's names allow.
+      // Keywords are mint in both workspaces, as on the site, not the workspace's accent.
       syntax: {
-        atrule: both('blue/400'),
+        atrule: both('green/400'),
         attrName: both('cyan/400'),
         attrValue: both('yellow/400'),
         attribute: both('yellow/400'),
@@ -106,13 +108,13 @@ export function studioTheme(workspace: StudioWorkspace): RootTheme {
         comment: both('gray/400'),
         constant: both('purple/400'),
         function: both('cyan/400'),
-        keyword: both('blue/400'),
+        keyword: both('green/400'),
         number: both('purple/400'),
         operator: both('gray/300'),
         property: both('cyan/300'),
         punctuation: both('gray/300'),
         string: both('yellow/400'),
-        tag: both('blue/400'),
+        tag: both('cyan/300'),
         variable: both('gray/200'),
       },
     },

@@ -1,14 +1,15 @@
 /**
- * The document editors' CSS (REP-240, phase 5): the title in the pixel font, tabs with an accent
- * line, a left-aligned form, names side by side, SEO and Migration as titled boxes, "No document
- * selected" next to a list, the Presentation frame and the dialogs' warnings.
+ * The document editors' CSS (REP-240, phase 5): the title in the pixel font (edited in place where
+ * the document has a title), tabs with an accent line, a left-aligned form that fills its pane,
+ * names side by side, SEO and Migration as titled boxes, "No document selected" next to a list,
+ * the Presentation frame and the dialogs' warnings.
  *
  * Sanity has no setting for these, so the rules target its markup: the `data-testid` and
  * `data-ui` hooks in SANITY_HOOKS. test/editor-css.test.ts checks that Sanity's code still has
  * each of them, so a Sanity update that renames one fails the tests instead of quietly undoing
  * the look. `--studio-accent` is the open workspace's accent (StudioLayout sets it).
  */
-import {COLORS, DISPLAY_FAMILY, PANEL} from './tokens.ts'
+import {COLORS, DISPLAY_FAMILY, MONO_FAMILY, PANEL} from './tokens.ts'
 
 /** The hooks in Sanity's markup that the rules below rely on. */
 export const SANITY_HOOKS = {
@@ -20,17 +21,23 @@ export const SANITY_HOOKS = {
   paneLayout: 'PaneLayout',
   documentPane: 'document-pane',
   presentationRoot: 'presentation-root',
+  bodyEditor: 'pt-editor',
 } as const
 
 /** Sanity's phone breakpoint: under it, panes stack and the names go under each other. */
 const PHONE_MAX = '599.98px'
 
 const TITLE = `[data-testid="${SANITY_HOOKS.documentTitle}"]`
+/** The title text box at the top of a document (components/InlineTitle.tsx). */
+const INLINE_TITLE = '[data-testid="inline-title"]'
 const TAB = `[data-ui="Tab"][data-testid^="${SANITY_HOOKS.groupTab}"]`
 const NAME_FIELDSET = `fieldset[data-testid="${SANITY_HOOKS.fieldset}name"]`
 const PANE_LAYOUT = `[data-ui="${SANITY_HOOKS.paneLayout}"]`
 /** A list that is the last open pane (not the first, the Content list, and not a document). */
 const LAST_LIST = `[data-pane-index]:not(:first-child):not([data-testid="${SANITY_HOOKS.documentPane}"]):last-child`
+
+/** The text area of a rich text field (the body), and each paragraph or block in it. */
+const BODY_BLOCK = `[data-testid="${SANITY_HOOKS.bodyEditor}"] [data-pt-editor] > [data-pt-block]`
 
 /** Fields drawn as a box with its title in the top border (the design's SEO and Migration). */
 export const BOXED_FIELDS = ['seo', 'legacy'] as const
@@ -70,9 +77,84 @@ ${TITLE} span {
   display: inline !important;
 }
 
-/* The form starts at the left of its pane, up to Sanity's 640px, instead of centred. */
+/* A document with a title is edited at the top (components/InlineTitle.tsx): Sanity's own title
+   goes, and the text box takes its place and look. In the pixel font and in capitals like the
+   title, except while typing, so you see the title as it's written. */
+[data-testid="${SANITY_HOOKS.formScroller}"]:has(${INLINE_TITLE}) ${TITLE} {
+  display: none !important;
+}
+[data-testid="${SANITY_HOOKS.formScroller}"]:has(${INLINE_TITLE}) :has(> ${TITLE}) {
+  margin-bottom: 0 !important;
+}
+${INLINE_TITLE} {
+  container-type: inline-size;
+  margin: 20px 0 52px !important;
+}
+${INLINE_TITLE} textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: ${COLORS.white};
+  caret-color: var(--studio-accent);
+  font-family: ${DISPLAY_FAMILY};
+  font-size: 33px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+${INLINE_TITLE} textarea:not(:focus) {
+  text-transform: uppercase;
+}
+/* The pixel font has no small letters, so while typing the title is in the Studio's own font. */
+${INLINE_TITLE} textarea:focus {
+  font-family: ${MONO_FAMILY};
+  letter-spacing: 0;
+}
+${INLINE_TITLE} textarea::placeholder {
+  color: ${COLORS.gray4};
+}
+${INLINE_TITLE} textarea:focus-visible {
+  box-shadow: 0 2px 0 var(--studio-accent);
+}
+@container (max-width: 560px) {
+  ${INLINE_TITLE} textarea {
+    font-size: 27px;
+  }
+}
+@container (max-width: 420px) {
+  ${INLINE_TITLE} textarea {
+    font-size: 21px;
+  }
+}
+
+/* The form starts at the left of its pane instead of centred, and fills the pane instead of
+   stopping at Sanity's 640px (REP-240 follow-up: with focus mode, the whole screen). */
 [data-testid="${SANITY_HOOKS.formScroller}"] > div {
   margin-left: 0 !important;
+  max-width: none !important;
+}
+/* The same for rich text fields (the body): each paragraph and block fills the field instead of
+   stopping at Sanity's container width in the middle of it. */
+${BODY_BLOCK} {
+  max-width: none !important;
+}
+/* Inline code (the Code mark) as the site shows it (INLINE_CODE_STYLE in
+   components/design-system/content/CodeBlock.tsx): code text on the code block's background,
+   with its border. */
+[data-testid="${SANITY_HOOKS.bodyEditor}"] [data-mark="code"] {
+  padding: 0.1em 0.35em;
+  background: ${COLORS.gray1} !important;
+  border: 1px solid ${COLORS.gray2};
+  color: ${COLORS.gray6} !important;
+  mix-blend-mode: normal !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* Tabs: plain words, the active one in the accent with a line under it. A tab's own icon goes;
