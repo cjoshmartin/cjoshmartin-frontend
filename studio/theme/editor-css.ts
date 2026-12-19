@@ -20,6 +20,7 @@ export const SANITY_HOOKS = {
   paneLayout: 'PaneLayout',
   documentPane: 'document-pane',
   presentationRoot: 'presentation-root',
+  bodyEditor: 'pt-editor',
 } as const
 
 /** Sanity's phone breakpoint: under it, panes stack and the names go under each other. */
@@ -31,6 +32,9 @@ const NAME_FIELDSET = `fieldset[data-testid="${SANITY_HOOKS.fieldset}name"]`
 const PANE_LAYOUT = `[data-ui="${SANITY_HOOKS.paneLayout}"]`
 /** A list that is the last open pane (not the first, the Content list, and not a document). */
 const LAST_LIST = `[data-pane-index]:not(:first-child):not([data-testid="${SANITY_HOOKS.documentPane}"]):last-child`
+
+/** The text area of a rich text field (the body), and each paragraph or block in it. */
+const BODY_BLOCK = `[data-testid="${SANITY_HOOKS.bodyEditor}"] [data-pt-editor] > [data-pt-block]`
 
 /** Fields drawn as a box with its title in the top border (the design's SEO and Migration). */
 export const BOXED_FIELDS = ['seo', 'legacy'] as const
@@ -74,6 +78,11 @@ ${TITLE} span {
    stopping at Sanity's 640px (REP-240 follow-up: with focus mode, the whole screen). */
 [data-testid="${SANITY_HOOKS.formScroller}"] > div {
   margin-left: 0 !important;
+  max-width: none !important;
+}
+/* The same for rich text fields (the body): each paragraph and block fills the field instead of
+   stopping at Sanity's container width in the middle of it. */
+${BODY_BLOCK} {
   max-width: none !important;
 }
 

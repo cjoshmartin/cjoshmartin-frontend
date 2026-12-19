@@ -46,11 +46,19 @@ describe('editor stylesheet', () => {
     }
   })
 
-  it('lets the form fill its pane instead of stopping at 640px', () => {
+  it('lets the form and the body fill the pane instead of stopping at 640px', () => {
     assert.match(
       css,
       /\[data-testid="document-panel-scroller"\] > div \{\s*margin-left: 0 !important;\s*max-width: none !important;/,
     )
+    // The body's paragraphs and blocks fill the field too.
+    assert.match(
+      css,
+      /\[data-testid="pt-editor"\] \[data-pt-editor\] > \[data-pt-block\] \{\s*max-width: none !important;/,
+    )
+    // Sanity still caps them with these attributes (so the rule still applies).
+    assert.ok(code.includes('& > [data-pt-block]{position:relative;margin:0 auto;max-width:'))
+    assert.ok(code.includes('& [data-pt-editor]{'))
   })
 
   it('styles the parts of the design', () => {
