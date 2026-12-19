@@ -34,7 +34,8 @@ export const IMAGE_LAYOUT_OPTIONS = [
 
 export type ImageLayout = (typeof IMAGE_LAYOUT_OPTIONS)[number]['value']
 
-export const DEFAULT_IMAGE_LAYOUT: ImageLayout = 'fullwidth'
+/** New image and video blocks start beside the text, so the paragraphs after them wrap around them (MediaWrap). */
+export const DEFAULT_IMAGE_LAYOUT: ImageLayout = 'left'
 
 /**
  * Languages offered in code blocks. `value` is what gets stored and is the language name the
