@@ -99,6 +99,25 @@ export type SanityImageAssetReference = {
   [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
 };
 
+export type CarouselImage = {
+  _type: "carouselImage";
+  asset?: SanityImageAssetReference;
+  media?: unknown;
+  hotspot?: SanityImageHotspot;
+  crop?: SanityImageCrop;
+  alt?: string;
+  caption?: string;
+};
+
+export type Carousel = {
+  _type: "carousel";
+  images?: Array<
+    {
+      _key: string;
+    } & CarouselImage
+  >;
+};
+
 export type ImageBlock = {
   _type: "imageBlock";
   asset?: SanityImageAssetReference;
@@ -147,6 +166,65 @@ export type HomePageReference = {
   _weak?: boolean;
   [internalGroqTypeReferenceTo]?: "homePage";
 };
+
+export type PostBody = Array<
+  | {
+      children?: Array<{
+        marks?: Array<string>;
+        text?: string;
+        _type: "span";
+        _key: string;
+      }>;
+      style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
+      listItem?: "bullet" | "number";
+      markDefs?: Array<
+        | {
+            href?: string;
+            openInNewTab?: boolean;
+            _type: "link";
+            _key: string;
+          }
+        | {
+            reference?:
+              | BlogPostReference
+              | ProjectReference
+              | FlexPageReference
+              | HomePageReference;
+            _type: "internalLink";
+            _key: string;
+          }
+        | {
+            file?: FileLinkFile;
+            _type: "fileLink";
+            _key: string;
+          }
+      >;
+      level?: number;
+      _type: "block";
+      _key: string;
+    }
+  | ({
+      _key: string;
+    } & ImageBlock)
+  | ({
+      _key: string;
+    } & Carousel)
+  | ({
+      _key: string;
+    } & Youtube)
+  | ({
+      _key: string;
+    } & Code)
+  | ({
+      _key: string;
+    } & StlModel)
+  | ({
+      _key: string;
+    } & Video)
+  | ({
+      _key: string;
+    } & Divider)
+>;
 
 export type BlockContent = Array<
   | {
@@ -396,7 +474,7 @@ export type BlogPost = {
   date?: string;
   intro?: string;
   author?: PersonReference;
-  body?: BlockContent;
+  body?: PostBody;
   heroMedia?: Array<
     | ({
         _key: string;
@@ -467,7 +545,7 @@ export type Project = {
   date?: string;
   intro?: string;
   author?: PersonReference;
-  body?: BlockContent;
+  body?: PostBody;
   heroMedia?: Array<
     | ({
         _key: string;
@@ -668,12 +746,15 @@ export type AllSanitySchemaTypes =
   | StlModel
   | Youtube
   | SanityImageAssetReference
+  | CarouselImage
+  | Carousel
   | ImageBlock
   | ImageWithAlt
   | BlogPostReference
   | ProjectReference
   | FlexPageReference
   | HomePageReference
+  | PostBody
   | BlockContent
   | StudioLinks
   | Redirect
@@ -1520,6 +1601,15 @@ export type PROJECT_QUERY_RESULT = {
       }
     | {
         _key: string;
+        _type: "carousel";
+        images?: Array<
+          {
+            _key: string;
+          } & CarouselImage
+        >;
+      }
+    | {
+        _key: string;
         _type: "code";
         language?: string;
         filename?: string;
@@ -1821,6 +1911,15 @@ export type BLOG_POST_QUERY_RESULT = {
         level?: number;
         _type: "block";
         _key: string;
+      }
+    | {
+        _key: string;
+        _type: "carousel";
+        images?: Array<
+          {
+            _key: string;
+          } & CarouselImage
+        >;
       }
     | {
         _key: string;
@@ -2152,6 +2251,15 @@ export type DESIGN_SYSTEM_QUERY_RESULT = {
           level?: number;
           _type: "block";
           _key: string;
+        }
+      | {
+          _key: string;
+          _type: "carousel";
+          images?: Array<
+            {
+              _key: string;
+            } & CarouselImage
+          >;
         }
       | {
           _key: string;

@@ -54,7 +54,7 @@ export const RETRY_DELAY_SECONDS = 10 * 60
 export const RETRY_NOTE = `It is retried automatically, ${RETRY_DELAY_SECONDS / 60} minutes after this attempt or later: on the next change to the document, or while the document is open in the Studio.`
 
 /**
- * Every Portable Text field (type `blockContent`, which offers the `video` block) per document
+ * Every Portable Text field (type `blockContent` or `postBody`, which offer the `video` block) per document
  * type, from studio/schemaTypes/documents. A video can be added to any of them, and every upload
  * is converted, so all of them are watched.
  */

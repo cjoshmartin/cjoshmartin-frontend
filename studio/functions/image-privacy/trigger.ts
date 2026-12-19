@@ -100,10 +100,18 @@ export const IMAGE_NEEDS_WORK_PREDICATE = [
     ')',
 ].join(' && ')
 
-/** Every image value of the watched fields (single images and array members), as one array. */
+/**
+ * Fields whose array members can be a carousel holding more images in its `images` (blog post and
+ * project bodies, studio/schemaTypes/objects/carousel.ts). Those images sit one level deeper than
+ * an image block, so they are listed on their own.
+ */
+const CAROUSEL_FIELDS = new Set(['body'])
+
+/** Every image value of the watched fields (single images, array members and carousel images), as one array. */
 const IMAGE_VALUES = [
   `[${ALL_FIELDS.filter((f) => !ARRAY_FIELDS.has(f)).join(', ')}]`,
   ...ALL_FIELDS.filter((f) => ARRAY_FIELDS.has(f)).map((f) => `coalesce(${f}, [])`),
+  ...ALL_FIELDS.filter((f) => CAROUSEL_FIELDS.has(f)).map((f) => `coalesce(${f}[_type == "carousel"].images[], [])`),
 ].join(' + ')
 
 /** GROQ filter body for the Function's create and update events. */
@@ -176,8 +184,17 @@ export function imageAssetIds(doc: Record<string, unknown> & {_type: string}): s
   }
   for (const field of IMAGE_FIELDS_BY_TYPE[doc._type]) {
     const value = doc[field]
-    if (Array.isArray(value)) value.forEach(add)
-    else add(value)
+    if (!Array.isArray(value)) {
+      add(value)
+      continue
+    }
+    for (const member of value) {
+      add(member)
+      const carousel = member as {_type?: unknown; images?: unknown} | null
+      if (CAROUSEL_FIELDS.has(field) && carousel?._type === 'carousel' && Array.isArray(carousel.images)) {
+        carousel.images.forEach(add)
+      }
+    }
   }
   return ids
 }

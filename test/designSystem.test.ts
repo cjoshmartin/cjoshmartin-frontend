@@ -103,8 +103,8 @@ describe('the components', () => {
     .map((file) => readFileSync(join(sectionsDir, file), 'utf8'))
     .join('\n')
 
-  it('lists every component of the export, plus PixelIcon', () => {
-    assert.equal(manifest.components.length, 34)
+  it('lists every component of the export, plus PixelIcon and ImageCarousel', () => {
+    assert.equal(manifest.components.length, 35)
   })
 
   for (const component of manifest.components) {
