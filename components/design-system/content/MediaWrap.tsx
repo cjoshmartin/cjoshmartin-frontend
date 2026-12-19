@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { SiteImage } from '../media/SiteImage.tsx'
 
-import { mediaWrapHeight } from './mediaHeight.ts'
+import { fullMediaMaxWidth, isPortrait, mediaWrapHeight, shouldStack, sideMediaPixels, sideMediaWidth } from './mediaHeight.ts'
 
 /*
  * Text that flows around an image or video, laid out line by line with Pretext's
@@ -17,6 +17,14 @@ import { mediaWrapHeight } from './mediaHeight.ts'
  * Falls back to CSS float until Pretext and the font are ready.
  * Rich content (`children`: paragraphs with links, bold and so on, as RichText passes them) can't
  * be laid out line by line, so it always uses the CSS float (REP-242).
+ * Sizes (MEDIAWRAP, mediaHeight.ts): portrait media (phone screenshots, vertical videos) is
+ * PORTRAIT_MEDIA_WIDTH (300px) wide, beside text or full width, so the text inside stays readable.
+ * Landscape media is at most SIDE_MEDIA_MAX_HEIGHT (400px) tall beside text, and a full-width
+ * landscape image at most FULL_MEDIA_MAX_HEIGHT (550px), like full-width videos.
+ * With rich content (shouldStack): on a wide column, landscape media whose text can't fill half its
+ * height goes full width with the text below, and portrait media always stays beside its text. On
+ * a phone, portrait media goes full width above its text, and landscape media wraps. That is
+ * measured in the browser, so the server renders the wrap.
  * Pretext is the npm package @chenglou/pretext, loaded on first use.
  */
 type Pretext = typeof import('@chenglou/pretext')
@@ -105,13 +113,35 @@ export function MediaWrap({
   const box = useRef<HTMLDivElement>(null)
   const probe = useRef<HTMLSpanElement>(null)
   const [flow, setFlow] = useState<Flow | null>(null)
+  // Rich content only: the column width (and the media's aspect, as known then) at which the text
+  // was too short to wrap the media, so it shows full width instead. Null: wrap (and measure).
+  const [stack, setStack] = useState<{ width: number; aspect: number | undefined } | null>(null)
   // The video's height / width, read from its metadata, for the src it was read from.
   const [video, setVideo] = useState<{ src: string; aspect: number } | null>(null)
   const aspect = kind === 'video' && video?.src === src ? video.aspect : undefined
   // An image's height / width, when given: it then shows whole instead of cropped to mediaHeight.
   const imageAspect = kind === 'image' && mediaAspect && Number.isFinite(mediaAspect) && mediaAspect > 0 ? mediaAspect : undefined
   const rich = children !== undefined && children !== null
+  // Left or right media's height / width, when known: caps it at SIDE_MEDIA_MAX_HEIGHT.
+  const sideAspect = imageAspect ?? aspect
+  const stacked = rich && align !== 'full' && stack !== null
+  // Laid out like align "full": the column's width, the text below.
+  const full = align === 'full' || stacked
+  // A vertical video, once its size is known: PORTRAIT_MEDIA_WIDTH wide when full width, not letterboxed.
+  const portraitVideo = kind === 'video' && isPortrait(aspect)
   const lines = flow && flow.key === flowKey(text, align, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect) ? flow : null
+
+  // The browser can read a video's size before React attaches onLoadedMetadata (the server-rendered
+  // <video> starts loading at once), and the event then never reaches us: read it from the element
+  // when it mounts. The element changes when the layout does (side to full width).
+  const videoRef = useCallback(
+    (el: HTMLVideoElement | null) => {
+      if (!el || el.readyState < 1 || !el.videoWidth || !el.videoHeight) return
+      const read = el.videoHeight / el.videoWidth
+      setVideo((v) => (v?.src === src && v.aspect === read ? v : { src, aspect: read }))
+    },
+    [src],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -141,7 +171,7 @@ export function MediaWrap({
       const prepared = P.prepareWithSegments(text, font)
       const run = () => {
         const W = Math.floor(boxEl.clientWidth)
-        const mw = Math.round(mediaWidth <= 1 ? W * mediaWidth : mediaWidth)
+        const mw = sideMediaPixels(W, mediaWidth, sideAspect)
         const mh = imageAspect ? Math.round(mw * imageAspect) : mediaWrapHeight({ kind, align, width: mw, mediaHeight, aspect })
         // Even spacing: the same `gap` above, beside and below the media.
         const mediaTop = startLine > 0 ? startLine * lh + gap : 0
@@ -175,15 +205,59 @@ export function MediaWrap({
       cancelled = true
       ro?.disconnect()
     }
-  }, [text, align, kind, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect, rich])
+  }, [text, align, kind, mediaWidth, mediaHeight, gap, caption, startLine, aspect, imageAspect, sideAspect, rich])
+
+  // Rich content beside the media: measure the text against the media after layout, and show the
+  // media full width when the text is too short to fill it (shouldStack). Measured again when the
+  // column's width or the media's aspect changes (stacked: wrap again and re-measure) or the wrap's height does (a
+  // video's size arrives, fonts load).
+  useLayoutEffect(() => {
+    if (!rich || align === 'full') return
+    const boxEl = box.current
+    if (!boxEl) return
+    let frame = 0
+    const measure = () => {
+      const columnWidth = boxEl.clientWidth
+      if (stack !== null) {
+        // Decided for another width, or before the media's size arrived (a video's metadata): wrap
+        // again and re-measure.
+        if (columnWidth !== stack.width || sideAspect !== stack.aspect) setStack(null)
+        return
+      }
+      const floated = boxEl.firstElementChild
+      if (!floated) return
+      const top = boxEl.getBoundingClientRect().top
+      const mediaHeight = floated.getBoundingClientRect().height
+      let textHeight = 0
+      for (const el of Array.from(boxEl.children).slice(1)) textHeight = Math.max(textHeight, el.getBoundingClientRect().bottom - top)
+      if (shouldStack({ columnWidth, textHeight, mediaHeight, aspect: sideAspect })) setStack({ width: columnWidth, aspect: sideAspect })
+    }
+    measure()
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(measure)
+    })
+    ro.observe(boxEl)
+    let cancelled = false
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) measure()
+    })
+    return () => {
+      cancelled = true
+      ro.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [rich, align, stack, sideAspect])
 
   // `h` "auto": the video's own height at width `w` (the CSS-float fallback, before Pretext measures).
   const media = (w: number | string, h: number | 'auto') => (
     <figure
       style={{
-        margin: align === 'full' ? '0 auto' : 0,
+        margin: full ? '0 auto' : 0,
         width: w,
-        maxWidth: align === 'full' ? mediaMaxWidth : undefined,
+        // Full: an image at most its own width, and portrait media PORTRAIT_MEDIA_WIDTH wide or
+        // landscape at most FULL_MEDIA_MAX_HEIGHT tall. A landscape video keeps the column's width (letterboxed).
+        maxWidth: full ? (kind === 'video' ? (portraitVideo ? fullMediaMaxWidth(mediaMaxWidth, aspect) : mediaMaxWidth) : fullMediaMaxWidth(mediaMaxWidth, imageAspect)) : undefined,
         display: 'flex',
         flexDirection: 'column',
         gap: 6,
@@ -191,6 +265,7 @@ export function MediaWrap({
     >
       {kind === 'video' ? (
         <video
+          ref={videoRef}
           src={src}
           autoPlay
           loop
@@ -203,7 +278,10 @@ export function MediaWrap({
             if (videoWidth > 0 && videoHeight > 0) setVideo({ src, aspect: videoHeight / videoWidth })
           }}
           style={
-            align === 'full'
+            full && portraitVideo
+              ? // Full, portrait: PORTRAIT_MEDIA_WIDTH wide (the figure's max width), the whole frame, no letterbox.
+                { display: 'block', width: '100%', height: 'auto', maxHeight: 'none', background: '#000' }
+              : full
               ? // Full: the column's width, at most 550px tall, and always the whole frame (a phone
                 // recording is letterboxed, never cropped), as the site's body videos always were.
                 { display: 'block', width: '100%', height: 'auto', maxHeight: 550, objectFit: 'contain', background: '#000' }
@@ -224,10 +302,10 @@ export function MediaWrap({
     </figure>
   )
 
-  if (align === 'full') {
+  if (full) {
     return (
       <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap }}>
-        {textBefore && <p style={{ margin: 0 }}>{textBefore}</p>}
+        {textBefore && align === 'full' && <p style={{ margin: 0 }}>{textBefore}</p>}
         {media('100%', imageAspect || kind === 'video' ? 'auto' : mediaHeight)}
         {rich ? children : text ? <p style={{ margin: 0 }}>{text}</p> : null}
       </div>
@@ -239,7 +317,7 @@ export function MediaWrap({
     // Rich content: a CSS float, contained (flow-root) so the media never hangs into what follows.
     return (
       <div ref={box} style={{ display: 'flow-root' }}>
-        <div style={{ float: align, width: mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
+        <div style={{ float: align, width: sideMediaWidth(mediaWidth, sideAspect), margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
           {media('100%', kind === 'video' || imageAspect ? 'auto' : mediaHeight)}
         </div>
         {children}
@@ -279,7 +357,7 @@ export function MediaWrap({
         // can't hold the <figure> (the browser would split it and React would fail to hydrate).
         <div style={{ margin: 0 }}>
           <span style={{ float: align, margin: left ? `0 ${gap}px 8px 0` : `0 0 8px ${gap}px` }}>
-            {media(mediaWidth <= 1 ? mediaWidth * 100 + '%' : mediaWidth, kind === 'video' || imageAspect ? 'auto' : mediaHeight)}
+            {media(sideMediaWidth(mediaWidth, sideAspect), kind === 'video' || imageAspect ? 'auto' : mediaHeight)}
           </span>
           {text}
         </div>
