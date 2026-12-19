@@ -15,7 +15,15 @@ import { designSystemMetadata, DESIGN_SYSTEM_PAGE } from '../app/design-system/m
 import { CardsDemo } from '../app/design-system/sections/CardsDemo.tsx'
 import { TestimonialDemo } from '../app/design-system/sections/TestimonialDemo.tsx'
 import { TokenMap } from '../app/design-system/sections/TokenMap.tsx'
-import { mediaWrapHeight } from '../components/design-system/content/mediaHeight.ts'
+import {
+  FULL_MEDIA_MAX_HEIGHT,
+  fullMediaMaxWidth,
+  mediaWrapHeight,
+  shouldStack,
+  SIDE_MEDIA_MAX_HEIGHT,
+  sideMediaPixels,
+  sideMediaWidth,
+} from '../components/design-system/content/mediaHeight.ts'
 import { sameOriginImageUrl } from '../components/design-system/media/imageSrc.ts'
 import { mappedTokens, TOKEN_MAP } from '../components/design-system/tokenMap.ts'
 import { isStandalonePage, showsSiteFooter, showsSiteNav, siteNavLinks } from '../lib/siteChrome.ts'
@@ -420,5 +428,52 @@ describe('the token map motion previews', () => {
     assert.match(style('--ease-out'), /transition:transform 1s var\(--ease-out\)/)
     assert.match(style('--scale-link-hover'), /--to:var\(--scale-link-hover\)/)
     assert.match(style('--scale-card-hover'), /--to:var\(--scale-card-hover\)/)
+  })
+})
+
+describe('MediaWrap sizes (MEDIAWRAP)', () => {
+  // A phone screenshot (1080 × 2340) and a 4:3 photo, as height / width.
+  const phone = 2340 / 1080
+  const photo = 3 / 4
+
+  it('caps left and right media at 400px tall', () => {
+    assert.equal(SIDE_MEDIA_MAX_HEIGHT, 400)
+    assert.equal(sideMediaWidth(0.42, phone), 'min(42%, 185px)')
+    assert.equal(sideMediaWidth(0.42, photo), 'min(42%, 533px)')
+    assert.equal(sideMediaWidth(300, phone), 185, 'a px width is capped too')
+    assert.equal(sideMediaPixels(835, 0.42, phone), 185)
+    assert.equal(sideMediaPixels(835, 0.42, photo), 351, 'a 4:3 photo at 42% is under the cap')
+  })
+
+  it('leaves the width alone until the size is known', () => {
+    assert.equal(sideMediaWidth(0.42), '42%')
+    assert.equal(sideMediaWidth(0.42, Number.NaN), '42%')
+    assert.equal(sideMediaPixels(835, 0.42), 351)
+  })
+
+  it('caps full-width images at 550px tall, never wider than their own width', () => {
+    assert.equal(FULL_MEDIA_MAX_HEIGHT, 550)
+    assert.equal(fullMediaMaxWidth(800, phone), 254)
+    assert.equal(fullMediaMaxWidth(800, photo), 733)
+    assert.equal(fullMediaMaxWidth(400, photo), 400, 'a small image keeps its own width')
+    assert.equal(fullMediaMaxWidth(800, 0.25), 800, 'a wide image keeps its width')
+    assert.equal(fullMediaMaxWidth(800), 800)
+    assert.equal(fullMediaMaxWidth(undefined, phone), 254)
+    assert.equal(fullMediaMaxWidth(undefined), undefined)
+  })
+
+  it('stacks on desktop when the text fills less than half the media', () => {
+    // A one-line lead-in beside a 400px phone screenshot.
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 400 }), true)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 199, mediaHeight: 400 }), true)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 200, mediaHeight: 400 }), false)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 900, mediaHeight: 400 }), false)
+  })
+
+  it('never stacks on a phone, or before the media has a height', () => {
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 21, mediaHeight: 297 }), false)
+    assert.equal(shouldStack({ columnWidth: 599, textHeight: 0, mediaHeight: 400 }), false)
+    assert.equal(shouldStack({ columnWidth: 600, textHeight: 0, mediaHeight: 400 }), true)
+    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 0 }), false)
   })
 })

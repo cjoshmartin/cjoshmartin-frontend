@@ -144,9 +144,10 @@ describe('RichText', () => {
     assert.match(html, /<span class="token token" style="color:var\(--code-keyword\)">const<\/span>/)
   })
 
-  it('renders a full-width image with MediaWrap at its own aspect ratio, never cropped, at most its 800px rendition wide', () => {
+  it('renders a full-width image with MediaWrap at its own aspect ratio, never cropped, at most its 800px rendition wide and 550px tall', () => {
     const html = render([image('fullwidth')])
-    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0 auto;width:100%;max-width:800px[^"]*">/, 'MediaWrap, full width')
+    // 1000 × 750 at 800px wide would be 600px tall: 733px wide makes it 550px.
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0 auto;width:100%;max-width:733px[^"]*">/, 'MediaWrap, full width')
     assert.match(html, /aspect-ratio:1 \/ 0.75/)
     assert.match(html, /<img [^>]*object-fit:cover/, 'a photo, like the left and right images')
     assert.doesNotMatch(html, /<figcaption/, 'no caption set, none shown')
@@ -157,19 +158,30 @@ describe('RichText', () => {
   it('wraps the paragraphs after a left or right image around it with MediaWrap, links and all', () => {
     const paragraph = block('normal', [span('Read '), span('the guide', ['l'])], { markDefs: [{ _type: 'link', _key: 'l', href: 'https://example.com/guide', openInNewTab: true }] })
     const left = render([image('left'), paragraph, block('normal', [span('More text.')]), block('h2', [span('Next')])])
-    assert.match(left, /<div style="display:flow-root"><div style="float:left;width:42%[^"]*">/)
+    // 42% of the column, but no wider than 533px, which makes a 4:3 image 400px tall.
+    assert.match(left, /<div style="display:flow-root"><div style="float:left;width:min\(42%, 533px\)[^"]*">/)
     assert.match(left, /<p style="margin:0 0 1rem">Read <a href="https:\/\/example.com\/guide" target="_blank" rel="noopener noreferrer">the guide<\/a><\/p><p style="margin:0 0 1rem">More text.<\/p><\/div>/)
     assert.match(left, /<\/div><\/div><h2 id="next"/, 'the heading comes after the wrap')
     assert.match(left, /aspect-ratio:1 \/ 0.75/)
 
     const right = render([image('right'), paragraph])
-    assert.match(right, /<div style="display:flow-root"><div style="float:right;width:42%/)
+    assert.match(right, /<div style="display:flow-root"><div style="float:right;width:min\(42%, 533px\)/)
   })
 
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
     const html = render([image('left'), block('h2', [span('Migration')])])
     assert.doesNotMatch(html, /flow-root/)
-    assert.match(html, /<figure style="margin:0 auto;width:100%;max-width:800px/)
+    assert.match(html, /<figure style="margin:0 auto;width:100%;max-width:733px/)
+  })
+
+  it('keeps a tall phone screenshot small: 400px tall beside text, 550px full width (MEDIAWRAP)', () => {
+    const phone = 'image-5893cbb9-1080x2340-png'
+    const beside = render([image('left', phone), block('normal', [span('Before making a connection:')])])
+    // 400 / (2340 / 1080) = 185px wide.
+    assert.match(beside, /<div style="display:flow-root"><div style="float:left;width:min\(42%, 185px\)/)
+    const full = render([image('fullwidth', phone)])
+    // 550 / (2340 / 1080) = 254px wide, centered.
+    assert.match(full, /<figure style="margin:0 auto;width:100%;max-width:254px/)
   })
 
   it('shows the caption set in Sanity under an image, full width or beside text', () => {
@@ -251,7 +263,7 @@ describe('MediaWrap with rich content', () => {
     const html = renderToStaticMarkup(
       createElement(MediaWrap, { align: 'right', src: '/photo.png', mediaAspect: 0.5 }, createElement('p', null, 'Beside it.')),
     )
-    assert.match(html, /<div style="display:flow-root"><div style="float:right;width:42%;margin:0 0 8px 24px"><figure/)
+    assert.match(html, /<div style="display:flow-root"><div style="float:right;width:min\(42%, 800px\);margin:0 0 8px 24px"><figure/)
     assert.match(html, /aspect-ratio:1 \/ 0.5/)
     assert.match(html, /<p>Beside it\.<\/p><\/div>$/)
   })
