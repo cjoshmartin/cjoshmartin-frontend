@@ -41,6 +41,10 @@ describe('drop-empty-paragraphs: what counts as empty', () => {
     assert.equal(isEmptyParagraph(block('a', 'Hello')), false)
     assert.equal(isEmptyParagraph(block('a', ['', 'x'])), false)
     assert.equal(isEmptyParagraph(block('a', ' ')), false, 'a space is text')
+    // A line break (Shift+Enter in the Studio) is stored as "\n" in the span: it is not an empty paragraph.
+    assert.equal(isEmptyParagraph(block('a', 'First line\nSecond line')), false, 'text with a line break')
+    assert.equal(isEmptyParagraph(block('a', '\n')), false, 'a paragraph that is only a line break')
+    assert.equal(isEmptyParagraph(block('a', ['Text', '\n'])), false, 'a line break in its own span')
     assert.equal(isEmptyParagraph(block('a', '', {style: 'h2'})), false)
     assert.equal(isEmptyParagraph(block('a', '', {listItem: 'bullet'})), false)
     assert.equal(
