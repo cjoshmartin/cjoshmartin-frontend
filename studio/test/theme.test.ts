@@ -76,6 +76,16 @@ for (const workspace of WORKSPACES) {
       assert.equal(theme.color.dark.transparent.bg, PANEL)
     })
 
+    it("colors code in the editor with the site's code colors, keywords mint in both workspaces", () => {
+      const {syntax} = page
+      assert.equal(syntax.keyword, COLORS.mint)
+      assert.equal(syntax.atrule, COLORS.mint)
+      assert.equal(syntax.function, COLORS.codeFunction)
+      assert.equal(syntax.string, COLORS.codeString)
+      assert.equal(syntax.number, COLORS.codeNumber)
+      assert.equal(syntax.comment, COLORS.gray5)
+    })
+
     it('fills the selected row and the main button with the accent, with black text', () => {
       const {selected} = page.selectable.default
       assert.deepEqual([selected.bg, selected.fg, selected.muted.fg], [accent, '#000000', '#000000'])

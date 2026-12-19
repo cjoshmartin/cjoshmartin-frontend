@@ -85,6 +85,18 @@ ${TITLE} span {
 ${BODY_BLOCK} {
   max-width: none !important;
 }
+/* Inline code (the Code mark) as the site shows it (INLINE_CODE_STYLE in
+   components/design-system/content/CodeBlock.tsx): code text on the code block's background,
+   with its border. */
+[data-testid="${SANITY_HOOKS.bodyEditor}"] [data-mark="code"] {
+  padding: 0.1em 0.35em;
+  background: ${COLORS.gray1} !important;
+  border: 1px solid ${COLORS.gray2};
+  color: ${COLORS.gray6} !important;
+  mix-blend-mode: normal !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 
 /* Tabs: plain words, the active one in the accent with a line under it. A tab's own icon goes;
    its validation icon (which has a test id) stays. */

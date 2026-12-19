@@ -61,6 +61,27 @@ describe('editor stylesheet', () => {
     assert.ok(code.includes('& [data-pt-editor]{'))
   })
 
+  it('draws inline code as the site does', () => {
+    const rule = /\[data-testid="pt-editor"\] \[data-mark="code"\] \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    assert.match(rule, /padding: 0\.1em 0\.35em;/)
+    assert.match(rule, /background: #1a1a1a !important;/, "the site's --code-bg")
+    assert.match(rule, /border: 1px solid #2b2b2b;/, "the site's --code-border")
+    assert.match(rule, /color: #d4d4d4 !important;/, "the site's --code-fg")
+    // Sanity still marks inline code this way.
+    assert.ok(code.includes("&[data-mark='code']"))
+    assert.ok(code.includes('"data-mark": decorator'))
+    // The site's inline code uses the same tokens and padding.
+    const site = readFileSync(
+      join(import.meta.dirname, '../../components/design-system/content/CodeBlock.tsx'),
+      'utf8',
+    )
+    const inline = /INLINE_CODE_STYLE: CSSProperties = \{([^}]*)\}/.exec(site)?.[1] ?? ''
+    assert.match(inline, /padding: '0\.1em 0\.35em'/)
+    assert.match(inline, /backgroundColor: 'var\(--code-bg\)'/)
+    assert.match(inline, /border: '1px solid var\(--code-border\)'/)
+    assert.match(inline, /color: 'var\(--code-fg\)'/)
+  })
+
   it('styles the parts of the design', () => {
     // Title in the pixel font, cut after three lines.
     assert.match(css, /document-panel-document-title[\s\S]*Silkscreen/)
