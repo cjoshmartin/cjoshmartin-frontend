@@ -97,7 +97,7 @@ There are no video documents: videos are file assets referenced from `video` blo
 
 The codes are the Wagtail values, so URLs like `/projects?project_type=PER` keep working.
 Defaults for new documents follow Wagtail: audience `DEV`, project type `CLI`, code language `bash`,
-image layout `fullwidth`, `isUnlisted` `false`, redirect `permanent` `true`, `date` today.
+image layout `fullwidth` (now `left`, so body images and videos wrap the text after them; see `studio/migrations/2026-12-19-media-wrap-layouts`), `isUnlisted` `false`, redirect `permanent` `true`, `date` today.
 
 ## Document types
 
