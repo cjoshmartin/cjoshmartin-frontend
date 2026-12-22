@@ -6,6 +6,17 @@ import { TableOfContents } from '../../../components/design-system/navigation/Ta
 import type { OutlineDemo } from '../demoTypes.ts'
 import { EmptyNote, From, Row, Spec, stretch } from './ui.tsx'
 
+/** Sample outline: three levels, an h4 straight after an h2 (one step in, not two) and a long title that wraps. */
+const SAMPLE_OUTLINE = [
+  { id: 'setup', title: 'Setup', level: 2 },
+  { id: 'hardware', title: 'Hardware', level: 3 },
+  { id: 'wiring', title: 'Wiring', level: 4 },
+  { id: 'firmware', title: 'Flashing the firmware from the Arduino IDE', level: 3 },
+  { id: 'app', title: 'The app', level: 2 },
+  { id: 'permissions', title: 'Permissions', level: 4 },
+  { id: 'sources', title: 'Sources', level: 2 },
+]
+
 /** Bracket links in their four states, the header, the back link, the outline and the footer. */
 export function NavigationDemo({ outline }: { outline: OutlineDemo | null }) {
   return (
@@ -51,13 +62,22 @@ export function NavigationDemo({ outline }: { outline: OutlineDemo | null }) {
               </>
             }
           >
-            <TableOfContents headings={outline.headings} top={0} />
+            <TableOfContents headings={outline.headings} top={0} collapsible />
           </Spec>
         ) : (
           <Spec label="TableOfContents">
             <EmptyNote>No blog post with headings in Sanity.</EmptyNote>
           </Spec>
         )}
+        <Spec label="TableOfContents · sample · hover or tab to a heading">
+          <TableOfContents headings={SAMPLE_OUTLINE} top={0} />
+        </Spec>
+        <Spec label="collapsible · sample · [+] opens a heading's sub-headings">
+          <TableOfContents headings={SAMPLE_OUTLINE} top={0} collapsible />
+        </Spec>
+        <Spec label="collapsible followScroll · reading “Wiring” (activeId)">
+          <TableOfContents headings={SAMPLE_OUTLINE} top={0} collapsible followScroll activeId="wiring" />
+        </Spec>
       </Row>
       <Spec label="SiteFooter" style={stretch}>
         <SiteFooter />
