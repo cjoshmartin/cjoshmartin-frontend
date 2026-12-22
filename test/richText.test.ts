@@ -147,7 +147,7 @@ describe('RichText', () => {
   it('renders a full-width image with MediaWrap at its own aspect ratio, never cropped, at most its 800px rendition wide and 550px tall', () => {
     const html = render([image('fullwidth')])
     // 1000 × 750 at 800px wide would be 600px tall: 733px wide makes it 550px.
-    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0 auto;width:100%;max-width:733px[^"]*">/, 'MediaWrap, full width')
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px;--code-white-space:pre"><figure style="margin:0 auto;width:100%;max-width:733px[^"]*">/, 'MediaWrap, full width')
     assert.match(html, /aspect-ratio:1 \/ 0.75/)
     assert.match(html, /<img [^>]*object-fit:cover/, 'a photo, like the left and right images')
     assert.doesNotMatch(html, /<figcaption/, 'no caption set, none shown')
@@ -166,6 +166,38 @@ describe('RichText', () => {
 
     const right = render([image('right'), paragraph])
     assert.match(right, /<div style="display:flow-root"><div style="float:right;width:min\(42%, 533px\)/)
+  })
+
+  it('wraps code blocks beside a left or right image like paragraphs, their long lines wrapped, at least 30 characters wide (MEDIAWRAP)', () => {
+    const code = (text: string) => ({ _type: 'code', _key: key(), language: 'text', code: text })
+    const html = render([
+      video('right'),
+      block('normal', [span('Link in with:')]),
+      code('pokemon://pokemon/1\n'),
+      block('normal', [span('Then set:')]),
+      code('{\n\t"expo": {}\n}'),
+      block('normal', [span('Then publish.')]),
+      block('h2', [span('Next')]),
+    ])
+    // The paragraphs and both code blocks, one line or three, are all inside the wrap; the heading comes after it.
+    assert.match(
+      html,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Link in with:<\/p><div [^>]*><pre [^>]*>[\s\S]*pokemon:\/\/pokemon\/1[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then set:<\/p><div [^>]*><pre [^>]*>[\s\S]*expo[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then publish.<\/p><\/div><\/div><h2 id="next"/,
+    )
+    // At least as wide as its longest line (a tab counts as 4), up to 30 characters, so it moves below the media when even that doesn't fit.
+    const minWidth = (chars: number) => `<div style="display:flow-root;margin:-0.5em 0 calc(1rem - 0.5em);font-family:var(--font-mono);font-size:var(--text-14);min-width:min(100%, calc(${chars}ch + 5.5em))"><pre `
+    assert.ok(html.includes(minWidth(19)), 'pokemon://pokemon/1 is 19 characters')
+    assert.ok(html.includes(minWidth(14)), 'a tab and "expo": {} is 14 characters')
+
+    // Beside the media, long lines wrap (indented past the line number) instead of scrolling;
+    // outside a wrap they still scroll. Full-width media turns wrapping back off (MediaWrap test below).
+    assert.match(html, /<code class="language-text" style="white-space:var\(--code-white-space, pre-wrap\);[^"]*overflow-wrap:anywhere"><span style="display:block;padding-left:3.25em;text-indent:-3.25em">/)
+    assert.doesNotMatch(render([code('pokemon://pokemon/1')]), /pre-wrap/)
+    // A line longer than 30 characters wraps, so the block only needs room for 30 beside the media.
+    assert.ok(render([video('left'), code('eas build --platform=ios --profile=production --non-interactive')]).includes(minWidth(30)))
+
+    // Code right after the media is wrapped too.
+    assert.match(render([image('left'), code('a\nb')]), /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><div [^>]*><pre /)
   })
 
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
@@ -257,6 +289,13 @@ describe('CodeBlock', () => {
 })
 
 describe('MediaWrap with rich content', () => {
+  it('lets code below full-width media scroll again, as code does outside a wrap (MEDIAWRAP)', () => {
+    // On a phone the media stacks (shouldStack) and lays out as align "full".
+    const html = renderToStaticMarkup(createElement(MediaWrap, { align: 'full', src: '/photo.png' }, createElement(CodeBlock, { code: 'a long line', wrapLongLines: true })))
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px;--code-white-space:pre">/)
+    assert.match(html, /white-space:var\(--code-white-space, pre-wrap\)/)
+  })
+
   it('floats the media beside the children and shows an image whole at mediaAspect', () => {
     const html = renderToStaticMarkup(
       createElement(MediaWrap, { align: 'right', src: '/photo.png', mediaAspect: 0.5 }, createElement('p', null, 'Beside it.')),

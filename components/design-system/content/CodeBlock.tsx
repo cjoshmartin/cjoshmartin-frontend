@@ -126,11 +126,43 @@ export interface CodeBlockProps {
    * html, go, bash, yaml or cpp (also typescript). None, or "text", shows plain text.
    */
   language?: string
+  /**
+   * Wrap long lines instead of scrolling (MEDIAWRAP: code beside a left or right image). A wrapped
+   * line continues indented past the line numbers. An ancestor can turn it back off with the CSS
+   * variable `--code-white-space: pre` (MediaWrap does, once its media is full width). Default false.
+   */
+  wrapLongLines?: boolean
 }
 
-export function CodeBlock({ code = '', showLineNumbers = true, language }: CodeBlockProps) {
+/** Room the line numbers take (LINE_NUMBER_STYLE's width and padding): where a wrapped line continues. */
+const LINE_NUMBER_GUTTER = '3.25em'
+
+export function CodeBlock({ code = '', showLineNumbers = true, language, wrapLongLines = false }: CodeBlockProps) {
+  // react-syntax-highlighter's own wrapLongLines makes each line a flex row of token spans and
+  // keeps the theme's `white-space: pre`, so its lines never wrap: wrap them here instead. Each
+  // line is a block with a hanging indent, the line number sits in the indent, and the code wraps
+  // at any character (a long URL or flag has no spaces to break at).
+  const wrap = wrapLongLines
+    ? {
+        wrapLines: true,
+        codeTagProps: {
+          className: language ? `language-${language}` : undefined,
+          style: { ...PHOSPHOR_PRISM_STYLE['code[class*="language-"]'], whiteSpace: 'var(--code-white-space, pre-wrap)', overflowWrap: 'anywhere' } as CSSProperties,
+        },
+        lineProps: {
+          style: showLineNumbers ? { display: 'block', paddingLeft: LINE_NUMBER_GUTTER, textIndent: `-${LINE_NUMBER_GUTTER}` } : { display: 'block' },
+        },
+      }
+    : {}
   return (
-    <PrismLight language={language} style={PHOSPHOR_PRISM_STYLE} showLineNumbers={showLineNumbers} lineNumberStyle={LINE_NUMBER_STYLE}>
+    <PrismLight
+      language={language}
+      style={PHOSPHOR_PRISM_STYLE}
+      showLineNumbers={showLineNumbers}
+      // The line number would inherit the line's negative indent.
+      lineNumberStyle={wrapLongLines ? { ...LINE_NUMBER_STYLE, textIndent: 0 } : LINE_NUMBER_STYLE}
+      {...wrap}
+    >
       {code.replace(/\n$/, '')}
     </PrismLight>
   )

@@ -44,8 +44,9 @@ export const PORTRAIT_MEDIA_WIDTH = 300
 export const PORTRAIT_MEDIA_MAX_HEIGHT = 700
 
 /**
- * Columns narrower than this (px) are phones. There, landscape media wraps as before, and portrait
- * media shows full width above its text (beside text it would be ~137px wide, its text unreadable).
+ * Columns narrower than this (px) are phones. There, all left and right media shows full width
+ * above its text (MEDIAWRAP): beside text, portrait media would be ~137px wide, its text
+ * unreadable, and a small landscape image leaves a column too narrow for the words beside it.
  * Wider columns never stack portrait media; landscape media stacks when its text is short.
  */
 export const STACK_MIN_COLUMN_WIDTH = 600
@@ -110,9 +111,10 @@ export function fullMediaMaxWidth(maxWidth: number | undefined, aspect?: number)
 
 /**
  * True when left or right media should show full width with the text below it instead:
- * - portrait media: only on a phone (column under STACK_MIN_COLUMN_WIDTH);
- * - landscape media (or media whose size isn't known yet): only on a wider column, when the text
- *   beside it fills less than STACK_TEXT_RATIO of its height.
+ * - on a phone (column under STACK_MIN_COLUMN_WIDTH): always;
+ * - portrait media on a wider column: never;
+ * - landscape media (or media whose size isn't known yet) on a wider column: when the text beside
+ *   it fills less than STACK_TEXT_RATIO of its height.
  */
 export function shouldStack({
   columnWidth,
@@ -129,7 +131,7 @@ export function shouldStack({
   /** The media's height / width, when known. */
   aspect?: number
 }): boolean {
-  if (isPortrait(aspect)) return columnWidth < STACK_MIN_COLUMN_WIDTH
-  if (columnWidth < STACK_MIN_COLUMN_WIDTH || mediaHeight <= 0) return false
+  if (columnWidth < STACK_MIN_COLUMN_WIDTH) return true
+  if (isPortrait(aspect) || mediaHeight <= 0) return false
   return textHeight < mediaHeight * STACK_TEXT_RATIO
 }

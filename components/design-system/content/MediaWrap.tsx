@@ -23,7 +23,7 @@ import { fullMediaMaxWidth, isPortrait, mediaWrapHeight, shouldStack, sideMediaP
  * landscape image at most FULL_MEDIA_MAX_HEIGHT (550px), like full-width videos.
  * With rich content (shouldStack): on a wide column, landscape media whose text can't fill half its
  * height goes full width with the text below, and portrait media always stays beside its text. On
- * a phone, portrait media goes full width above its text, and landscape media wraps. That is
+ * a phone, all of it goes full width above its text. That is
  * measured in the browser, so the server renders the wrap.
  * Pretext is the npm package @chenglou/pretext, loaded on first use.
  */
@@ -304,10 +304,13 @@ export function MediaWrap({
 
   if (full) {
     return (
-      <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap }}>
+      // --code-white-space: code in the text below full-width media scrolls, as code does outside a
+      // wrap; CodeBlock only wraps its long lines (wrapLongLines) beside the media.
+      <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap, '--code-white-space': 'pre' } as CSSProperties}>
         {textBefore && align === 'full' && <p style={{ margin: 0 }}>{textBefore}</p>}
         {media('100%', imageAspect || kind === 'video' ? 'auto' : mediaHeight)}
-        {rich ? children : text ? <p style={{ margin: 0 }}>{text}</p> : null}
+        {/* Rich content in one box: `gap` separates it from the media, and its paragraphs and code keep their own spacing (1rem), as beside the media. */}
+        {rich ? <div>{children}</div> : text ? <p style={{ margin: 0 }}>{text}</p> : null}
       </div>
     )
   }
