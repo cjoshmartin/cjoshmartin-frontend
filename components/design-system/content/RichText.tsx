@@ -115,7 +115,8 @@ function isWrappable(item: BodyItem): item is TextBlock | CodeItem {
 
 /**
  * The fewest characters a line of code beside media gets before the code block moves below the
- * media instead: narrower than this (beside landscape media on a phone), wrapped code is hard to read.
+ * media instead: narrower than this, wrapped code is hard to read. (On a phone the media is full
+ * width anyway, so this is for columns just wider than a phone's.)
  */
 const CODE_BESIDE_MEDIA_MIN_CHARACTERS = 30
 

@@ -497,11 +497,12 @@ describe('MediaWrap sizes (MEDIAWRAP)', () => {
     assert.equal(shouldStack({ columnWidth: 600, textHeight: 0, mediaHeight: 650, aspect: phone }), false)
   })
 
-  it('on a phone, stacks portrait media and keeps landscape media wrapping', () => {
+  it('on a phone, stacks all media, portrait and landscape, however much text it has (MEDIAWRAP)', () => {
     assert.equal(STACK_MIN_COLUMN_WIDTH, 600)
     assert.equal(shouldStack({ columnWidth: 326, textHeight: 400, mediaHeight: 297, aspect: phone }), true)
     assert.equal(shouldStack({ columnWidth: 599, textHeight: 900, mediaHeight: 297, aspect: phone }), true)
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 21, mediaHeight: 103, aspect: photo }), false)
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 0, mediaHeight: 297 }), false, 'size not known yet: as landscape')
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 900, mediaHeight: 103, aspect: photo }), true)
+    assert.equal(shouldStack({ columnWidth: 599, textHeight: 900, mediaHeight: 103, aspect: photo }), true)
+    assert.equal(shouldStack({ columnWidth: 326, textHeight: 0, mediaHeight: 0 }), true, 'size not known yet')
   })
 })

@@ -147,7 +147,7 @@ describe('RichText', () => {
   it('renders a full-width image with MediaWrap at its own aspect ratio, never cropped, at most its 800px rendition wide and 550px tall', () => {
     const html = render([image('fullwidth')])
     // 1000 × 750 at 800px wide would be 600px tall: 733px wide makes it 550px.
-    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px"><figure style="margin:0 auto;width:100%;max-width:733px[^"]*">/, 'MediaWrap, full width')
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px;--code-white-space:pre"><figure style="margin:0 auto;width:100%;max-width:733px[^"]*">/, 'MediaWrap, full width')
     assert.match(html, /aspect-ratio:1 \/ 0.75/)
     assert.match(html, /<img [^>]*object-fit:cover/, 'a photo, like the left and right images')
     assert.doesNotMatch(html, /<figcaption/, 'no caption set, none shown')
@@ -190,8 +190,8 @@ describe('RichText', () => {
     assert.ok(html.includes(minWidth(14)), 'a tab and "expo": {} is 14 characters')
 
     // Beside the media, long lines wrap (indented past the line number) instead of scrolling;
-    // outside a wrap they still scroll.
-    assert.match(html, /<code class="language-text" style="white-space:pre-wrap;[^"]*overflow-wrap:anywhere"><span style="display:block;padding-left:3.25em;text-indent:-3.25em">/)
+    // outside a wrap they still scroll. Full-width media turns wrapping back off (MediaWrap test below).
+    assert.match(html, /<code class="language-text" style="white-space:var\(--code-white-space, pre-wrap\);[^"]*overflow-wrap:anywhere"><span style="display:block;padding-left:3.25em;text-indent:-3.25em">/)
     assert.doesNotMatch(render([code('pokemon://pokemon/1')]), /pre-wrap/)
     // A line longer than 30 characters wraps, so the block only needs room for 30 beside the media.
     assert.ok(render([video('left'), code('eas build --platform=ios --profile=production --non-interactive')]).includes(minWidth(30)))
@@ -289,6 +289,13 @@ describe('CodeBlock', () => {
 })
 
 describe('MediaWrap with rich content', () => {
+  it('lets code below full-width media scroll again, as code does outside a wrap (MEDIAWRAP)', () => {
+    // On a phone the media stacks (shouldStack) and lays out as align "full".
+    const html = renderToStaticMarkup(createElement(MediaWrap, { align: 'full', src: '/photo.png' }, createElement(CodeBlock, { code: 'a long line', wrapLongLines: true })))
+    assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px;--code-white-space:pre">/)
+    assert.match(html, /white-space:var\(--code-white-space, pre-wrap\)/)
+  })
+
   it('floats the media beside the children and shows an image whole at mediaAspect', () => {
     const html = renderToStaticMarkup(
       createElement(MediaWrap, { align: 'right', src: '/photo.png', mediaAspect: 0.5 }, createElement('p', null, 'Beside it.')),

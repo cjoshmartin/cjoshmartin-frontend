@@ -128,7 +128,8 @@ export interface CodeBlockProps {
   language?: string
   /**
    * Wrap long lines instead of scrolling (MEDIAWRAP: code beside a left or right image). A wrapped
-   * line continues indented past the line numbers. Default false.
+   * line continues indented past the line numbers. An ancestor can turn it back off with the CSS
+   * variable `--code-white-space: pre` (MediaWrap does, once its media is full width). Default false.
    */
   wrapLongLines?: boolean
 }
@@ -146,7 +147,7 @@ export function CodeBlock({ code = '', showLineNumbers = true, language, wrapLon
         wrapLines: true,
         codeTagProps: {
           className: language ? `language-${language}` : undefined,
-          style: { ...PHOSPHOR_PRISM_STYLE['code[class*="language-"]'], whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } satisfies CSSProperties,
+          style: { ...PHOSPHOR_PRISM_STYLE['code[class*="language-"]'], whiteSpace: 'var(--code-white-space, pre-wrap)', overflowWrap: 'anywhere' } as CSSProperties,
         },
         lineProps: {
           style: showLineNumbers ? { display: 'block', paddingLeft: LINE_NUMBER_GUTTER, textIndent: `-${LINE_NUMBER_GUTTER}` } : { display: 'block' },
