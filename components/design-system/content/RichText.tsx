@@ -105,13 +105,19 @@ function isParagraph(item: BodyItem): item is TextBlock {
 }
 
 /**
- * What a left or right image wraps (MEDIAWRAP): plain paragraphs and code blocks. A code block sits
- * beside the media when its longest line fits there, and moves below it, full width, when it
- * doesn't (see `wrapped` in components()), so code is never cut off beside the media.
+ * What a left or right image wraps (MEDIAWRAP): plain paragraphs and code blocks. Beside the media a
+ * code block wraps its long lines; it moves below the media, full width, only when the space
+ * beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped` in components()).
  */
 function isWrappable(item: BodyItem): item is TextBlock | CodeItem {
   return isParagraph(item) || item._type === 'code'
 }
+
+/**
+ * The fewest characters a line of code beside media gets before the code block moves below the
+ * media instead: narrower than this (beside landscape media on a phone), wrapped code is hard to read.
+ */
+const CODE_BESIDE_MEDIA_MIN_CHARACTERS = 30
 
 /** Characters in a code block's longest line, a tab counted as the code block's 4 spaces. */
 function longestCodeLine(code: string): number {
@@ -356,10 +362,11 @@ function components(ids: Map<string, string>): PortableTextComponents {
     block: { ...blocks, normal: ({ children }) => <p style={{ margin: '0 0 1rem' }}>{children}</p> },
     types: {
       ...self.types,
-      // A code block beside the media (MEDIAWRAP): at least as wide as its longest line (in the
-      // code font, plus the line numbers and padding). A box that holds its own layout (flow-root)
-      // never runs under a float, so when the code doesn't fit beside the media, the browser moves
-      // the block below it, full width, and the text after it follows.
+      // A code block beside the media (MEDIAWRAP): its long lines wrap, and it is at least
+      // CODE_BESIDE_MEDIA_MIN_CHARACTERS wide (or its longest line, when shorter; in the code
+      // font, plus the line numbers and padding). A box that holds its own layout (flow-root)
+      // never runs under a float, so when the space beside the media is narrower than that, the
+      // browser moves the block below it, full width, and the text after it follows.
       code: ({ value }: { value: CodeItem }) => {
         const code = stegaClean(value.code ?? '')
         return (
@@ -373,10 +380,10 @@ function components(ids: Map<string, string>): PortableTextComponents {
               margin: '-0.5em 0 calc(1rem - 0.5em)',
               fontFamily: 'var(--font-mono)',
               fontSize: 'var(--text-14)',
-              minWidth: `min(100%, calc(${longestCodeLine(code)}ch + 5.5em))`,
+              minWidth: `min(100%, calc(${Math.min(longestCodeLine(code), CODE_BESIDE_MEDIA_MIN_CHARACTERS)}ch + 5.5em))`,
             }}
           >
-            <CodeBlock code={code} language={stegaClean(value.language) ?? undefined} />
+            <CodeBlock code={code} language={stegaClean(value.language) ?? undefined} wrapLongLines />
           </div>
         )
       },
