@@ -1914,7 +1914,7 @@
       "group": "navigation",
       "path": "components/design-system/navigation/TableOfContents.tsx",
       "docs": "docs/design-system/components/navigation/TableOfContents.prompt.md",
-      "description": "Sticky outline of a post's headings, shown beside long blog posts.",
+      "description": "Sticky outline of a post's headings beside long blog posts, drawn as a file tree: gray branch lines, sub-headings one step in, mint on hover and focus. collapsible hides sub-headings behind [+] boxes; followScroll highlights the heading being read and opens its section.",
       "exports": [
         "TableOfContents"
       ],
@@ -1924,15 +1924,33 @@
           "props": [
             {
               "name": "headings",
-              "type": "{ id: string",
+              "type": "{ id: string; title: string; level?: number }[]",
               "required": true,
-              "doc": "Headings in order. level 1–6 indents 20px per level."
+              "doc": "Headings in order. Each one nests under the nearest heading before it with a lower level (1–6, default 2); skipped levels don't add depth."
             },
             {
               "name": "top",
               "type": "number",
               "required": false,
               "doc": "Sticky offset in px. Default 100."
+            },
+            {
+              "name": "collapsible",
+              "type": "boolean",
+              "required": false,
+              "doc": "Start with sub-headings hidden, with a [+] / [−] box on each heading that has them. Default false: everything shows."
+            },
+            {
+              "name": "followScroll",
+              "type": "boolean",
+              "required": false,
+              "doc": "Highlight the heading being read as the page scrolls, and open its section when collapsible. Default false."
+            },
+            {
+              "name": "activeId",
+              "type": "string",
+              "required": false,
+              "doc": "Force the current heading, for documentation. Without it, followScroll finds it on the page."
             }
           ]
         }

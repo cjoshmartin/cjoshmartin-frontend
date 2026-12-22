@@ -56,7 +56,7 @@ describe('app/blog/[slug]/page.tsx', () => {
   const page = read('app/blog/[slug]/page.tsx')
 
   it('uses the design-system title, meta line, outline, author box and "read next" cards', () => {
-    for (const tag of ['<PageTitle>{title}</PageTitle>', '<PostMeta', '<TableOfContents headings={content} />', '<AuthorBio', '<RecommendedPostCard']) {
+    for (const tag of ['<PageTitle>{title}</PageTitle>', '<PostMeta', '<TableOfContents headings={content} collapsible followScroll />', '<AuthorBio', '<RecommendedPostCard']) {
       assert.ok(page.includes(tag), tag)
     }
   })

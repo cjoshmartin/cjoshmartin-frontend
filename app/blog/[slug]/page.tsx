@@ -142,7 +142,7 @@ export default async function Page(props: Props) {
       {/* generate clickaable links that jump to headers in this blog post */}
       {content.length > 0 && (
         <div className={styles.outlineContainer}>
-          <TableOfContents headings={content} />
+          <TableOfContents headings={content} collapsible followScroll />
         </div>
       )}
       <div className={`${styles.container} ${content.length > 0 ? styles.withOutline : ''}`}>

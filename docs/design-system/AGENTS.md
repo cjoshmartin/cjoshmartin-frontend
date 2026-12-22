@@ -43,7 +43,7 @@ The design system for [cjoshmartin.com](https://cjoshmartin.com): a dark-only, t
 | Citations at the end of a post | `Sources` + `Cite` | `[01]` rows; `Cite n` jumps down, "↩ back" jumps up. |
 | Links inside a post ("docs here", "code here") | `LinkList` | Title as the link, short URL under it. Never a bare URL as link text. |
 | Page title, post date/read time | `PageTitle`, `PostMeta` | |
-| Table of contents | `TableOfContents` | |
+| Table of contents | `TableOfContents` | A file tree of the post's headings (├ └ in 1px gray lines), sub-headings one step in; mint fill on hover and focus. Long outlines scroll in their column. `collapsible` (blog posts) hides sub-headings behind [+] boxes; `followScroll` (blog posts) highlights the heading being read and opens its section. |
 | Blog list item | `PostCard` | |
 | Portfolio item | `ProjectCard` | `kind` client (mint) / personal (white). |
 | Home page project preview | `ProjectTile` | Pass `surface` to match the section. |
