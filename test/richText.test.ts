@@ -168,6 +168,31 @@ describe('RichText', () => {
     assert.match(right, /<div style="display:flow-root"><div style="float:right;width:min\(42%, 533px\)/)
   })
 
+  it('wraps code blocks beside a left or right image like paragraphs, each at least as wide as its longest line (MEDIAWRAP)', () => {
+    const code = (text: string) => ({ _type: 'code', _key: key(), language: 'text', code: text })
+    const html = render([
+      video('right'),
+      block('normal', [span('Link in with:')]),
+      code('pokemon://pokemon/1\n'),
+      block('normal', [span('Then set:')]),
+      code('{\n\t"expo": {}\n}'),
+      block('normal', [span('Then publish.')]),
+      block('h2', [span('Next')]),
+    ])
+    // The paragraphs and both code blocks, one line or three, are all inside the wrap; the heading comes after it.
+    assert.match(
+      html,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Link in with:<\/p><div [^>]*><pre [^>]*>[\s\S]*pokemon:\/\/pokemon\/1[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then set:<\/p><div [^>]*><pre [^>]*>[\s\S]*expo[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then publish.<\/p><\/div><\/div><h2 id="next"/,
+    )
+    // At least as wide as its longest line (a tab counts as 4), so code too wide to fit beside the media moves below it.
+    const minWidth = (chars: number) => `<div style="display:flow-root;margin:-0.5em 0 calc(1rem - 0.5em);font-family:var(--font-mono);font-size:var(--text-14);min-width:min(100%, calc(${chars}ch + 5.5em))"><pre `
+    assert.ok(html.includes(minWidth(19)), 'pokemon://pokemon/1 is 19 characters')
+    assert.ok(html.includes(minWidth(14)), 'a tab and "expo": {} is 14 characters')
+
+    // Code right after the media is wrapped too.
+    assert.match(render([image('left'), code('a\nb')]), /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><div [^>]*><pre /)
+  })
+
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
     const html = render([image('left'), block('h2', [span('Migration')])])
     assert.doesNotMatch(html, /flow-root/)

@@ -45,18 +45,19 @@ type TextBlock = Extract<BodyItem, { _type: 'block' }>
 type ImageBlock = Extract<BodyItem, { _type: 'imageBlock' }>
 type VideoItem = Extract<BodyItem, { _type: 'video' }>
 type CarouselBlock = Extract<BodyItem, { _type: 'carousel' }>
+type CodeItem = Extract<BodyItem, { _type: 'code' }>
 type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
 type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
 type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** A left or right image or video with the paragraphs that flow around it (MediaWrap). Made by `withMediaWraps`. */
+/** A left or right image or video with the paragraphs and code that flow around it (MediaWrap). Made by `withMediaWraps`. */
 interface MediaWrapItem {
   _type: 'richTextMediaWrap'
   _key: string
   media: ImageBlock | VideoItem
   align: 'left' | 'right'
-  blocks: TextBlock[]
+  blocks: Array<TextBlock | CodeItem>
 }
 
 /** Widest rendition of an inline image, the same width PortableTextBody used. */
@@ -103,6 +104,20 @@ function isParagraph(item: BodyItem): item is TextBlock {
   return item._type === 'block' && (item.style ?? 'normal') === 'normal' && !item.listItem
 }
 
+/**
+ * What a left or right image wraps (MEDIAWRAP): plain paragraphs and code blocks. A code block sits
+ * beside the media when its longest line fits there, and moves below it, full width, when it
+ * doesn't (see `wrapped` in components()), so code is never cut off beside the media.
+ */
+function isWrappable(item: BodyItem): item is TextBlock | CodeItem {
+  return isParagraph(item) || item._type === 'code'
+}
+
+/** Characters in a code block's longest line, a tab counted as the code block's 4 spaces. */
+function longestCodeLine(code: string): number {
+  return Math.max(0, ...code.replace(/\n$/, '').split('\n').map((line) => line.replace(/\t/g, '    ').trimEnd().length))
+}
+
 /** True for an image with its file, or a video with its converted MP4: media MediaWrap can show. */
 function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
   if (item._type === 'imageBlock') return hasAsset(item)
@@ -113,6 +128,8 @@ function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
  * Groups each left or right image or video with the paragraphs right after it, for MediaWrap. One
  * with no paragraph after it (a heading, a list or another block follows) has nothing to wrap, so
  * it stays full width. A video without its layout (added before the setting) is full width.
+ * Code blocks count as paragraphs here (isWrappable), so code between paragraphs doesn't end the
+ * wrap and leave the rest of the text below the media.
  */
 function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
   const out: Array<BodyItem | MediaWrapItem> = []
@@ -123,8 +140,8 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
       out.push(item)
       continue
     }
-    const blocks: TextBlock[] = []
-    for (let next = value[i + 1]; next && isParagraph(next); next = value[i + 1 + blocks.length]) blocks.push(next)
+    const blocks: Array<TextBlock | CodeItem> = []
+    for (let next = value[i + 1]; next && isWrappable(next); next = value[i + 1 + blocks.length]) blocks.push(next)
     if (blocks.length === 0) {
       out.push(item)
       continue
@@ -337,6 +354,33 @@ function components(ids: Map<string, string>): PortableTextComponents {
   const wrapped: PortableTextComponents = {
     ...self,
     block: { ...blocks, normal: ({ children }) => <p style={{ margin: '0 0 1rem' }}>{children}</p> },
+    types: {
+      ...self.types,
+      // A code block beside the media (MEDIAWRAP): at least as wide as its longest line (in the
+      // code font, plus the line numbers and padding). A box that holds its own layout (flow-root)
+      // never runs under a float, so when the code doesn't fit beside the media, the browser moves
+      // the block below it, full width, and the text after it follows.
+      code: ({ value }: { value: CodeItem }) => {
+        const code = stegaClean(value.code ?? '')
+        return (
+          <div
+            style={{
+              display: 'flow-root',
+              // The code block's own 0.5em margins stay inside this box: pull it up into the 1rem
+              // under the paragraph before it, and make up the rest of 1rem below, so there is 1rem
+              // above and below, as outside a wrap, and a code block first in the wrap starts level
+              // with the media.
+              margin: '-0.5em 0 calc(1rem - 0.5em)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 'var(--text-14)',
+              minWidth: `min(100%, calc(${longestCodeLine(code)}ch + 5.5em))`,
+            }}
+          >
+            <CodeBlock code={code} language={stegaClean(value.language) ?? undefined} />
+          </div>
+        )
+      },
+    },
   }
 
   return self
