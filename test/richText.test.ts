@@ -65,12 +65,22 @@ describe('RichText', () => {
       block('normal', [span('Plain '), span('bold', ['strong']), span(' and '), span('slanted', ['em']), span(' and '), span('x = 1', ['code'])]),
       block('normal', [span('First')], { listItem: 'bullet', level: 1 }),
       block('normal', [span('Second')], { listItem: 'bullet', level: 1 }),
+      block('normal', [span('Nested')], { listItem: 'bullet', level: 2 }),
       block('normal', [span('One')], { listItem: 'number', level: 1 }),
+      block('normal', [span('Sub-step')], { listItem: 'number', level: 2 }),
       block('blockquote', [span('Quoted')]),
     ])
     assert.match(html, /<p style="margin:1rem 0">Plain <strong>bold<\/strong> and <em>slanted<\/em> and <code style="[^"]+">x = 1<\/code><\/p>/)
-    assert.match(html, /<ul><li>First<\/li><li>Second<\/li><\/ul>/)
-    assert.match(html, /<ol><li>One<\/li><\/ol>/)
+    // Bullets and numbers, which the site's base styles take away, drawn again; a nested list gets the
+    // next level's bullets or numbers and no margin.
+    assert.match(
+      html,
+      /<ul style="margin:1rem 0;padding-left:3ch;list-style-type:disc"><li>First<\/li><li>Second<ul style="margin:0;padding-left:3ch;list-style-type:circle"><li>Nested<\/li><\/ul><\/li><\/ul>/,
+    )
+    assert.match(
+      html,
+      /<ol style="margin:1rem 0;padding-left:3ch;list-style-type:decimal"><li>One<ol style="margin:0;padding-left:3ch;list-style-type:lower-alpha"><li>Sub-step<\/li><\/ol><\/li><\/ol>/,
+    )
     assert.match(html, /<blockquote>Quoted<\/blockquote>/)
   })
 
@@ -211,16 +221,18 @@ describe('RichText', () => {
       block('h2', [span('Next')]),
     ])
     // The list and the paragraph after it are inside the wrap; the heading comes after it. The list
-    // has 1rem below it, like a paragraph beside media, and a nested list none.
+    // has 1rem below it, like a paragraph beside media, and a nested list none. Beside a right image
+    // its bullets hang left, away from the image, so it needs no layout box of its own.
     assert.match(
       html,
-      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Download the app:<\/p><ul style="margin:0 0 1rem"><li>Android link<\/li><li>IOS link<ul style="margin:0"><li>TestFlight<\/li><\/ul><\/li><\/ul><p style="margin:0 0 1rem">We can see the device.<\/p><\/div><\/div><h2 id="next"/,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Download the app:<\/p><ul style="margin:0 0 1rem;padding-left:3ch;list-style-type:disc"><li>Android link<\/li><li>IOS link<ul style="margin:0;padding-left:3ch;list-style-type:circle"><li>TestFlight<\/li><\/ul><\/li><\/ul><p style="margin:0 0 1rem">We can see the device.<\/p><\/div><\/div><h2 id="next"/,
     )
 
-    // A numbered list right after a left image is wrapped too.
+    // A numbered list right after a left image is wrapped too, in its own layout box (flow-root), so
+    // its numbers sit beside the image, not over it.
     assert.match(
       render([image('left'), block('normal', [span('One')], { listItem: 'number', level: 1 }), block('normal', [span('Two')], { listItem: 'number', level: 1 })]),
-      /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><ol style="margin:0 0 1rem"><li>One<\/li><li>Two<\/li><\/ol><\/div>/,
+      /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><ol style="margin:0 0 1rem;padding-left:3ch;list-style-type:decimal;display:flow-root"><li>One<\/li><li>Two<\/li><\/ol><\/div>/,
     )
   })
 
