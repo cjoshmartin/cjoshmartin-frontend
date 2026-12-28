@@ -2,6 +2,7 @@ import {defineField, defineType} from 'sanity'
 
 import {DEFAULT_IMAGE_LAYOUT, IMAGE_LAYOUT_OPTIONS} from '../constants'
 import {altField} from '../shared/alt-field'
+import {ImageBlockEditorBlock} from '../../components/ImageBlockPreview'
 import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
@@ -14,7 +15,8 @@ export const imageBlock = defineType({
   type: 'image',
   icon: studioIcon('photo'),
   options: PRIVATE_IMAGE_OPTIONS,
-  components: {input: ImagePrivacyInput},
+  // In the body editor the image shows placed and sized as on the site (ImageBlockEditorBlock).
+  components: {input: ImagePrivacyInput, block: ImageBlockEditorBlock},
   fields: [
     altField(),
     defineField({name: 'caption', type: 'string', description: 'Shown under the image.'}),
