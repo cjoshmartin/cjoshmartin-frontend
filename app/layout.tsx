@@ -15,6 +15,7 @@ import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
 import { SanityLive } from '@/sanity/lib/live';
 import { DisableDraftMode } from './components/DisableDraftMode/DisableDraftMode';
+import { AfterPageParsed } from './components/AfterPageParsed/AfterPageParsed';
 import { LOCALE, SITE_URL } from '@/lib/seo';
 import { getSiteSettings } from '@/sanity/lib/siteSettings';
 import { showsSiteFooter } from '@/lib/siteChrome';
@@ -106,7 +107,10 @@ export default async function RootLayout({
         <SanityLive />
         {isDraftMode && (
           <>
-            <VisualEditing />
+            {/* After the HTML is parsed, so its overlay scans the page once (AfterPageParsed). */}
+            <AfterPageParsed>
+              <VisualEditing />
+            </AfterPageParsed>
             <DisableDraftMode />
           </>
         )}
