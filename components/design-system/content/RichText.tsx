@@ -51,7 +51,7 @@ type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
 type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** A left or right image or video with the paragraphs and code that flow around it (MediaWrap). Made by `withMediaWraps`. */
+/** A left or right image or video with the paragraphs, lists and code that flow around it (MediaWrap). Made by `withMediaWraps`. */
 interface MediaWrapItem {
   _type: 'richTextMediaWrap'
   _key: string
@@ -105,12 +105,24 @@ function isParagraph(item: BodyItem): item is TextBlock {
 }
 
 /**
- * What a left or right image wraps (MEDIAWRAP): plain paragraphs and code blocks. Beside the media a
- * code block wraps its long lines; it moves below the media, full width, only when the space
- * beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped` in components()).
+ * A bullet or numbered list item. The site's base styles (Tailwind's preflight) take lists' bullets,
+ * numbers, indent and margins away, and the body doesn't add them back, so a list item lays out like
+ * a paragraph's line: beside a left image there is no marker to overlap it. (If lists get markers
+ * outside their text, a list beside a left image needs its own layout box, `display: flow-root`,
+ * so the markers move beside the image too.)
+ */
+function isListItem(item: BodyItem): item is TextBlock {
+  return item._type === 'block' && Boolean(item.listItem)
+}
+
+/**
+ * What a left or right image wraps (MEDIAWRAP): plain paragraphs, list items and code blocks.
+ * Beside the media a code block wraps its long lines; it moves below the media, full width, only
+ * when the space beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped` in
+ * components()).
  */
 function isWrappable(item: BodyItem): item is TextBlock | CodeItem {
-  return isParagraph(item) || item._type === 'code'
+  return isParagraph(item) || isListItem(item) || item._type === 'code'
 }
 
 /**
@@ -133,10 +145,10 @@ function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
 
 /**
  * Groups each left or right image or video with the paragraphs right after it, for MediaWrap. One
- * with no paragraph after it (a heading, a list or another block follows) has nothing to wrap, so
- * it stays full width. A video without its layout (added before the setting) is full width.
- * Code blocks count as paragraphs here (isWrappable), so code between paragraphs doesn't end the
- * wrap and leave the rest of the text below the media.
+ * with no paragraph after it (a heading or another block follows) has nothing to wrap, so it stays
+ * full width. A video without its layout (added before the setting) is full width.
+ * Code blocks and lists count as paragraphs here (isWrappable), so code or a list between
+ * paragraphs doesn't end the wrap and leave the rest of the text below the media.
  */
 function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
   const out: Array<BodyItem | MediaWrapItem> = []
@@ -361,6 +373,13 @@ function components(ids: Map<string, string>): PortableTextComponents {
   const wrapped: PortableTextComponents = {
     ...self,
     block: { ...blocks, normal: ({ children }) => <p style={{ margin: '0 0 1rem' }}>{children}</p> },
+    // Lists beside the media (MEDIAWRAP) get the paragraphs' 1rem below, so a paragraph after a list
+    // isn't against it (outside a wrap, the paragraph's own 1rem above does that). A list nested in
+    // a list item keeps none.
+    list: {
+      bullet: ({ value, children }) => <ul style={{ margin: value.level > 1 ? 0 : '0 0 1rem' }}>{children}</ul>,
+      number: ({ value, children }) => <ol style={{ margin: value.level > 1 ? 0 : '0 0 1rem' }}>{children}</ol>,
+    },
     types: {
       ...self.types,
       // A code block beside the media (MEDIAWRAP): its long lines wrap, and it is at least
