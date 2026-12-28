@@ -19,6 +19,7 @@ import {imageBlock} from './objects/image-block'
 import {imageWithAlt} from './objects/image-with-alt'
 import {legacy} from './objects/legacy'
 import {seo} from './objects/seo'
+import {cite, source, sources} from './objects/sources'
 import {stlModel} from './objects/stl-model'
 import {video} from './objects/video'
 import {youtube} from './objects/youtube'
@@ -50,6 +51,9 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   imageBlock,
   carousel,
   carouselImage,
+  sources,
+  source,
+  cite,
   youtube,
   stlModel,
   video,
@@ -63,6 +67,7 @@ export {
   blogPost,
   carousel,
   carouselImage,
+  cite,
   divider,
   flexPage,
   homePage,
@@ -77,6 +82,8 @@ export {
   seo,
   service,
   siteSettings,
+  source,
+  sources,
   stlModel,
   studioLinks,
   technology,
