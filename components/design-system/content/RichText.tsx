@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { PortableText, type PortableTextBlock, type PortableTextComponentProps, type PortableTextComponents } from '@portabletext/react'
 import { stegaClean } from '@sanity/client/stega'
 
@@ -16,8 +16,9 @@ import { MediaWrap } from './MediaWrap.tsx'
 
 /*
  * Post body, from app/components/PortableTextBody, which REP-242 replaced with this: paragraphs
- * (1rem margins), headings with a "#" that appears on hover, code blocks, images, dividers, videos,
- * YouTube embeds and 3D models.
+ * (1rem margins), bullet and numbered lists (their markers drawn again, see bodyListStyle),
+ * headings with a "#" that appears on hover, code blocks, images, dividers, videos, YouTube embeds
+ * and 3D models.
  *
  * The export's RichText took its own list of blocks with HTML strings. This port takes the Sanity
  * body itself (Portable Text, as `portableTextItemProjection` in sanity/lib/queries.ts projects
@@ -104,13 +105,7 @@ function isParagraph(item: BodyItem): item is TextBlock {
   return item._type === 'block' && (item.style ?? 'normal') === 'normal' && !item.listItem
 }
 
-/**
- * A bullet or numbered list item. The site's base styles (Tailwind's preflight) take lists' bullets,
- * numbers, indent and margins away, and the body doesn't add them back, so a list item lays out like
- * a paragraph's line: beside a left image there is no marker to overlap it. (If lists get markers
- * outside their text, a list beside a left image needs its own layout box, `display: flow-root`,
- * so the markers move beside the image too.)
- */
+/** A bullet or numbered list item. Beside media it wraps like a paragraph (see `wrapped` in components() for its bullets). */
 function isListItem(item: BodyItem): item is TextBlock {
   return item._type === 'block' && Boolean(item.listItem)
 }
@@ -169,6 +164,27 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
     i += blocks.length
   }
   return out
+}
+
+/** Bullets by nesting level (disc, then circle, then square), as browsers draw nested lists. */
+const BULLET_STYLES = ['disc', 'circle', 'square'] as const
+
+/** Numbers by nesting level: 1. 2. 3., then a. b. c., then i. ii. iii. */
+const NUMBER_STYLES = ['decimal', 'lower-alpha', 'lower-roman'] as const
+
+/**
+ * A body list's style: bullets or numbers by its nesting level, hanging in a 3ch indent (room for
+ * "9." in the site's monospace font), and `margin` around a top-level list; one nested in a list
+ * item has none.
+ */
+function bodyListStyle(listItem: 'bullet' | 'number', level: number, margin: string, display?: CSSProperties['display']): CSSProperties {
+  const styles = listItem === 'bullet' ? BULLET_STYLES : NUMBER_STYLES
+  return {
+    margin: level > 1 ? 0 : margin,
+    paddingLeft: '3ch',
+    listStyleType: styles[(Math.max(level, 1) - 1) % styles.length],
+    ...(display && level <= 1 ? { display } : {}),
+  }
 }
 
 /** Space above and below a full-width image or video, and above a wrap. */
@@ -287,6 +303,13 @@ function components(ids: Map<string, string>): PortableTextComponents {
 
   const paragraph = ({ children }: { children?: ReactNode }) => <p style={{ margin: '1rem 0' }}>{children}</p>
 
+  // Lists: the site's base styles (Tailwind's preflight) take away their bullets, numbers and
+  // indent, so the body draws them itself (bodyListStyle), with 1rem above and below like a paragraph.
+  const list = (margin: string, display?: CSSProperties['display']): PortableTextComponents['list'] => ({
+    bullet: ({ value, children }) => <ul style={bodyListStyle('bullet', value.level, margin, display)}>{children}</ul>,
+    number: ({ value, children }) => <ol style={bodyListStyle('number', value.level, margin, display)}>{children}</ol>,
+  })
+
   const blocks = {
     normal: paragraph,
     // Body h1 stays an h1, as the site's renderer (PortableTextBody) rendered it.
@@ -300,6 +323,7 @@ function components(ids: Map<string, string>): PortableTextComponents {
 
   const self: PortableTextComponents = {
     block: blocks,
+    list: list('1rem 0'),
     marks: {
       // Inline code: the Code mark (`<>` in the Studio's toolbar, or text between backticks).
       code: ({ children }: { children: ReactNode }) => <code style={INLINE_CODE_STYLE}>{children}</code>,
@@ -347,7 +371,7 @@ function components(ids: Map<string, string>): PortableTextComponents {
         return (
           <div key={media.src} style={{ marginTop: '1rem' }}>
             <MediaWrap align={value.align} {...media}>
-              <PortableText value={value.blocks} components={wrapped} />
+              <PortableText value={value.blocks} components={value.align === 'left' ? wrappedLeft : wrapped} />
             </MediaWrap>
           </div>
         )
@@ -376,10 +400,7 @@ function components(ids: Map<string, string>): PortableTextComponents {
     // Lists beside the media (MEDIAWRAP) get the paragraphs' 1rem below, so a paragraph after a list
     // isn't against it (outside a wrap, the paragraph's own 1rem above does that). A list nested in
     // a list item keeps none.
-    list: {
-      bullet: ({ value, children }) => <ul style={{ margin: value.level > 1 ? 0 : '0 0 1rem' }}>{children}</ul>,
-      number: ({ value, children }) => <ol style={{ margin: value.level > 1 ? 0 : '0 0 1rem' }}>{children}</ol>,
-    },
+    list: list('0 0 1rem'),
     types: {
       ...self.types,
       // A code block beside the media (MEDIAWRAP): its long lines wrap, and it is at least
@@ -409,6 +430,12 @@ function components(ids: Map<string, string>): PortableTextComponents {
       },
     },
   }
+
+  // Beside a left image, a list's bullets would sit over the image: they hang left of the text, and
+  // a block's box (not its text) runs under a float. A list in its own layout box (flow-root)
+  // never runs under a float, so the whole list, bullets and all, moves beside the image. It stays
+  // that narrow if it runs past the bottom of the image, which a short list rarely does.
+  const wrappedLeft: PortableTextComponents = { ...wrapped, list: list('0 0 1rem', 'flow-root') }
 
   return self
 }
