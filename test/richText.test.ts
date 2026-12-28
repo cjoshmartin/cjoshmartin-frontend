@@ -200,6 +200,30 @@ describe('RichText', () => {
     assert.match(render([image('left'), code('a\nb')]), /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><div [^>]*><pre /)
   })
 
+  it('wraps bullet and numbered lists beside a left or right image like paragraphs, and the text after them too (MEDIAWRAP)', () => {
+    const html = render([
+      image('right'),
+      block('normal', [span('Download the app:')]),
+      block('normal', [span('Android link')], { listItem: 'bullet', level: 1 }),
+      block('normal', [span('IOS link')], { listItem: 'bullet', level: 1 }),
+      block('normal', [span('TestFlight')], { listItem: 'bullet', level: 2 }),
+      block('normal', [span('We can see the device.')]),
+      block('h2', [span('Next')]),
+    ])
+    // The list and the paragraph after it are inside the wrap; the heading comes after it. The list
+    // has 1rem below it, like a paragraph beside media, and a nested list none.
+    assert.match(
+      html,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Download the app:<\/p><ul style="margin:0 0 1rem"><li>Android link<\/li><li>IOS link<ul style="margin:0"><li>TestFlight<\/li><\/ul><\/li><\/ul><p style="margin:0 0 1rem">We can see the device.<\/p><\/div><\/div><h2 id="next"/,
+    )
+
+    // A numbered list right after a left image is wrapped too.
+    assert.match(
+      render([image('left'), block('normal', [span('One')], { listItem: 'number', level: 1 }), block('normal', [span('Two')], { listItem: 'number', level: 1 })]),
+      /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><ol style="margin:0 0 1rem"><li>One<\/li><li>Two<\/li><\/ol><\/div>/,
+    )
+  })
+
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
     const html = render([image('left'), block('h2', [span('Migration')])])
     assert.doesNotMatch(html, /flow-root/)
