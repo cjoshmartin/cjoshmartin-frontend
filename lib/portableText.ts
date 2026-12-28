@@ -39,6 +39,9 @@ export function slugifyHeading(text: string): string {
     .trim()
 }
 
+/** The heading a Sources block shows (its id is "sources" unless a heading already took it). */
+export const SOURCES_HEADING = 'Sources'
+
 export interface Heading {
   /** `_key` of the heading block. */
   key: string
@@ -50,7 +53,7 @@ export interface Heading {
 }
 
 /**
- * Every heading in the body with a unique id. The first heading with a given slug keeps it as is
+ * Every heading in the body with a unique id, a Sources block counted as an h2 "Sources". The first heading with a given slug keeps it as is
  * (matching the old site), later ones get `-2`, `-3`, ... A heading whose text has no letters or
  * digits falls back to `header-<n>`, where n counts headings across the whole body.
  */
@@ -59,17 +62,19 @@ export function getHeadings(body: ReadonlyArray<PortableTextItem> | null | undef
   const headings: Heading[] = []
 
   for (const item of body ?? []) {
-    if (item._type !== 'block' || !isHeadingStyle(item.style)) {
+    // A Sources block (SOURCES) shows an h2 "Sources" heading, so it's in the outline too.
+    const isSources = item._type === 'sources'
+    if (!isSources && (item._type !== 'block' || !isHeadingStyle(item.style))) {
       continue
     }
-    const title = blockText(item)
+    const title = isSources ? SOURCES_HEADING : blockText(item)
     const base = slugifyHeading(title) || `header-${headings.length + 1}`
     let id = base
     for (let suffix = 2; used.has(id); suffix += 1) {
       id = `${base}-${suffix}`
     }
     used.add(id)
-    headings.push({ key: item._key, id, title, level: Number(item.style.slice(1)) })
+    headings.push({ key: item._key, id, title, level: isSources ? 2 : Number(item.style!.slice(1)) })
   }
 
   return headings

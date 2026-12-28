@@ -64,12 +64,14 @@ export interface SourcesProps {
 export interface CiteProps {
   /** The source's number in the Sources list (1-based). */
   n: number
+  /** false leaves out the id (cite-n) the source's "↩ back" jumps to: only a source's first citation has it. Default true. */
+  backTarget?: boolean
 }
 
-export function Cite({ n }: CiteProps) {
+export function Cite({ n, backTarget = true }: CiteProps) {
   return (
     <sup style={{ fontSize: '0.75em', lineHeight: 0 }}>
-      <a id={'cite-' + n} href={'#source-' + n} aria-label={'Source ' + n} style={{ color: 'var(--color-link)', textDecoration: 'none' }}>
+      <a id={backTarget ? 'cite-' + n : undefined} href={'#source-' + n} aria-label={'Source ' + n} style={{ color: 'var(--color-link)', textDecoration: 'none' }}>
         [{n}]
       </a>
     </sup>

@@ -13,6 +13,7 @@ import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock, INLINE_CODE_STYLE } from './CodeBlock.tsx'
 import { HeadingAnchor } from './HeadingAnchor.tsx'
 import { MediaWrap } from './MediaWrap.tsx'
+import { Cite, Sources, type SourceItem } from './Sources.tsx'
 
 /*
  * Post body, from app/components/PortableTextBody, which REP-242 replaced with this: paragraphs
@@ -27,7 +28,8 @@ import { MediaWrap } from './MediaWrap.tsx'
  * (laid out by the block's Layout setting in Sanity: left and right put the paragraphs after it
  * around it, full width puts it on its own; its Caption shows under it), `stlModel` →
  * ModelViewer, `youtube` → YouTubeEmbed, `divider` → <hr>, `carousel` (blog post and project
- * bodies) → ImageCarousel.
+ * bodies) → ImageCarousel, `sources` → Sources and the `cite` in text → Cite (blog post and project
+ * bodies, SOURCES: see `citations`).
  *
  * It renders on the server like PortableTextBody did; only the heading's "#" (HeadingAnchor) and
  * the media pieces run in the browser. Text keeps its stega characters, so Visual Editing can
@@ -47,6 +49,8 @@ type ImageBlock = Extract<BodyItem, { _type: 'imageBlock' }>
 type VideoItem = Extract<BodyItem, { _type: 'video' }>
 type CarouselBlock = Extract<BodyItem, { _type: 'carousel' }>
 type CodeItem = Extract<BodyItem, { _type: 'code' }>
+type SourcesBlock = Extract<BodyItem, { _type: 'sources' }>
+type CiteItem = Extract<NonNullable<TextBlock['children']>[number], { _type: 'cite' }>
 type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
 type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
@@ -287,7 +291,49 @@ export function carouselImages(carousel: CarouselBlock): CarouselImageItem[] {
   return items
 }
 
-function components(ids: Map<string, string>): PortableTextComponents {
+/**
+ * The body's citations (SOURCES, docs/sources-spec.md): each source's [n], by its place in the
+ * body's Sources block (the Studio allows one), which Cites are the first of their source (the
+ * target of its "↩ back"), and the Sources list itself.
+ */
+export interface Citations {
+  /** `_key` of the body's Sources block, the one Cites point into. */
+  blockKey?: string
+  /** [n] of each source, by `_key`. */
+  numbers: Map<string, number>
+  /** `_key` of each source's first Cite in the body, in reading order. */
+  firstCites: Set<string>
+  /** The Sources block's items for Sources; a source nothing cites has `cited: false`. */
+  items: SourceItem[]
+}
+
+export function citations(value: NonNullable<RichTextProps['value']>): Citations {
+  const block = value.find((item): item is SourcesBlock => item._type === 'sources')
+  const sources = (block?.sources ?? []).filter((item) => stegaClean(item.url) && item.title)
+  const numbers = new Map(sources.map((item, i) => [item._key, i + 1]))
+  const firstCites = new Set<string>()
+  const cited = new Set<string>()
+  for (const item of value) {
+    if (item._type !== 'block') continue
+    for (const child of item.children ?? []) {
+      if (child._type !== 'cite') continue
+      const key = stegaClean(child.source)
+      if (!key || !numbers.has(key) || cited.has(key)) continue
+      cited.add(key)
+      firstCites.add(child._key)
+    }
+  }
+  const items = sources.map((item) => ({
+    title: item.title ?? '',
+    url: stegaClean(item.url) ?? '',
+    publisher: item.publisher ?? undefined,
+    note: item.note ?? undefined,
+    cited: cited.has(item._key),
+  }))
+  return { blockKey: block?._key, numbers, firstCites, items }
+}
+
+function components(ids: Map<string, string>, cites: Citations): PortableTextComponents {
   const heading = (level: HeadingLevel) =>
     function RichTextHeading({ value, children }: PortableTextComponentProps<PortableTextBlock>) {
       const Tag = `h${level}` as const
@@ -389,6 +435,20 @@ function components(ids: Map<string, string>): PortableTextComponents {
       video: ({ value }: { value: Extract<BodyItem, { _type: 'video' }> }) => <VideoBlock video={value} />,
       youtube: ({ value }: { value: Extract<BodyItem, { _type: 'youtube' }> }) => <YouTubeEmbed url={value.url} />,
       divider: () => <hr style={{ border: 0, borderTop: '1px solid var(--border)' }} />,
+      sources: ({ value }: { value: SourcesBlock }) => {
+        // The Studio allows one Sources block per body; Cites point into the first.
+        if (value._key !== cites.blockKey || cites.items.length === 0) return null
+        return <Sources items={cites.items} id={ids.get(value._key) ?? 'sources'} />
+      },
+      cite: ({ value }: { value: CiteItem }) => {
+        const n = cites.numbers.get(stegaClean(value.source) ?? '')
+        if (!n) {
+          // Validation requires a source in the Sources block, but a draft can be saved without one.
+          console.error(`RichText: citation ${value._key} points at no source in the Sources block`)
+          return null
+        }
+        return <Cite n={n} backTarget={cites.firstCites.has(value._key)} />
+      },
     },
   }
 
@@ -444,7 +504,7 @@ export function RichText({ value }: RichTextProps) {
   if (!value || value.length === 0) return null
   return (
     <div>
-      <PortableText value={withMediaWraps(value)} components={components(headingIdsByKey(value))} />
+      <PortableText value={withMediaWraps(value)} components={components(headingIdsByKey(value), citations(value))} />
     </div>
   )
 }

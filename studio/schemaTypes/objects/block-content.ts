@@ -1,4 +1,4 @@
-import {defineArrayMember, defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType, type BlockDefinition} from 'sanity'
 
 import {
   CODE_LANGUAGES,
@@ -12,10 +12,15 @@ import {studioIcon} from '../../components/StudioIcon'
 
 const CODE_LANGUAGE_VALUES: readonly string[] = CODE_LANGUAGES.map((language) => language.value)
 
-/** The members of blockContent, in Insert menu order (text first, then the image block). */
-export const BLOCK_CONTENT_MEMBERS = [
-  defineArrayMember({
+/**
+ * The text block of every rich text: styles, lists, decorators and link annotations, plus the
+ * inline objects `of` (post bodies: Cite).
+ */
+function textBlock(of?: BlockDefinition['of']): BlockDefinition {
+  return {
+    name: 'block',
     type: 'block',
+    ...(of ? {of} : {}),
     styles: [
       {title: 'Normal', value: 'normal'},
       {title: 'Heading 1', value: 'h1'},
@@ -100,7 +105,12 @@ export const BLOCK_CONTENT_MEMBERS = [
         }),
       ],
     },
-  }),
+  }
+}
+
+/** The members of blockContent, in Insert menu order (text first, then the image block). */
+export const BLOCK_CONTENT_MEMBERS = [
+  defineArrayMember(textBlock()),
   defineArrayMember({type: 'imageBlock'}),
   defineArrayMember({type: 'youtube'}),
   defineArrayMember({
@@ -143,14 +153,19 @@ export const blockContent = defineType({
  * docs/carousel-spec.md). Other rich text (bios, services, testimonials, the home page, flex pages)
  * stays blockContent and doesn't offer carousels. The carousel sits right after the image block in
  * the Insert menu.
+ *
+ * It also has a Sources block, last in the Insert menu, and Cite in the text's toolbar: a [n] that
+ * points at one of its sources (SOURCES, docs/sources-spec.md).
  */
 export const postBody = defineType({
   name: 'postBody',
   title: 'Body',
   type: 'array',
   of: [
-    ...BLOCK_CONTENT_MEMBERS.slice(0, 2),
+    defineArrayMember(textBlock([defineArrayMember({type: 'cite'})])),
+    BLOCK_CONTENT_MEMBERS[1]!,
     defineArrayMember({type: 'carousel'}),
     ...BLOCK_CONTENT_MEMBERS.slice(2),
+    defineArrayMember({type: 'sources'}),
   ],
 })

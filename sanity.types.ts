@@ -35,7 +35,13 @@ export type SanityFileAssetReference = {
 
 export type FileLinkFile = {
   asset?: SanityFileAssetReference;
-  media?: unknown; // Unable to locate the referenced type "media" in schema
+  media?: unknown; // Unable to locate the referenced type "fileLink.file.media" in schema
+  _type: "file";
+};
+
+export type MarkDefsFileLinkFile = {
+  asset?: SanityFileAssetReference;
+  media?: unknown; // Unable to locate the referenced type "markDefs.fileLink.file.media" in schema
   _type: "file";
 };
 
@@ -90,6 +96,28 @@ export type StlModel = {
 export type Youtube = {
   _type: "youtube";
   url?: string;
+};
+
+export type Cite = {
+  _type: "cite";
+  source?: string;
+};
+
+export type Source = {
+  _type: "source";
+  url?: string;
+  title?: string;
+  publisher?: string;
+  note?: string;
+};
+
+export type Sources = {
+  _type: "sources";
+  sources?: Array<
+    {
+      _key: string;
+    } & Source
+  >;
 };
 
 export type SanityImageAssetReference = {
@@ -169,12 +197,17 @@ export type HomePageReference = {
 
 export type PostBody = Array<
   | {
-      children?: Array<{
-        marks?: Array<string>;
-        text?: string;
-        _type: "span";
-        _key: string;
-      }>;
+      children?: Array<
+        | {
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }
+        | ({
+            _key: string;
+          } & Cite)
+      >;
       style?: "normal" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote";
       listItem?: "bullet" | "number";
       markDefs?: Array<
@@ -224,6 +257,9 @@ export type PostBody = Array<
   | ({
       _key: string;
     } & Divider)
+  | ({
+      _key: string;
+    } & Sources)
 >;
 
 export type BlockContent = Array<
@@ -253,7 +289,7 @@ export type BlockContent = Array<
             _key: string;
           }
         | {
-            file?: FileLinkFile;
+            file?: MarkDefsFileLinkFile;
             _type: "fileLink";
             _key: string;
           }
@@ -739,12 +775,16 @@ export type AllSanitySchemaTypes =
   | Conversion
   | SanityFileAssetReference
   | FileLinkFile
+  | MarkDefsFileLinkFile
   | Legacy
   | Seo
   | Divider
   | Video
   | StlModel
   | Youtube
+  | Cite
+  | Source
+  | Sources
   | SanityImageAssetReference
   | CarouselImage
   | Carousel
@@ -840,7 +880,7 @@ export type HOME_PAGE_QUERY_RESULT =
             listItem?: "bullet" | "number";
             markDefs: Array<
               | {
-                  file?: FileLinkFile;
+                  file?: MarkDefsFileLinkFile;
                   _type: "fileLink";
                   _key: string;
                   url: string | null;
@@ -974,7 +1014,7 @@ export type HOME_PAGE_QUERY_RESULT =
               listItem?: "bullet" | "number";
               markDefs: Array<
                 | {
-                    file?: FileLinkFile;
+                    file?: MarkDefsFileLinkFile;
                     _type: "fileLink";
                     _key: string;
                     url: string | null;
@@ -1106,7 +1146,7 @@ export type HOME_PAGE_QUERY_RESULT =
             listItem?: "bullet" | "number";
             markDefs: Array<
               | {
-                  file?: FileLinkFile;
+                  file?: MarkDefsFileLinkFile;
                   _type: "fileLink";
                   _key: string;
                   url: string | null;
@@ -1545,12 +1585,17 @@ export type PROJECT_QUERY_RESULT = {
   }> | null;
   body: Array<
     | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
+        children?: Array<
+          | ({
+              _key: string;
+            } & Cite)
+          | {
+              marks?: Array<string>;
+              text?: string;
+              _type: "span";
+              _key: string;
+            }
+        >;
         style?:
           "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
         listItem?: "bullet" | "number";
@@ -1631,6 +1676,15 @@ export type PROJECT_QUERY_RESULT = {
         alt?: string;
         caption?: string;
         layout?: "fullwidth" | "left" | "right";
+      }
+    | {
+        _key: string;
+        _type: "sources";
+        sources?: Array<
+          {
+            _key: string;
+          } & Source
+        >;
       }
     | {
         _key: string;
@@ -1752,7 +1806,7 @@ export type BLOG_POST_QUERY_RESULT = {
           listItem?: "bullet" | "number";
           markDefs: Array<
             | {
-                file?: FileLinkFile;
+                file?: MarkDefsFileLinkFile;
                 _type: "fileLink";
                 _key: string;
                 url: string | null;
@@ -1858,12 +1912,17 @@ export type BLOG_POST_QUERY_RESULT = {
   } | null;
   body: Array<
     | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
+        children?: Array<
+          | ({
+              _key: string;
+            } & Cite)
+          | {
+              marks?: Array<string>;
+              text?: string;
+              _type: "span";
+              _key: string;
+            }
+        >;
         style?:
           "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
         listItem?: "bullet" | "number";
@@ -1947,6 +2006,15 @@ export type BLOG_POST_QUERY_RESULT = {
       }
     | {
         _key: string;
+        _type: "sources";
+        sources?: Array<
+          {
+            _key: string;
+          } & Source
+        >;
+      }
+    | {
+        _key: string;
         _type: "stlModel";
         file?: {
           asset?: SanityFileAssetReference;
@@ -2016,7 +2084,7 @@ export type FLEX_PAGE_QUERY_RESULT = {
         listItem?: "bullet" | "number";
         markDefs: Array<
           | {
-              file?: FileLinkFile;
+              file?: MarkDefsFileLinkFile;
               _type: "fileLink";
               _key: string;
               url: string | null;
@@ -2198,12 +2266,17 @@ export type DESIGN_SYSTEM_QUERY_RESULT = {
     slug: string | null;
     body: Array<
       | {
-          children?: Array<{
-            marks?: Array<string>;
-            text?: string;
-            _type: "span";
-            _key: string;
-          }>;
+          children?: Array<
+            | ({
+                _key: string;
+              } & Cite)
+            | {
+                marks?: Array<string>;
+                text?: string;
+                _type: "span";
+                _key: string;
+              }
+          >;
           style?:
             "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
           listItem?: "bullet" | "number";
@@ -2284,6 +2357,15 @@ export type DESIGN_SYSTEM_QUERY_RESULT = {
           alt?: string;
           caption?: string;
           layout?: "fullwidth" | "left" | "right";
+        }
+      | {
+          _key: string;
+          _type: "sources";
+          sources?: Array<
+            {
+              _key: string;
+            } & Source
+          >;
         }
       | {
           _key: string;
