@@ -13,7 +13,7 @@ import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock, INLINE_CODE_STYLE } from './CodeBlock.tsx'
 import { HeadingAnchor } from './HeadingAnchor.tsx'
 import { MediaWrap } from './MediaWrap.tsx'
-import { Cite, Sources, type SourceItem } from './Sources.tsx'
+import { Cite, LinkList, Sources, type SourceItem } from './Sources.tsx'
 
 /*
  * Post body, from app/components/PortableTextBody, which REP-242 replaced with this: paragraphs
@@ -29,7 +29,7 @@ import { Cite, Sources, type SourceItem } from './Sources.tsx'
  * around it, full width puts it on its own; its Caption shows under it), `stlModel` →
  * ModelViewer, `youtube` → YouTubeEmbed, `divider` → <hr>, `carousel` (blog post and project
  * bodies) → ImageCarousel, `sources` → Sources and the `cite` in text → Cite (blog post and project
- * bodies, SOURCES: see `citations`).
+ * bodies, SOURCES: see `citations`), `linkList` → LinkList (blog post and project bodies, LINKLIST).
  *
  * It renders on the server like PortableTextBody did; only the heading's "#" (HeadingAnchor) and
  * the media pieces run in the browser. Text keeps its stega characters, so Visual Editing can
@@ -50,6 +50,7 @@ type VideoItem = Extract<BodyItem, { _type: 'video' }>
 type CarouselBlock = Extract<BodyItem, { _type: 'carousel' }>
 type CodeItem = Extract<BodyItem, { _type: 'code' }>
 type SourcesBlock = Extract<BodyItem, { _type: 'sources' }>
+type LinkListBlock = Extract<BodyItem, { _type: 'linkList' }>
 type CiteItem = Extract<NonNullable<TextBlock['children']>[number], { _type: 'cite' }>
 type MarkDefinition = NonNullable<TextBlock['markDefs']>[number]
 type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
@@ -333,6 +334,17 @@ export function citations(value: NonNullable<RichTextProps['value']>): Citations
   return { blockKey: block?._key, numbers, firstCites, items }
 }
 
+/**
+ * A Link list's links for LinkList (LINKLIST, docs/link-list-spec.md): the title as the link text,
+ * the URL without stega (LinkList shows a short form of it). Links missing either are left out.
+ */
+export function linkListItems(block: LinkListBlock): Array<{ title: string; url: string }> {
+  return (block.links ?? []).flatMap((link) => {
+    const url = stegaClean(link.url)
+    return url && link.title ? [{ title: link.title, url }] : []
+  })
+}
+
 function components(ids: Map<string, string>, cites: Citations): PortableTextComponents {
   const heading = (level: HeadingLevel) =>
     function RichTextHeading({ value, children }: PortableTextComponentProps<PortableTextBlock>) {
@@ -439,6 +451,10 @@ function components(ids: Map<string, string>, cites: Citations): PortableTextCom
         // The Studio allows one Sources block per body; Cites point into the first.
         if (value._key !== cites.blockKey || cites.items.length === 0) return null
         return <Sources items={cites.items} id={ids.get(value._key) ?? 'sources'} />
+      },
+      linkList: ({ value }: { value: LinkListBlock }) => {
+        const items = linkListItems(value)
+        return items.length > 0 ? <LinkList items={items} label={value.label ?? undefined} /> : null
       },
       cite: ({ value }: { value: CiteItem }) => {
         const n = cites.numbers.get(stegaClean(value.source) ?? '')

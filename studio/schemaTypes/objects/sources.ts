@@ -2,7 +2,7 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 
 import {CiteEditorInline} from '../../components/CiteEditorInline'
 import {CiteSourceInput} from '../../components/CiteSourceInput'
-import {SourceInput} from '../../components/SourceInput'
+import {linkDetailsInput} from '../../components/LinkDetailsInput'
 import {studioIcon} from '../../components/StudioIcon'
 import {bodySources, citeProblem, sourcesBlockCount} from '../../lib/sources'
 
@@ -20,7 +20,7 @@ export const source = defineType({
   type: 'object',
   icon: studioIcon('link'),
   // Pasting the URL fills an empty title and publisher from the page.
-  components: {input: SourceInput},
+  components: {input: linkDetailsInput(['title', 'publisher'])},
   fields: [
     defineField({
       name: 'url',

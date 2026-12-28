@@ -11,7 +11,7 @@ import {describe, it} from 'node:test'
 import {createSchema, defineType, validateDocument, type ArraySchemaType} from 'sanity'
 
 import {citeLabel} from '../components/CiteEditorInline'
-import {fillPatches} from '../components/SourceInput'
+import {fillPatches} from '../components/LinkDetailsInput'
 import {requestLinkMetadata} from '../lib/link-metadata'
 import {bodySources, sourceLabel, sourceNumber} from '../lib/sources'
 import {blockContent, postBody} from '../schemaTypes/objects/block-content'
@@ -89,7 +89,7 @@ describe('Sources block and Cite', () => {
 describe('Filling a source from its link', () => {
   it('fills only the empty title and publisher', () => {
     const metadata = {title: 'From the page', publisher: 'Example'}
-    const paths = (value: Record<string, string> | undefined) => fillPatches(value, metadata).map((p) => [p.path.join('.'), p.value])
+    const paths = (value: Record<string, string> | undefined) => fillPatches(value, metadata, ['title', 'publisher']).map((p) => [p.path.join('.'), p.value])
     assert.deepEqual(paths({url: 'https://example.com/'}), [
       ['title', 'From the page'],
       ['publisher', 'Example'],

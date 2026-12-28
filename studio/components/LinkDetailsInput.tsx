@@ -3,31 +3,52 @@ import {useEffect, useRef, useState} from 'react'
 import {set, useClient, useFormValue, type ObjectInputProps} from 'sanity'
 
 import {isWebUrl, requestLinkMetadata, type LinkMetadata} from '../lib/link-metadata'
-import type {SourceValue} from '../lib/sources'
 
 /*
- * A source in a Sources block (SOURCES, docs/sources-spec.md): its fields as usual, and when its URL
- * is entered or changed, the empty title and publisher fill in from the linked page (the site's
- * /api/link-metadata reads it). A filled-in field is never overwritten. A note under the URL says
- * when the page is being read, or that it couldn't be.
+ * A link with details read from its page: a source in a Sources block (SOURCES,
+ * docs/sources-spec.md) fills its title and publisher, a link in a Link list (LINKLIST,
+ * docs/link-list-spec.md) its title. Its fields show as usual, and when its URL is entered or
+ * changed, the empty ones of `fill` fill in from the linked page (the site's /api/link-metadata
+ * reads it). A filled-in field is never overwritten. A note under the URL says when the page is
+ * being read, or that it couldn't be.
  */
+
+/** The fields read from the page. */
+export type LinkDetail = keyof LinkMetadata
+
+/** A link object's value: its URL and the details it may fill. */
+type LinkValue = {url?: string} & Partial<Record<LinkDetail, string>>
 
 /** Wait after the URL last changed before asking, ms: pasting is one change, typing is many. */
 const URL_SETTLE_MS = 600
 
 type Status = 'idle' | 'loading' | 'failed'
 
-/** The patches that fill the source's empty title and publisher from the page's metadata. */
-export function fillPatches(value: Partial<SourceValue> | undefined, metadata: LinkMetadata) {
-  return [
-    ...(metadata.title && !value?.title ? [set(metadata.title, ['title'])] : []),
-    ...(metadata.publisher && !value?.publisher ? [set(metadata.publisher, ['publisher'])] : []),
-  ]
+/** The patches that fill the link's empty `fill` fields from the page's metadata. */
+export function fillPatches(value: LinkValue | undefined, metadata: LinkMetadata, fill: readonly LinkDetail[]) {
+  return fill.flatMap((field) => {
+    const found = metadata[field]
+    return found && !value?.[field] ? [set(found, [field])] : []
+  })
 }
 
-export function SourceInput(props: ObjectInputProps) {
-  const {onChange, readOnly} = props
-  const value = props.value as Partial<SourceValue> | undefined
+/** How the note names what's read: "title", "title and publisher". */
+export function detailsLabel(fill: readonly LinkDetail[]): string {
+  return fill.join(' and ')
+}
+
+/** An input for a link object that fills `fill` from the page. */
+export function linkDetailsInput(fill: readonly LinkDetail[]) {
+  function LinkDetailsObjectInput(props: ObjectInputProps) {
+    return <LinkDetailsInput {...props} fill={fill} />
+  }
+  LinkDetailsObjectInput.displayName = `LinkDetailsInput(${fill.join(',')})`
+  return LinkDetailsObjectInput
+}
+
+export function LinkDetailsInput(props: ObjectInputProps & {fill: readonly LinkDetail[]}) {
+  const {onChange, readOnly, fill} = props
+  const value = props.value as LinkValue | undefined
   const documentId = useFormValue(['_id']) as string | undefined
   const dataset = useClient({apiVersion: '2026-11-01'}).config().dataset
   const [status, setStatus] = useState<Status>('idle')
@@ -39,7 +60,7 @@ export function SourceInput(props: ObjectInputProps) {
   const asked = useRef(value?.title ? value.url : undefined)
 
   const url = value?.url
-  const needsDetails = !value?.title || !value?.publisher
+  const needsDetails = fill.some((field) => !value?.[field])
   useEffect(() => {
     if (readOnly || !needsDetails || !isWebUrl(url) || url === asked.current || !documentId || !dataset) return
     const controller = new AbortController()
@@ -52,9 +73,9 @@ export function SourceInput(props: ObjectInputProps) {
           if (!result.ok) return setStatus('failed')
           // The URL changed while the page was read: these details are for another link.
           if (latest.current?.url !== url) return setStatus('idle')
-          const patches = fillPatches(latest.current, result.metadata)
+          const patches = fillPatches(latest.current, result.metadata, fill)
           if (patches.length > 0) onChange(patches)
-          setStatus(result.metadata.title || result.metadata.publisher ? 'idle' : 'failed')
+          setStatus(fill.some((field) => result.metadata[field]) ? 'idle' : 'failed')
         })
         .catch(() => {
           if (!controller.signal.aborted) setStatus('failed')
@@ -64,16 +85,18 @@ export function SourceInput(props: ObjectInputProps) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [url, needsDetails, documentId, dataset, readOnly, onChange])
+  }, [url, needsDetails, documentId, dataset, readOnly, onChange, fill])
 
   const note =
     status === 'loading' ? (
       <Text size={1} muted>
-        Reading the page for its title and publisher…
+        Reading the page for its {detailsLabel(fill)}…
       </Text>
     ) : status === 'failed' ? (
       <Card padding={3} radius={2} tone="caution" border>
-        <Text size={1}>Couldn&apos;t read the title and publisher from this page. Fill them in by hand.</Text>
+        <Text size={1}>
+          Couldn&apos;t read the {detailsLabel(fill)} from this page. Fill {fill.length === 1 ? 'it' : 'them'} in by hand.
+        </Text>
       </Card>
     ) : null
 
