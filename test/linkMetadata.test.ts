@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { createLinkMetadataHandlers, isStudioOrigin, publishedId, type SourceLookup } from '../app/api/link-metadata/handler.ts'
+import { createLinkMetadataHandlers, isStudioOrigin, publishedId, type LinkLookup } from '../app/api/link-metadata/handler.ts'
 import {
   fetchableUrl,
   fetchLinkMetadata,
@@ -172,17 +172,17 @@ describe('POST /api/link-metadata', () => {
   const VALID = { url: 'https://example.com/post', documentId: 'drafts.blogPost-19', dataset: 'staging' }
 
   function handlers(saved: boolean, fetchMetadata = async () => ({ title: 'A post', publisher: 'Example' })) {
-    const lookups: SourceLookup[] = []
+    const lookups: LinkLookup[] = []
     const fetched: string[] = []
     const { POST, OPTIONS } = createLinkMetadataHandlers({
       studioUrl: STUDIO_URL,
-      hasSource: async (lookup) => (lookups.push(lookup), saved),
+      hasLink: async (lookup) => (lookups.push(lookup), saved),
       fetchMetadata: async (url) => (fetched.push(url), fetchMetadata()),
     })
     return { POST, OPTIONS, lookups, fetched }
   }
 
-  it('reads a URL saved in the Sources block of the published document, the draft or a release version', async () => {
+  it('reads a URL saved in a Sources block or Link list of the published document, the draft or a release version', async () => {
     const { POST, lookups, fetched } = handlers(true)
     const response = await POST(post(VALID))
     assert.equal(response.status, 200)

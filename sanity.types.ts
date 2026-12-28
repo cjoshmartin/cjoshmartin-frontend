@@ -98,6 +98,22 @@ export type Youtube = {
   url?: string;
 };
 
+export type LinkListItem = {
+  _type: "linkListItem";
+  url?: string;
+  title?: string;
+};
+
+export type LinkList = {
+  _type: "linkList";
+  label?: string;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkListItem
+  >;
+};
+
 export type Cite = {
   _type: "cite";
   source?: string;
@@ -257,6 +273,9 @@ export type PostBody = Array<
   | ({
       _key: string;
     } & Divider)
+  | ({
+      _key: string;
+    } & LinkList)
   | ({
       _key: string;
     } & Sources)
@@ -782,6 +801,8 @@ export type AllSanitySchemaTypes =
   | Video
   | StlModel
   | Youtube
+  | LinkListItem
+  | LinkList
   | Cite
   | Source
   | Sources
@@ -1679,6 +1700,16 @@ export type PROJECT_QUERY_RESULT = {
       }
     | {
         _key: string;
+        _type: "linkList";
+        label?: string;
+        links?: Array<
+          {
+            _key: string;
+          } & LinkListItem
+        >;
+      }
+    | {
+        _key: string;
         _type: "sources";
         sources?: Array<
           {
@@ -2003,6 +2034,16 @@ export type BLOG_POST_QUERY_RESULT = {
         alt?: string;
         caption?: string;
         layout?: "fullwidth" | "left" | "right";
+      }
+    | {
+        _key: string;
+        _type: "linkList";
+        label?: string;
+        links?: Array<
+          {
+            _key: string;
+          } & LinkListItem
+        >;
       }
     | {
         _key: string;
@@ -2357,6 +2398,16 @@ export type DESIGN_SYSTEM_QUERY_RESULT = {
           alt?: string;
           caption?: string;
           layout?: "fullwidth" | "left" | "right";
+        }
+      | {
+          _key: string;
+          _type: "linkList";
+          label?: string;
+          links?: Array<
+            {
+              _key: string;
+            } & LinkListItem
+          >;
         }
       | {
           _key: string;

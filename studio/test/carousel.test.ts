@@ -49,8 +49,9 @@ describe('Carousel block', () => {
     assert.equal(field(flexPage, 'body'), 'blockContent')
     const members = memberTypes(postBody)
     assert.equal(members[members.indexOf('imageBlock') + 1], 'carousel')
-    // Sources (SOURCES) is the other block only post bodies have.
-    assert.deepEqual(members.filter((m) => m !== 'carousel' && m !== 'sources'), memberTypes(blockContent))
+    // Sources (SOURCES) and Link list (LINKLIST) are the other blocks only post bodies have.
+    const postBodyOnly = ['carousel', 'sources', 'linkList']
+    assert.deepEqual(members.filter((m) => !postBodyOnly.includes(m)), memberTypes(blockContent))
     assert.ok(!memberTypes(blockContent).includes('carousel'))
   })
 

@@ -18,6 +18,7 @@ import {divider} from './objects/divider'
 import {imageBlock} from './objects/image-block'
 import {imageWithAlt} from './objects/image-with-alt'
 import {legacy} from './objects/legacy'
+import {linkList, linkListItem} from './objects/link-list'
 import {seo} from './objects/seo'
 import {cite, source, sources} from './objects/sources'
 import {stlModel} from './objects/stl-model'
@@ -54,6 +55,8 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   sources,
   source,
   cite,
+  linkList,
+  linkListItem,
   youtube,
   stlModel,
   video,
@@ -74,6 +77,8 @@ export {
   imageBlock,
   imageWithAlt,
   legacy,
+  linkList,
+  linkListItem,
   medium,
   person,
   postBody,

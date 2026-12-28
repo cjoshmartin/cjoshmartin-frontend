@@ -1,12 +1,12 @@
 import { LinkMetadataError, type LinkMetadata } from '@/lib/linkMetadata'
 
 /*
- * POST /api/link-metadata (SOURCES, docs/sources-spec.md): the title and publisher of a source's
- * linked page, for the Studio's Sources block. The Studio sends `{ url, documentId, dataset }`
- * after the URL is saved in the draft.
+ * POST /api/link-metadata (SOURCES, docs/sources-spec.md): the title and publisher of a linked
+ * page, for the Studio's Sources block and Link list (LINKLIST, docs/link-list-spec.md). The
+ * Studio sends `{ url, documentId, dataset }` after the URL is saved in the draft.
  *
- * Only a URL already saved in a Sources block of that document (its draft, a release version or
- * the published one) is fetched. Only Sanity project members can save documents, so nobody else
+ * Only a URL already saved in a Sources block or Link list of that document (its draft, a release
+ * version or the published one) is fetched. Only Sanity project members can save documents, so nobody else
  * can make the site fetch a page. The fetch itself only reaches public web pages
  * (lib/linkMetadata.ts).
  *
@@ -22,7 +22,7 @@ type Dataset = (typeof LINK_METADATA_DATASETS)[number]
 /** Longest URL accepted. */
 const MAX_URL_LENGTH = 2048
 
-export interface SourceLookup {
+export interface LinkLookup {
   dataset: Dataset
   /** The published id: without "drafts." or "versions.<release>.". */
   documentId: string
@@ -30,8 +30,8 @@ export interface SourceLookup {
 }
 
 export interface LinkMetadataDeps {
-  /** True when a Sources block in any version of the document holds the URL. */
-  hasSource: (lookup: SourceLookup) => Promise<boolean>
+  /** True when a Sources block or Link list in any version of the document holds the URL. */
+  hasLink: (lookup: LinkLookup) => Promise<boolean>
   fetchMetadata: (url: string) => Promise<LinkMetadata>
   /** The Studio URL (NEXT_PUBLIC_SANITY_STUDIO_URL): its origin may call the route. */
   studioUrl: string
@@ -72,7 +72,7 @@ function corsHeaders(request: Request, studioUrl: string): Record<string, string
 }
 
 /** The request's url, document and dataset, or null when one is missing or malformed. */
-function parseRequest(body: unknown): SourceLookup | null {
+function parseRequest(body: unknown): LinkLookup | null {
   if (!body || typeof body !== 'object') return null
   const { url, documentId, dataset } = body as Record<string, unknown>
   if (typeof url !== 'string' || url.length === 0 || url.length > MAX_URL_LENGTH) return null
@@ -87,7 +87,7 @@ export function createLinkMetadataHandlers(deps: LinkMetadataDeps) {
     const headers = corsHeaders(request, deps.studioUrl)
     const lookup = parseRequest(await request.json().catch(() => null))
     if (!lookup) return Response.json({ error: 'bad-request' }, { status: 400, headers })
-    if (!(await deps.hasSource(lookup))) return Response.json({ error: 'not-in-document' }, { status: 404, headers })
+    if (!(await deps.hasLink(lookup))) return Response.json({ error: 'not-in-document' }, { status: 404, headers })
     try {
       return Response.json(await deps.fetchMetadata(lookup.url), { headers })
     } catch (error) {

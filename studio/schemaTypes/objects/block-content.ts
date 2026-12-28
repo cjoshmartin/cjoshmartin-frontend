@@ -155,7 +155,8 @@ export const blockContent = defineType({
  * the Insert menu.
  *
  * It also has a Sources block, last in the Insert menu, and Cite in the text's toolbar: a [n] that
- * points at one of its sources (SOURCES, docs/sources-spec.md).
+ * points at one of its sources (SOURCES, docs/sources-spec.md). The Link list block, just before
+ * Sources, lists links to follow (LINKLIST, docs/link-list-spec.md).
  */
 export const postBody = defineType({
   name: 'postBody',
@@ -166,6 +167,7 @@ export const postBody = defineType({
     BLOCK_CONTENT_MEMBERS[1]!,
     defineArrayMember({type: 'carousel'}),
     ...BLOCK_CONTENT_MEMBERS.slice(2),
+    defineArrayMember({type: 'linkList'}),
     defineArrayMember({type: 'sources'}),
   ],
 })
