@@ -52,6 +52,9 @@ const video = (layout: string | null, extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
+/** Ends a wrap: a divider doesn't wrap beside media (headings, since MEDIAWRAP's heading change, do). */
+const divider = () => ({ _type: 'divider', _key: key() })
+
 const render = (body: unknown[]) => renderToStaticMarkup(createElement(RichText, { value: body as Body }))
 
 describe('RichText', () => {
@@ -167,11 +170,11 @@ describe('RichText', () => {
 
   it('wraps the paragraphs after a left or right image around it with MediaWrap, links and all', () => {
     const paragraph = block('normal', [span('Read '), span('the guide', ['l'])], { markDefs: [{ _type: 'link', _key: 'l', href: 'https://example.com/guide', openInNewTab: true }] })
-    const left = render([image('left'), paragraph, block('normal', [span('More text.')]), block('h2', [span('Next')])])
+    const left = render([image('left'), paragraph, block('normal', [span('More text.')]), divider()])
     // 42% of the column, but no wider than 533px, which makes a 4:3 image 400px tall.
     assert.match(left, /<div style="display:flow-root"><div style="float:left;width:min\(42%, 533px\)[^"]*">/)
     assert.match(left, /<p style="margin:0 0 1rem">Read <a href="https:\/\/example.com\/guide" target="_blank" rel="noopener noreferrer">the guide<\/a><\/p><p style="margin:0 0 1rem">More text.<\/p><\/div>/)
-    assert.match(left, /<\/div><\/div><h2 id="next"/, 'the heading comes after the wrap')
+    assert.match(left, /<\/div><\/div><hr /, 'the divider comes after the wrap')
     assert.match(left, /aspect-ratio:1 \/ 0.75/)
 
     const right = render([image('right'), paragraph])
@@ -187,12 +190,12 @@ describe('RichText', () => {
       block('normal', [span('Then set:')]),
       code('{\n\t"expo": {}\n}'),
       block('normal', [span('Then publish.')]),
-      block('h2', [span('Next')]),
+      divider(),
     ])
     // The paragraphs and both code blocks, one line or three, are all inside the wrap; the heading comes after it.
     assert.match(
       html,
-      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Link in with:<\/p><div [^>]*><pre [^>]*>[\s\S]*pokemon:\/\/pokemon\/1[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then set:<\/p><div [^>]*><pre [^>]*>[\s\S]*expo[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then publish.<\/p><\/div><\/div><h2 id="next"/,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Link in with:<\/p><div [^>]*><pre [^>]*>[\s\S]*pokemon:\/\/pokemon\/1[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then set:<\/p><div [^>]*><pre [^>]*>[\s\S]*expo[\s\S]*<\/pre><\/div><p style="margin:0 0 1rem">Then publish.<\/p><\/div><\/div><hr /,
     )
     // At least as wide as its longest line (a tab counts as 4), up to 30 characters, so it moves below the media when even that doesn't fit.
     const minWidth = (chars: number) => `<div style="display:flow-root;margin:-0.5em 0 calc(1rem - 0.5em);font-family:var(--font-mono);font-size:var(--text-14);min-width:min(100%, calc(${chars}ch + 5.5em))"><pre `
@@ -218,14 +221,14 @@ describe('RichText', () => {
       block('normal', [span('IOS link')], { listItem: 'bullet', level: 1 }),
       block('normal', [span('TestFlight')], { listItem: 'bullet', level: 2 }),
       block('normal', [span('We can see the device.')]),
-      block('h2', [span('Next')]),
+      divider(),
     ])
     // The list and the paragraph after it are inside the wrap; the heading comes after it. The list
     // has 1rem below it, like a paragraph beside media, and a nested list none. Beside a right image
     // its bullets hang left, away from the image, so it needs no layout box of its own.
     assert.match(
       html,
-      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Download the app:<\/p><ul style="margin:0 0 1rem;padding-left:3ch;list-style-type:disc"><li>Android link<\/li><li>IOS link<ul style="margin:0;padding-left:3ch;list-style-type:circle"><li>TestFlight<\/li><\/ul><\/li><\/ul><p style="margin:0 0 1rem">We can see the device.<\/p><\/div><\/div><h2 id="next"/,
+      /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Download the app:<\/p><ul style="margin:0 0 1rem;padding-left:3ch;list-style-type:disc"><li>Android link<\/li><li>IOS link<ul style="margin:0;padding-left:3ch;list-style-type:circle"><li>TestFlight<\/li><\/ul><\/li><\/ul><p style="margin:0 0 1rem">We can see the device.<\/p><\/div><\/div><hr /,
     )
 
     // A numbered list right after a left image is wrapped too, in its own layout box (flow-root), so
@@ -249,7 +252,7 @@ describe('RichText', () => {
         block('normal', [span('After following the guide:')]),
         links('Docs'),
         block('normal', [span('It opens the app.')]),
-        block('h2', [span('Next')]),
+        divider(),
       ])
       // The link list and the paragraph after it are inside the wrap; the heading comes after it.
       // The list is in its own layout box (flow-root), so its dashed rule and hover background sit
@@ -259,7 +262,7 @@ describe('RichText', () => {
         new RegExp(
           `<div style="display:flow-root"><div style="float:${align}[^"]*">[\\s\\S]*</div><p style="margin:0 0 1rem">After following the guide:</p>` +
             `<div style="display:flow-root;margin:-1rem 0 0"><div style="margin:1rem 0;border-left:1px dashed var\\(--gray-3\\)">[\\s\\S]*Docs[\\s\\S]*Expo universal links[\\s\\S]*</ul></div></div>` +
-            `<p style="margin:0 0 1rem">It opens the app.</p></div></div><h2 id="next"`,
+            `<p style="margin:0 0 1rem">It opens the app.</p></div></div><hr `,
         ),
         `layout ${align}`,
       )
@@ -271,10 +274,23 @@ describe('RichText', () => {
     assert.match(render([links()]), /^<div><div style="margin:1rem 0;border-left/)
   })
 
-  it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
-    const html = render([image('left'), block('h2', [span('Migration')])])
-    assert.doesNotMatch(html, /flow-root/)
-    assert.match(html, /<figure style="margin:0 auto;width:100%;max-width:733px/)
+  it('wraps headings beside a left or right image like paragraphs, with their ids and anchors, and no space above', () => {
+    const html = render([image('left'), block('h3', [span('Guest List')]), block('normal', [span('To save space.')]), block('h2', [span('Result')]), divider()])
+    // The section's heading starts level with the top of the image (none above, 1rem below, like a
+    // paragraph beside media); a later heading keeps 1rem above from the text before it.
+    assert.match(
+      html,
+      /<div style="display:flow-root"><div style="float:left[^"]*">[\s\S]*<\/div><h3 id="guest-list" style="margin:0 0 1rem;scroll-margin-top:[^"]*"><a href="#guest-list"[\s\S]*?<\/h3><p style="margin:0 0 1rem">To save space.<\/p><h2 id="result" style="margin:0 0 1rem;[\s\S]*?<\/h2><\/div><\/div><hr /,
+    )
+    // Outside a wrap a heading keeps 1rem above and below.
+    assert.match(render([block('h2', [span('Result')])]), /<h2 id="result" style="margin:1rem 0;/)
+  })
+
+  it('keeps a left or right image with nothing to wrap after it on its side, alone (MEDIAWRAP)', () => {
+    for (const next of [[image('right')], [divider()], []]) {
+      const html = render([image('left'), ...next])
+      assert.match(html, /<div><div style="margin-top:1rem"><div style="display:flow-root"><div style="float:left;width:min\(42%, 533px\)[^"]*"><figure[^>]*>[\s\S]*?<\/figure><\/div><\/div><\/div>/)
+    }
   })
 
   it('shows a phone screenshot 300px wide, beside text or full width, so its text stays readable (MEDIAWRAP)', () => {
@@ -301,14 +317,15 @@ describe('RichText', () => {
   })
 
   it('wraps the paragraphs after a left or right video around it, the whole frame at its own aspect ratio', () => {
-    const left = render([video('left'), block('normal', [span('First.')]), block('normal', [span('Second.')]), block('h2', [span('After')])])
+    const left = render([video('left'), block('normal', [span('First.')]), block('normal', [span('Second.')]), divider()])
     assert.match(left, /<div style="display:flow-root"><div style="float:left;width:42%[^"]*"><figure[^>]*><video src="https:\/\/cdn.sanity.io\/files\/p\/d\/clip.mp4"[^>]*controls=""[^>]*style="[^"]*height:auto;max-height:none[^"]*"><\/video><\/figure><\/div><p style="margin:0 0 1rem">First.<\/p><p style="margin:0 0 1rem">Second.<\/p><\/div>/)
-    assert.match(left, /<\/div><\/div><h2 id="after"/, 'the heading comes after the wrap')
+    assert.match(left, /<\/div><\/div><hr /, 'the divider comes after the wrap')
     assert.match(render([video('right'), block('normal', [span('Text.')])]), /<div style="display:flow-root"><div style="float:right;width:42%/)
-    // Nothing to wrap: full width.
-    const alone = render([video('right'), block('h2', [span('Next')])])
-    assert.doesNotMatch(alone, /flow-root/)
-    assert.match(alone, /max-height:550px;object-fit:contain/)
+    // A heading next: it wraps too.
+    assert.match(render([video('right'), block('h2', [span('Next')])]), /<div style="display:flow-root"><div style="float:right;width:42%[^"]*">[\s\S]*<\/div><h2 id="next" style="margin:0 0 1rem;/)
+    // Two in a row: each on its side, the first alone and the second wrapping what follows.
+    const pair = render([video('left'), video('right'), block('normal', [span('Settings.')])])
+    assert.match(pair, /<div style="display:flow-root"><div style="float:left;width:42%[^"]*"><figure[^>]*><video [^>]*><\/video><\/figure><\/div><\/div><\/div><div style="margin-top:1rem"><div style="display:flow-root"><div style="float:right;width:42%[^"]*">[\s\S]*<\/div><p style="margin:0 0 1rem">Settings.<\/p>/)
   })
 
   it('renders nothing for a video that is not converted yet', () => {
@@ -365,6 +382,13 @@ describe('MediaWrap with rich content', () => {
     const html = renderToStaticMarkup(createElement(MediaWrap, { align: 'full', src: '/photo.png' }, createElement(CodeBlock, { code: 'a long line', wrapLongLines: true })))
     assert.match(html, /<div style="display:flex;flex-direction:column;gap:24px;--code-white-space:pre">/)
     assert.match(html, /white-space:var\(--code-white-space, pre-wrap\)/)
+  })
+
+  it('adds no text box under full-width media when the rich content is empty (left or right media alone, on a phone)', () => {
+    const alone = renderToStaticMarkup(createElement(MediaWrap, { align: 'full', src: '/photo.png' }, []))
+    assert.match(alone, /<\/figure><\/div>$/, 'nothing after the media, so no gap below it')
+    const withText = renderToStaticMarkup(createElement(MediaWrap, { align: 'full', src: '/photo.png' }, createElement('p', null, 'Text')))
+    assert.match(withText, /<\/figure><div><p>Text<\/p><\/div><\/div>$/)
   })
 
   it('floats the media beside the children and shows an image whole at mediaAspect', () => {
