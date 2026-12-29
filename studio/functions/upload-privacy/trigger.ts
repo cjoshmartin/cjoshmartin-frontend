@@ -30,6 +30,7 @@ import {
   VIDEO_STRIP_VERSION,
 } from '../privacy/constants'
 import {IMAGE_DOCUMENT_TYPES, UPLOADED_SINCE} from '../image-privacy/trigger'
+import {POSTER_SOURCE_NAME} from '../video-poster/trigger'
 import {CONVERTED_ASSET_SOURCE_NAME} from '../video-to-mp4/settings'
 import {VIDEO_DOCUMENT_TYPES} from '../video-to-mp4/trigger'
 
@@ -61,9 +62,16 @@ export const RETRY_DELAY_SECONDS = 10 * 60
 
 /**
  * `source.name` of assets this Function never touches: the migration's uploads (it strips them
- * itself) and the copies and MP4s the Functions make.
+ * itself) and the copies, MP4s and video posters the Functions make (a poster is a frame of the
+ * converted video, saved without metadata).
  */
-export const OWN_SOURCE_NAMES = ['wagtail', IMAGE_PRIVACY_SOURCE_NAME, VIDEO_ORIGINAL_SOURCE_NAME, CONVERTED_ASSET_SOURCE_NAME] as const
+export const OWN_SOURCE_NAMES = [
+  'wagtail',
+  IMAGE_PRIVACY_SOURCE_NAME,
+  VIDEO_ORIGINAL_SOURCE_NAME,
+  CONVERTED_ASSET_SOURCE_NAME,
+  POSTER_SOURCE_NAME,
+] as const
 
 /** Content documents whose deletion can leave an upload unused. */
 export const CONTENT_DOCUMENT_TYPES = [...new Set<string>([...IMAGE_DOCUMENT_TYPES, ...VIDEO_DOCUMENT_TYPES])].sort()

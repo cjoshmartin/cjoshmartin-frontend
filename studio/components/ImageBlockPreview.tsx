@@ -33,9 +33,9 @@ export const PORTRAIT_MEDIA_MAX_HEIGHT = 700
 /** The width of the site's body image rendition, px (INLINE_IMAGE_WIDTH in RichText.tsx): a full-width image is never wider. */
 export const INLINE_IMAGE_WIDTH = 800
 /** The gap between left or right media and its text on the site, px: the space kept on the other side here. */
-const SIDE_GAP = 24
+export const SIDE_GAP = 24
 
-type Layout = 'left' | 'right' | 'fullwidth'
+export type Layout = 'left' | 'right' | 'fullwidth'
 
 interface ImageCrop {
   top?: number
@@ -77,7 +77,7 @@ export function previewImageWidth(layout: Layout, size: {width: number; height: 
 }
 
 /** Sanity's block menu, given as an element or as a component that takes the preview layout. */
-function renderActions(actions: PreviewProps['actions']): ReactNode {
+export function renderActions(actions: PreviewProps['actions']): ReactNode {
   if (typeof actions === 'function') {
     const Actions = actions
     return <Actions layout="block" />
@@ -86,9 +86,9 @@ function renderActions(actions: PreviewProps['actions']): ReactNode {
 }
 
 /** Where each layout puts the image in the editor's width. */
-const JUSTIFY: Record<Layout, CSSProperties['justifyContent']> = {left: 'flex-start', right: 'flex-end', fullwidth: 'center'}
+export const JUSTIFY: Record<Layout, CSSProperties['justifyContent']> = {left: 'flex-start', right: 'flex-end', fullwidth: 'center'}
 
-function layoutOf(value: string | undefined): Layout {
+export function layoutOf(value: string | undefined): Layout {
   return value === 'left' || value === 'right' ? value : 'fullwidth'
 }
 

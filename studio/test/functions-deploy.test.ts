@@ -114,6 +114,7 @@ describe('Deploy the Functions', () => {
       'image-privacy',
       'testimonial-ascii-art',
       'upload-privacy',
+      'video-poster',
       'video-to-mp4',
     ])
     for (const name of names) {

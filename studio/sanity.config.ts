@@ -6,6 +6,7 @@ import {defineConfig, defineSingleton, type WorkspaceOptions} from 'sanity'
 import {presentationTool} from 'sanity/presentation'
 import {structureTool} from 'sanity/structure'
 
+import {withConvertedVideoPicker} from './components/ConvertedVideoSource'
 import {DocumentInput} from './components/DocumentInput'
 import {StudioNavbar} from './components/navbar/StudioNavbar'
 import {studioIcon} from './components/StudioIcon'
@@ -94,8 +95,12 @@ function workspace({name, dataset, subtitle, icon}: WorkspaceSettings): Workspac
     tools: (prev) => [...prev, linksTool],
     schema: {types: schemaTypes, templates},
     // Restarts stuck video conversions while a document that can hold videos is open, and turns
-    // on focus mode when a document opens.
-    form: {components: {input: DocumentInput}},
+    // on focus mode when a document opens. A video's "Select" opens the converted videos with
+    // their posters (VIDEOTHUMBS); uploading is unchanged.
+    form: {
+      components: {input: DocumentInput},
+      file: {assetSources: (prev) => withConvertedVideoPicker(prev)},
+    },
     document: {
       newDocumentOptions,
       singletons: [

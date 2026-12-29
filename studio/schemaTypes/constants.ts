@@ -82,3 +82,9 @@ export const VIDEO_CONVERSION_STATUSES = [
 ] as const
 
 export type VideoConversionStatus = (typeof VIDEO_CONVERSION_STATUSES)[number]['value']
+
+/**
+ * What a video block's file field accepts. The Studio's file sources (sanity.config.ts) open the
+ * "Converted videos" picker for fields with exactly this value (VIDEOTHUMBS).
+ */
+export const VIDEO_FILE_ACCEPT = 'video/*'
