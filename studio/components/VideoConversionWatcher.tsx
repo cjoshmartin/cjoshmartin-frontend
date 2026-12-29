@@ -8,8 +8,11 @@ import {
   type ObjectInputProps,
 } from 'sanity'
 
+import {videoPath} from '../functions/video-to-mp4/patches'
 import {SETTINGS_VERSION} from '../functions/video-to-mp4/settings'
 import {
+  CAROUSEL_ITEMS_FIELD,
+  CAROUSEL_TYPE,
   isVideoDocumentType,
   VIDEO_FIELDS_BY_TYPE,
   type VideoDocumentType,
@@ -30,11 +33,36 @@ interface StoredVideo extends VideoValue {
   _key?: string
 }
 
+/** A member of a watched field as videoBlocksQuery returns it: a video block, or a carousel with its videos. */
+export interface StoredMember extends StoredVideo {
+  _type?: string
+  videos?: StoredVideo[] | null
+}
+
 interface StoredDocument {
   _id: string
   _rev: string
   _updatedAt?: string
-  fields: Record<string, StoredVideo[] | null>
+  fields: Record<string, StoredMember[] | null>
+}
+
+/**
+ * The video blocks of one watched field, body videos and carousel videos (CAROUSEL), each with its
+ * patch path (`body[_key=="v"]`, `body[_key=="c"].images[_key=="v"]`) and the key it is nudged
+ * under. Blocks without a `_key` can't be patched and are left out.
+ */
+export function watchedVideos(field: string, members: StoredMember[]): Array<{block: StoredVideo; path: string; id: string}> {
+  const hasKey = <T extends {_key?: string}>(value: T): value is T & {_key: string} =>
+    typeof value._key === 'string' && value._key !== ''
+  return members.flatMap((member) => {
+    if (!hasKey(member)) return []
+    if (member._type !== CAROUSEL_TYPE) return [{block: member, path: videoPath({field, key: member._key}), id: `${field}:${member._key}`}]
+    return (member.videos ?? []).filter(hasKey).map((video) => ({
+      block: video,
+      path: videoPath({field, key: video._key, carousel: member._key}),
+      id: `${field}:${member._key}:${video._key}`,
+    }))
+  })
 }
 
 /**
@@ -45,12 +73,18 @@ interface StoredDocument {
 const lastNudges = new Map<string, number>()
 
 /**
- * Every video block of the watched fields, in the draft and the published document. The field
- * names are the constants of VIDEO_FIELDS_BY_TYPE, which a test compares with the schema.
+ * Every video block of the watched fields, in the draft and the published document: video blocks,
+ * and carousels with their videos. The field names are the constants of VIDEO_FIELDS_BY_TYPE,
+ * which a test compares with the schema.
  */
-function videoBlocksQuery(fields: readonly string[]): string {
+export function videoBlocksQuery(fields: readonly string[]): string {
+  const carousel = JSON.stringify(CAROUSEL_TYPE)
   const projection = fields
-    .map((field) => `${JSON.stringify(field)}: ${field}[_type == "video"]{_key, file, conversion}`)
+    .map(
+      (field) =>
+        `${JSON.stringify(field)}: ${field}[_type == "video" || _type == ${carousel}]{_type, _key, file, conversion, ` +
+        `_type == ${carousel} => {"videos": ${CAROUSEL_ITEMS_FIELD}[_type == "carouselVideo"]{_key, file, conversion}}}`,
+    )
     .join(', ')
   return `*[_id in $ids]{_id, _rev, _updatedAt, "fields": {${projection}}}`
 }
@@ -93,18 +127,13 @@ function useVideoConversionWatch(documentType: VideoDocumentType): void {
         const set: Record<string, VideoConversionValue> = {}
         const nudged: string[] = []
         for (const field of fields) {
-          for (const block of doc.fields[field] ?? []) {
-            if (typeof block._key !== 'string' || block._key === '') continue
+          for (const {block, path, id} of watchedVideos(field, doc.fields[field] ?? [])) {
             const reason = videoConversionNudge(block, doc._updatedAt, now, SETTINGS_VERSION)
             if (!reason) continue
-            const nudgeKey = [dataset, doc._id, field, block._key].join(':')
+            const nudgeKey = [dataset, doc._id, id].join(':')
             const last = lastNudges.get(nudgeKey)
             if (last !== undefined && now.getTime() - last < RETRY_DELAY_SECONDS * 1000) continue
-            set[`${field}[_key==${JSON.stringify(block._key)}].conversion`] = nudgedConversion(
-              block,
-              reason,
-              now,
-            )
+            set[`${path}.conversion`] = nudgedConversion(block, reason, now)
             nudged.push(nudgeKey)
           }
         }

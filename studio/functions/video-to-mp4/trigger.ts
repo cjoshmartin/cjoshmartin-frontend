@@ -5,6 +5,10 @@
  * in code (findPendingVideos / nextPendingVideo), so the handler never relies on the event filter
  * alone. test/trigger.test.ts evaluates the filter with groq-js against the same cases.
  *
+ * Video blocks are `video` blocks in a Portable Text field and `carouselVideo` items in a carousel
+ * block's `images` (CAROUSEL, docs/carousel-spec.md); both have the same fields and are handled
+ * alike.
+ *
  * Video contract v2 (docs/sanity-migration/schema-contract.md, "Videos"): a `video` block NEEDS
  * CONVERSION when `file.asset._ref` is set and differs from `conversion.outputAssetId`. The
  * Function works on a block that needs conversion unless it is already being handled:
@@ -30,6 +34,13 @@
  * a patch matches a block at most once more.
  */
 import {SETTINGS_VERSION} from './settings'
+
+/** Block types the Function converts: body videos and carousel videos. */
+export const VIDEO_BLOCK_TYPES = ['video', 'carouselVideo'] as const
+
+/** The carousel block, and its array of images and videos (carouselVideo items are converted). */
+export const CAROUSEL_TYPE = 'carousel'
+export const CAROUSEL_ITEMS_FIELD = 'images'
 
 /** Datasets the Function converts videos in. */
 export const VIDEO_TO_MP4_DATASETS = ['production', 'staging'] as const
@@ -95,7 +106,7 @@ const groqList = (values: readonly string[]) =>
  * isPendingVideo below.
  */
 export const PENDING_VIDEO_PREDICATE = [
-  '_type == "video"',
+  `_type in ${groqList(VIDEO_BLOCK_TYPES)}`,
   'defined(file.asset._ref)',
   'file.asset._ref != conversion.outputAssetId',
   '!(conversion.sourceAssetId == file.asset._ref && (' +
@@ -107,13 +118,21 @@ export const PENDING_VIDEO_PREDICATE = [
     '))',
 ].join(' && ')
 
-/** `(type matches && count(field[pending]) > 0) || ...` for every field. */
+/** The video blocks of `field` matching `predicate`: its own, and those in its carousels. */
+function videosIn(field: string, predicate: string): string {
+  return (
+    `count(${field}[${predicate}]) > 0 || ` +
+    `count(${field}[_type == ${JSON.stringify(CAROUSEL_TYPE)}].${CAROUSEL_ITEMS_FIELD}[][${predicate}]) > 0`
+  )
+}
+
+/** `(type matches && (field or its carousels have a pending video)) || ...` for every field. */
 function pendingInAnyField(): string {
   return [...typesByField()]
     .map(([field, types]) => {
       const typeCheck =
         types.length === 1 ? `_type == ${JSON.stringify(types[0])}` : `_type in ${groqList(types)}`
-      return `(${typeCheck} && count(${field}[${PENDING_VIDEO_PREDICATE}]) > 0)`
+      return `(${typeCheck} && (${videosIn(field, PENDING_VIDEO_PREDICATE)}))`
     })
     .join(' || ')
 }
@@ -173,11 +192,24 @@ export interface VideoBlock {
   conversion?: ConversionValue
 }
 
-/** A video block and where it lives in its document. */
+/**
+ * A video block and where it lives in its document: `field[_key==key]`, or for a carousel video
+ * `field[_key==carousel].images[_key==key]`.
+ */
 export interface LocatedVideo {
   field: string
   key: string
+  /** The `_key` of the carousel block holding it, for a carousel video. */
+  carousel?: string
   block: VideoBlock
+}
+
+/** Whether two located videos are the same block (same field, carousel and key). */
+export function sameBlock(
+  a: {field: string; key: string; carousel?: string},
+  b: {field: string; key: string; carousel?: string},
+): boolean {
+  return a.field === b.field && a.key === b.key && a.carousel === b.carousel
 }
 
 export type SanityDocumentLike = {_id: string; _type: string; _rev?: string} & Record<
@@ -189,7 +221,7 @@ export function isVideoBlock(value: unknown): value is VideoBlock {
   return (
     typeof value === 'object' &&
     value !== null &&
-    (value as {_type?: unknown})._type === 'video' &&
+    (VIDEO_BLOCK_TYPES as readonly unknown[]).includes((value as {_type?: unknown})._type) &&
     typeof (value as {_key?: unknown})._key === 'string' &&
     (value as {_key: string})._key !== ''
   )
@@ -277,6 +309,18 @@ export function isPendingVideo(block: VideoBlock, now: Date): boolean {
 }
 
 /** Every video block of the document's watched fields, in document order. */
+function isCarousel(value: unknown): value is {_key: string; images: unknown[]} {
+  if (typeof value !== 'object' || value === null) return false
+  const {_type, _key} = value as {_type?: unknown; _key?: unknown}
+  return (
+    _type === CAROUSEL_TYPE &&
+    typeof _key === 'string' &&
+    _key !== '' &&
+    Array.isArray((value as Record<string, unknown>)[CAROUSEL_ITEMS_FIELD])
+  )
+}
+
+/** Every video block in the document, carousel videos included, in document order. */
 export function videoBlocks(doc: SanityDocumentLike): LocatedVideo[] {
   if (!isVideoDocumentType(doc._type)) return []
   const result: LocatedVideo[] = []
@@ -285,6 +329,11 @@ export function videoBlocks(doc: SanityDocumentLike): LocatedVideo[] {
     if (!Array.isArray(value)) continue
     for (const member of value) {
       if (isVideoBlock(member)) result.push({field, key: member._key, block: member})
+      if (isCarousel(member)) {
+        for (const item of member[CAROUSEL_ITEMS_FIELD]) {
+          if (isVideoBlock(item)) result.push({field, key: item._key, carousel: member._key, block: item})
+        }
+      }
     }
   }
   return result
@@ -316,7 +365,7 @@ export function documentsUsingFileQuery(): string {
     .map(([field, types]) => {
       const typeCheck =
         types.length === 1 ? `_type == ${JSON.stringify(types[0])}` : `_type in ${groqList(types)}`
-      return `(${typeCheck} && count(${field}[_type == "video" && file.asset._ref == $assetId]) > 0)`
+      return `(${typeCheck} && (${videosIn(field, `_type in ${groqList(VIDEO_BLOCK_TYPES)} && file.asset._ref == $assetId`)}))`
     })
     .join(' || ')
   return `*[_type in ${groqList(VIDEO_DOCUMENT_TYPES)} && (${fieldChecks})] | order(_id asc)._id`

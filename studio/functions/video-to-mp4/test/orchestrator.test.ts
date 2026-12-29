@@ -215,6 +215,29 @@ describe('runVideoToMp4', () => {
     assert.deepEqual(converter.calls, [S_MOV])
   })
 
+  it('converts a video inside a carousel (CAROUSEL) and leaves the carousel\'s images alone', async () => {
+    const image = {_type: 'carouselImage', _key: 'i', asset: {_type: 'reference', _ref: 'image-a-10x10-png'}}
+    store.put({
+      _id: 'drafts.blogPost-1',
+      _type: 'blogPost',
+      title: 'T',
+      body: [{_type: 'carousel', _key: 'c', images: [image, {_type: 'carouselVideo', _key: 'v', file: file(MOV)}]}],
+    })
+    const converter = new FakeConverter(store)
+    const outcome = await runVideoToMp4(options({converter}))
+    assert.equal(outcome.kind, 'done')
+    const [carousel] = store.get('drafts.blogPost-1')!.body as Array<{images: VideoBlock[]}>
+    const [first, item] = carousel!.images
+    assert.deepEqual(first, image)
+    assert.equal(item!._type, 'carouselVideo')
+    assert.deepEqual(item!.file, file(MP4))
+    assert.deepEqual(item!.original, file(S_MOV))
+    assert.equal(item!.conversion?.status, 'ready')
+    assert.equal(store.get(MOV), undefined, 'the unstripped upload is deleted')
+    assert.ok(logs.some((line) => line.includes('body[_key=="c"].images[_key=="v"] needs')))
+    assert.equal(await filterMatches(store, 'drafts.blogPost-1'), false)
+  })
+
   it('reuses an earlier stripped copy and its conversion instead of stripping and converting again', async () => {
     store.put(strippedAsset(MOV))
     store.put(convertedAsset(OLD_MP4, S_MOV, SETTINGS_VERSION))

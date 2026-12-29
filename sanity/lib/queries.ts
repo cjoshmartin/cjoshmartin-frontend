@@ -12,12 +12,21 @@ import { defineQuery } from 'next-sanity'
  */
 
 /**
+ * The MP4 a video block or carousel video plays: only the converted file is ever played (video
+ * contract v2). While a block waits for its conversion, or after the conversion failed, file is
+ * the original upload, which the site never serves, so this is null.
+ */
+const convertedVideoUrl = /* groq */ `select(
+      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url
+    )`
+
+/**
  * Projection for each item of a blockContent (Portable Text) array, adding the data the custom
  * blocks and annotations need on the page: link targets and file URLs.
  *
  * Video blocks are not spread: they only return the file the site plays (after conversion, the
  * MP4), with its caption and layout. `original`, the upload kept as a reference, is never served,
- * so it is never queried.
+ * so it is never queried. The same goes for a carousel's videos (CAROUSEL); its images are spread.
  */
 const portableTextItemProjection = /* groq */ `{
   _type != "video" => {...},
@@ -32,6 +41,17 @@ const portableTextItemProjection = /* groq */ `{
       }
     }
   },
+  _type == "carousel" => {
+    "images": images[]{
+      _type != "carouselVideo" => {...},
+      _type == "carouselVideo" => {
+        _type,
+        _key,
+        caption,
+        "url": ${convertedVideoUrl}
+      }
+    }
+  },
   _type == "stlModel" => {
     "fileUrl": file.asset->url,
     "fileName": file.asset->originalFilename
@@ -43,12 +63,8 @@ const portableTextItemProjection = /* groq */ `{
     layout,
     "hasFile": defined(file.asset._ref),
     "status": conversion.status,
-    // Only the converted MP4 is ever played (video contract v2). While a block waits for its
-    // conversion, or after the conversion failed, file is the original upload, which the site
-    // never serves, so url is null.
-    "url": select(
-      defined(file.asset._ref) && file.asset._ref == conversion.outputAssetId && conversion.status == "ready" && file.asset->mimeType == "video/mp4" => file.asset->url
-    ),
+    // Only the converted MP4 is ever played (convertedVideoUrl).
+    "url": ${convertedVideoUrl},
     "filename": file.asset->originalFilename
   }
 }`

@@ -5,8 +5,9 @@ import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
 import {studioIcon} from '../../components/StudioIcon'
+import {carouselVideo} from './video'
 
-/** Fewest images a carousel holds: one image is an image block. */
+/** Fewest items (images and videos) a carousel holds: one image is an image block. */
 export const CAROUSEL_MIN_IMAGES = 2
 
 /**
@@ -36,8 +37,9 @@ export const carouselImage = defineType({
 })
 
 /**
- * Images side by side that readers move through, in blog post and project bodies only (postBody).
- * Clicking one opens it enlarged.
+ * Images and videos side by side that readers move through, in blog post and project bodies only
+ * (postBody). Clicking one opens it enlarged. The field stays `images` (existing carousels), and
+ * holds carouselImage and carouselVideo items.
  */
 export const carousel = defineType({
   name: 'carousel',
@@ -47,15 +49,16 @@ export const carousel = defineType({
   fields: [
     defineField({
       name: 'images',
+      title: 'Images and videos',
       type: 'array',
-      description: `At least ${CAROUSEL_MIN_IMAGES} images. Desktop shows up to 3 at a time, phones 1. Readers can click an image to see it large.`,
-      of: [defineArrayMember({type: 'carouselImage'})],
+      description: `At least ${CAROUSEL_MIN_IMAGES} images or videos. Desktop shows up to 3 at a time, phones 1. Videos play muted and loop. Readers can click one to see it large.`,
+      of: [defineArrayMember({type: 'carouselImage'}), defineArrayMember({type: carouselVideo.name})],
       options: {layout: 'grid'},
       validation: (rule) =>
         rule
           .required()
           .min(CAROUSEL_MIN_IMAGES)
-          .error(`A carousel needs at least ${CAROUSEL_MIN_IMAGES} images. For one image, use an image block.`),
+          .error(`A carousel needs at least ${CAROUSEL_MIN_IMAGES} images or videos. For one image or video, use an image or video block.`),
     }),
   ],
   preview: {
@@ -64,9 +67,19 @@ export const carousel = defineType({
     // array, so the count read 0.
     select: {images: 'images'},
     prepare: ({images}) => {
-      const list = Array.isArray(images) ? (images as Array<{asset?: unknown}>) : []
-      const count = list.length
-      return {title: `Carousel: ${count} ${count === 1 ? 'image' : 'images'}`, media: list[0]?.asset as never}
+      const list = Array.isArray(images) ? (images as Array<{_type?: string; asset?: unknown}>) : []
+      return {title: `Carousel: ${carouselCountLabel(list)}`, media: list.find((item) => item.asset)?.asset as never}
     },
   },
 })
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** "2 images", "1 video", "2 images, 1 video": a carousel's items for its preview. */
+export function carouselCountLabel(items: Array<{_type?: string}>): string {
+  const videos = items.filter((item) => item._type === carouselVideo.name).length
+  const images = items.length - videos
+  if (videos === 0) return plural(images, 'image')
+  if (images === 0) return plural(videos, 'video')
+  return `${plural(images, 'image')}, ${plural(videos, 'video')}`
+}

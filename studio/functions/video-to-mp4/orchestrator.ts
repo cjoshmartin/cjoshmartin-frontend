@@ -52,6 +52,7 @@ import {
   leaseHeldByOther,
   newLease,
   processingOps,
+  videoPath,
   type ConversionResult,
   type Lease,
   type PatchOps,
@@ -64,6 +65,7 @@ import {
   needsConversion,
   nextPendingVideo,
   RETRY_NOTE,
+  sameBlock,
   videoBlocks,
   type SanityDocumentLike,
 } from './trigger'
@@ -185,6 +187,8 @@ export interface Origin {
   documentId: string
   field: string
   key: string
+  /** The carousel block holding the video, for a carousel video. */
+  carousel?: string
 }
 
 export type RunOutcome =
@@ -296,7 +300,7 @@ export async function runVideoToMp4(options: RunOptions): Promise<RunOutcome> {
     overwriteFresh: boolean,
   ): Promise<boolean> {
     const outcome = await updateDocument(origin.documentId, (doc) => {
-      const video = videoBlocks(doc).find((v) => v.field === origin.field && v.key === origin.key)
+      const video = videoBlocks(doc).find((v) => sameBlock(v, origin))
       if (!video) return null
       if (fileAssetId(video.block.file) !== assetId) return null
       if (!needsConversion(video.block) || isFailedForCurrentFile(video.block)) return null
@@ -517,8 +521,8 @@ export async function runVideoToMp4(options: RunOptions): Promise<RunOutcome> {
   const video = nextPendingVideo(doc, now())
   if (!video) return {kind: 'nothing-to-do'}
   const assetId = fileAssetId(video.block.file) as string
-  const origin: Origin = {documentId, field: video.field, key: video.key}
-  log(`${documentId}: ${video.field}[_key=="${video.key}"] needs ${assetId} converted`)
+  const origin: Origin = {documentId, field: video.field, key: video.key, carousel: video.carousel}
+  log(`${documentId}: ${videoPath(video)} needs ${assetId} converted`)
 
   for (let round = 1; round <= MAX_LEASE_ROUNDS; round++) {
     const lease = await acquireLease(assetId)

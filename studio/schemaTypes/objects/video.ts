@@ -186,3 +186,18 @@ export const video = defineType({
     },
   },
 })
+
+/**
+ * A video in a carousel (CAROUSEL, docs/carousel-spec.md): the same upload, MP4 conversion and
+ * privacy handling as a body video (the converter finds it inside the carousel), without Layout,
+ * which a carousel item doesn't have. Optional caption, like a body video.
+ */
+export const carouselVideo = defineType({
+  ...video,
+  name: 'carouselVideo',
+  fields: video.fields
+    .filter((field) => field.name !== 'layout')
+    .map((field) =>
+      field.name === 'caption' ? {...field, description: 'Shown under the video, and in the enlarged view.'} : field,
+    ),
+})

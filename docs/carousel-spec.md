@@ -30,7 +30,7 @@ Posts with many screenshots or photos (builds, app screens) can show them togeth
 
 ### Out of scope
 
-- Videos or YouTube in carousels.
+- Videos or YouTube in carousels. (Videos were added later: see "Videos in carousels (CAROUSELVIDEO)" below.)
 - Autoplay.
 - Zooming or panning inside the enlarged view.
 - Enlarging images outside carousels.
@@ -67,3 +67,17 @@ Posts with many screenshots or photos (builds, app screens) can show them togeth
   - Before and after screenshots of every change.
 
 >>>
+
+## Videos in carousels (CAROUSELVIDEO)
+
+Branch `cjoshmartin/carousel-videos`. Staging test documents are titled `CAROUSELVIDEO test …`.
+
+Decisions by Josh, 2026-12-29: carousel videos go through the same MP4 conversion as video blocks; in the strip they play muted and looping, only while in view; clicking one opens it large with the player's controls; a video has a caption only (no alt text or description).
+
+- CV-1: A carousel holds images and videos in any order (Studio: "Images and videos"). Videos count toward the 2 items it needs. A carousel video has the same upload, conversion and caption fields as a body video, without Layout. A video whose conversion failed blocks publishing, as in the body. The Studio preview counts both ("Carousel: 2 images, 1 video").
+- CV-2: The MP4 converter Function (`studio/functions/video-to-mp4`) and the Studio's conversion watcher also convert videos inside carousels, patching them at `body[_key=="…"].images[_key=="…"]` and leaving the carousel's images alone.
+- CV-3: The site plays only a carousel video's converted MP4 (`convertedVideoUrl` in `sanity/lib/queries.ts`). `original` is never queried. A video still converting, or whose conversion failed, is left out of the carousel.
+- CV-4: In the strip, a video fills its frame whole (`object-fit: contain`), muted, looping and inline, and plays only while at least half of it is on screen. It has no `autoplay`, so it loads only its metadata until it is in view. Its slide button is named after its caption ("Video N of M" without one).
+- CV-5: Clicking a video, or pressing Enter on it, opens it in the enlarged view with the player's controls, muted to start, as large as the screen allows. Closing the view removes the video, so it stops.
+- Limit: a video's size isn't stored, so the frame takes the tallest image's size until the video's metadata loads, then grows if the video is taller.
+
