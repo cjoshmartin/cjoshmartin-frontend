@@ -19,7 +19,7 @@ const link = (_key: string, title: string | undefined, url: string | undefined) 
 const linkList = (links: unknown[], label?: string) => ({ _type: 'linkList', _key: 'll', ...(label ? { label } : {}), links })
 
 describe('Link list block', () => {
-  it('renders LinkList: the label, and per link a "→", the title as the link and the short URL under it', () => {
+  it('renders LinkList: the label, and per link the arrow-right pixel icon, the title as the link and the short URL under it', () => {
     const html = render([
       linkList(
         [
@@ -40,7 +40,10 @@ describe('Link list block', () => {
         'https://reactnavigation.org/docs/configuring-links',
       ],
     )
-    assert.match(rows[0]![0], /→[\s\S]*Mobile code[\s\S]*github\.com\/cjoshmartin\/pokemon-mobile</)
+    // The marker is the design system's arrow-right pixel icon, not a "→" character.
+    for (const [row] of rows) assert.match(row, /<span aria-hidden="true" style="color:var\(--mint\)[^"]*"><svg [^>]*data-pixel-icon="arrow-right"/)
+    assert.doesNotMatch(html, /→/)
+    assert.match(rows[0]![0], /data-pixel-icon="arrow-right"[\s\S]*Mobile code[\s\S]*github\.com\/cjoshmartin\/pokemon-mobile</)
     assert.match(rows[1]![0], /github\.com\/cjoshmartin\/pokemon-mobile · app\.json#L10/)
     assert.match(rows[2]![0], /reactnavigation\.org\/docs\/configuring-links/)
   })

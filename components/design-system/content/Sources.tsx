@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons'
 
+import { PixelIcon } from '../icons/PixelIcon.tsx'
+
 /*
  * Sources list for the end of a blog post (#sources), and Cite for the inline [n] markers.
  * Terminal table: [01] index in mint, title link, publisher line in gray, the domain on the
@@ -151,7 +153,7 @@ export function Sources({ items = [], title = 'Sources', id = 'sources' }: Sourc
 
 /*
  * LinkList: links inside the post body (docs to follow, "you can find the code here").
- * Mint "→" marker, the title as the link, and the short URL in gray under it, so a bare URL never
+ * Mint arrow-right pixel icon as the marker, the title as the link, and the short URL in gray under it, so a bare URL never
  * has to be the link text. No numbers; these aren't citations.
  */
 
@@ -187,7 +189,7 @@ function LinkRow({ item }: { item: { title: string; url: string } }) {
           aria-hidden="true"
           style={{ color: 'var(--mint)', transform: hover ? 'translateX(2px)' : 'none', transition: 'transform var(--duration-fast) var(--ease-standard)' }}
         >
-          →
+          <PixelIcon name="arrow-right" />
         </span>
         <span
           style={{

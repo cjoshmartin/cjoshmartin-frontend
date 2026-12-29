@@ -9,7 +9,7 @@ Decisions by Josh, 2026-12-29:
 
 ### What are we building?
 
-An author can add a Link list block to a blog post or project body in the Studio: links to follow, with an optional small label above them ("Code"). The site shows it as the design system's LinkList (/design-system#content): a mint "→", the title as the link, and the short URL under it. Pasting a link fills its title from the page.
+An author can add a Link list block to a blog post or project body in the Studio: links to follow, with an optional small label above them ("Code"). The site shows it as the design system's LinkList (/design-system#content): a mint arrow-right pixel icon (`PixelIcon name="arrow-right"`), the title as the link, and the short URL under it. Pasting a link fills its title from the page.
 
 ### Why?
 
@@ -18,7 +18,7 @@ Posts link to docs and code with readable titles instead of bare URLs, the same 
 ### Done when
 
 - AC-1: In a blog post or project body, Insert → Link list adds a block with an optional label and one or more links. Each link has a URL (http or https) and a title, both required. Other rich text doesn't offer it.
-- AC-2: On the site, the block renders as LinkList: the label in gray above, and per link a "→", the title as the link, and the short URL under it (`github.com/owner/repo · file#L10`, `host/path`).
+- AC-2: On the site, the block renders as LinkList: the label in gray above, and per link the mint arrow-right pixel icon, the title as the link, and the short URL under it (`github.com/owner/repo · file#L10`, `host/path`).
 - AC-3: In the Studio, entering a link's URL fills its empty title from the page (og:title or `<title>`) within a few seconds, through the same route as Sources. A typed title is never overwritten. When the page can't be read, a note says so.
 - AC-4: The route reads a URL saved in a Link list of the given document, as it does for Sources, and still refuses every other URL.
 - AC-5: All checks pass in the root and `studio/`, and the tests fail when the change is reverted.
