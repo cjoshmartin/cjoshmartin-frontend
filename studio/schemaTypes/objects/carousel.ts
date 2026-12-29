@@ -59,10 +59,14 @@ export const carousel = defineType({
     }),
   ],
   preview: {
-    select: {images: 'images', media: 'images.0.asset'},
-    prepare: ({images, media}) => {
-      const count = Array.isArray(images) ? images.length : 0
-      return {title: `Carousel: ${count} ${count === 1 ? 'image' : 'images'}`, media}
+    // Select only `images`, and take the first image's asset from it. Selecting `images.0.asset`
+    // too makes the Studio hand `images` over as a plain object ({0: …, 1: …}) instead of an
+    // array, so the count read 0.
+    select: {images: 'images'},
+    prepare: ({images}) => {
+      const list = Array.isArray(images) ? (images as Array<{asset?: unknown}>) : []
+      const count = list.length
+      return {title: `Carousel: ${count} ${count === 1 ? 'image' : 'images'}`, media: list[0]?.asset as never}
     },
   },
 })
