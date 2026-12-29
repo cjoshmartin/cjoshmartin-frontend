@@ -236,6 +236,41 @@ describe('RichText', () => {
     )
   })
 
+  it('wraps a link list beside a left or right image like a paragraph, in its own box, and the text after it too', () => {
+    const links = (label?: string) => ({
+      _type: 'linkList',
+      _key: key(),
+      ...(label ? { label } : {}),
+      links: [{ _type: 'linkListItem', _key: key(), title: 'Expo universal links', url: 'https://docs.expo.dev/linking/ios-universal-links/' }],
+    })
+    for (const align of ['left', 'right']) {
+      const html = render([
+        image(align),
+        block('normal', [span('After following the guide:')]),
+        links('Docs'),
+        block('normal', [span('It opens the app.')]),
+        block('h2', [span('Next')]),
+      ])
+      // The link list and the paragraph after it are inside the wrap; the heading comes after it.
+      // The list is in its own layout box (flow-root), so its dashed rule and hover background sit
+      // beside the image, not under it, with 1rem above and below as outside a wrap.
+      assert.match(
+        html,
+        new RegExp(
+          `<div style="display:flow-root"><div style="float:${align}[^"]*">[\\s\\S]*</div><p style="margin:0 0 1rem">After following the guide:</p>` +
+            `<div style="display:flow-root;margin:-1rem 0 0"><div style="margin:1rem 0;border-left:1px dashed var\\(--gray-3\\)">[\\s\\S]*Docs[\\s\\S]*Expo universal links[\\s\\S]*</ul></div></div>` +
+            `<p style="margin:0 0 1rem">It opens the app.</p></div></div><h2 id="next"`,
+        ),
+        `layout ${align}`,
+      )
+    }
+
+    // A link list right after the image is wrapped too.
+    assert.match(render([image('right'), links()]), /<div style="display:flow-root"><div style="float:right[^"]*">[\s\S]*<\/div><div style="display:flow-root;margin:-1rem 0 0"><div style="margin:1rem 0;border-left/)
+    // Outside a wrap it renders as before, with no box of its own.
+    assert.match(render([links()]), /^<div><div style="margin:1rem 0;border-left/)
+  })
+
   it('keeps a left or right image with no paragraph after it full width (there is nothing to wrap)', () => {
     const html = render([image('left'), block('h2', [span('Migration')])])
     assert.doesNotMatch(html, /flow-root/)
