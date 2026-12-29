@@ -213,7 +213,7 @@ jobs:
       # notice; npm 12 skips them unless allowed, which would leave the binary out.
       - name: Check the bundled ffmpeg binaries
         run: |
-          for name in video-to-mp4 upload-privacy; do
+          for name in video-to-mp4 upload-privacy video-poster; do
             binary="functions/$name/.build/function-$name/node_modules/ffmpeg-static/ffmpeg"
             file "$binary"
             if ! file "$binary" | grep -q 'ARM aarch64'; then

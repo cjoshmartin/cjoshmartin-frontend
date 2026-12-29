@@ -525,6 +525,16 @@ converted with an earlier `SETTINGS_VERSION` keep their MP4 until they are redon
 MP4 assets made before `videoToMp4SettingsVersion` existed have no such field; no converter
 reuses them.
 
+**Posters** (VIDEOTHUMBS, `docs/video-thumbnails-spec.md`). Every MP4 the converter made gets a
+poster from the video-poster Function (`studio/functions/video-poster`): a JPEG of the most
+representative of its first 60 frames, at most 960px on its longer side, uploaded as an image asset
+with `source.name` "video-poster" (`source.id` the MP4) and no metadata. The MP4's asset document
+holds it in `videoPoster`: `{_type: "videoPoster", status, version, asset, width, height, message,
+updatedAt}`, where `status` is `requested` (asked for, by the backfill migration), `processing` (a
+run claimed it; with its `runId`), `ready` (`asset` references the poster image) or `failed`
+(`message` says why; final for that `version`). One poster serves every block that uses the MP4.
+The Studio shows it as the video's thumbnail; the site doesn't use it.
+
 **Studio.** The block preview's title is the `file` asset's `originalFilename`; its subtitle is
 "No video file", "Converting to MP4..." (needs conversion and no failure for this file), "Waiting
 to retry the conversion: <message>" (`pending` with a message for this file, or `failed` under

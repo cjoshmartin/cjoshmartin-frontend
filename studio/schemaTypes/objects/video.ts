@@ -1,8 +1,8 @@
-import {defineField, defineType, type ValidationContext} from 'sanity'
+import {defineField, defineType, type PreviewValue, type ValidationContext} from 'sanity'
 
 import {SETTINGS_VERSION} from '../../functions/video-to-mp4/settings'
 import {API_VERSION} from '../../lib/constants'
-import {DEFAULT_IMAGE_LAYOUT, IMAGE_LAYOUT_OPTIONS, VIDEO_CONVERSION_STATUSES} from '../constants'
+import {DEFAULT_IMAGE_LAYOUT, IMAGE_LAYOUT_OPTIONS, VIDEO_CONVERSION_STATUSES, VIDEO_FILE_ACCEPT} from '../constants'
 import {
   videoConversionState,
   videoOriginalState,
@@ -11,6 +11,7 @@ import {
   type VideoValue,
 } from '../shared/video-conversion'
 import {studioIcon} from '../../components/StudioIcon'
+import {videoPreviewMedia, VideoBlockEditorBlock} from '../../components/VideoPoster'
 
 /**
  * `file` must reference a file asset whose MIME type is video/*. The type is read from the asset
@@ -43,12 +44,17 @@ async function validateVideoFile(value: FileValue | undefined, context: Validati
  * `original` and records its progress in `conversion`. The site only ever plays `file`.
  * While a document is open in the Studio, ../../components/VideoConversionWatcher.tsx (the
  * document form's root input) restarts the conversion of a stuck block.
+ * Every converted MP4 gets a poster from the video-poster Function (VIDEOTHUMBS): the body editor
+ * shows the block with it (VideoBlockEditorBlock), previews use it as their media, and the file
+ * field's "Select" opens the "Converted videos" picker, which lists the MP4s with theirs
+ * (components/VideoPoster.tsx and ConvertedVideoSource.tsx).
  */
 export const video = defineType({
   name: 'video',
   title: 'Video',
   type: 'object',
   icon: studioIcon('player-play'),
+  components: {block: VideoBlockEditorBlock},
   fields: [
     defineField({
       name: 'file',
@@ -56,7 +62,9 @@ export const video = defineType({
       type: 'file',
       description:
         'Upload any video. It is converted to MP4 automatically; this field then holds the MP4 the site plays, and your upload is kept under "Original upload" without its location and personal metadata. An upload whose location data cannot be removed is taken out of the block and deleted.',
-      options: {accept: 'video/*'},
+      // Uploading works as before; "Select" opens the converted MP4s with their posters instead of
+      // Sanity's list of every file (withConvertedVideoPicker in sanity.config.ts).
+      options: {accept: VIDEO_FILE_ACCEPT},
       // The custom rule also runs when the field is empty, so it doubles as the required check.
       validation: (rule) => rule.custom(validateVideoFile),
     }),
@@ -163,6 +171,7 @@ export const video = defineType({
       originalStripped: 'conversion.originalStripped',
       originalAssetId: 'original.asset._ref',
       originalPrivacyStatus: 'original.asset.privacy.status',
+      poster: 'file.asset.videoPoster',
     },
     prepare({
       filename,
@@ -175,13 +184,15 @@ export const video = defineType({
       originalStripped,
       originalAssetId,
       originalPrivacyStatus,
+      poster,
     }) {
       const conversion = {status, message, sourceAssetId, outputAssetId, settingsVersion, originalStripped}
       const state = videoConversionState(fileAssetId, conversion, SETTINGS_VERSION)
       return {
         title: filename || 'Video',
         subtitle: videoPreviewSubtitle(state, videoOriginalState(conversion, originalAssetId, originalPrivacyStatus)),
-        media: studioIcon('player-play'),
+        // The poster image (Sanity renders an image value as the preview's media), else the icon.
+        media: (state.kind === 'ready' ? videoPreviewMedia(poster) : studioIcon('player-play')) as PreviewValue['media'],
       }
     },
   },

@@ -33,7 +33,7 @@ describe('which events start the Function', () => {
   })
 
   it('not for uploads the migration or a Function made, checked ones or old ones', async () => {
-    for (const name of ['wagtail', 'image-privacy', 'video-to-mp4-original', 'video-to-mp4']) {
+    for (const name of ['wagtail', 'image-privacy', 'video-to-mp4-original', 'video-to-mp4', 'video-poster']) {
       assert.equal(await matches(null, image({source: {name, id: 'x'}})), false, name)
     }
     assert.equal(await matches(null, image({privacy: {status: 'stripped', version: IMAGE_STRIP_VERSION}})), false)

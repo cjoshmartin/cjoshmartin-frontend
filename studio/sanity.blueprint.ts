@@ -23,6 +23,11 @@ import {
   VIDEO_TO_MP4_PROJECTION,
 } from './functions/video-to-mp4/trigger'
 import {
+  FUNCTION_TIMEOUT_SECONDS as VIDEO_POSTER_TIMEOUT_SECONDS,
+  VIDEO_POSTER_FILTER,
+  VIDEO_POSTER_PROJECTION,
+} from './functions/video-poster/trigger'
+import {
   FUNCTION_TIMEOUT_SECONDS as UPLOAD_PRIVACY_TIMEOUT_SECONDS,
   UPLOAD_PRIVACY_FILTER,
   UPLOAD_PRIVACY_PROJECTION,
@@ -128,6 +133,25 @@ export default defineBlueprint({
         projection: UPLOAD_PRIVACY_PROJECTION,
         includeDrafts: true,
         includeAllVersions: true,
+      },
+    }),
+    defineDocumentFunction({
+      name: 'video-poster',
+      displayName: 'Video poster',
+      // Code, its own package.json (ffmpeg-static pinned, like video-to-mp4) and tests live in
+      // functions/video-poster. Gives every MP4 the converter makes a poster (a JPEG of one of its
+      // first frames), linked from the MP4's asset document; the Studio shows it as the thumbnail.
+      // DEPLOY WITH npm_config_platform=linux npm_config_arch=arm64, as for video-to-mp4.
+      // It reads a couple of seconds of the MP4 and writes one small JPEG.
+      memory: 1,
+      timeout: VIDEO_POSTER_TIMEOUT_SECONDS,
+      runtime: 'nodejs24.x',
+      event: {
+        on: ['create', 'update'],
+        // Only converted MP4 asset documents in production or staging without a current poster;
+        // see functions/video-poster/trigger.ts. Asset documents have no drafts or versions.
+        filter: VIDEO_POSTER_FILTER,
+        projection: VIDEO_POSTER_PROJECTION,
       },
     }),
   ],

@@ -169,7 +169,7 @@ describe('the Studio uses it', () => {
     assert.match(source, /<FocusOnOpen \/>/)
     assert.match(source, /<VideoConversionDocumentInput \{\.\.\.formProps\} \/>/)
     const config = readFileSync(join(import.meta.dirname, '../sanity.config.ts'), 'utf8')
-    assert.match(config, /form: \{components: \{input: DocumentInput\}\}/)
+    assert.match(config, /form: \{\s*components: \{input: DocumentInput\}/)
   })
 
   it('relies on focus mode values that Sanity still gives a document pane', () => {
