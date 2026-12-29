@@ -57,14 +57,17 @@ type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
 type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** A left or right image or video with the paragraphs, lists and code that flow around it (MediaWrap). Made by `withMediaWraps`. */
+/** A left or right image or video with the paragraphs, lists, code and link lists that flow around it (MediaWrap). Made by `withMediaWraps`. */
 interface MediaWrapItem {
   _type: 'richTextMediaWrap'
   _key: string
   media: ImageBlock | VideoItem
   align: 'left' | 'right'
-  blocks: Array<TextBlock | CodeItem>
+  blocks: Array<WrappableItem>
 }
+
+/** What a left or right image or video wraps (see isWrappable). */
+type WrappableItem = TextBlock | CodeItem | LinkListBlock
 
 /** Widest rendition of an inline image, the same width PortableTextBody used. */
 const INLINE_IMAGE_WIDTH = 800
@@ -116,13 +119,13 @@ function isListItem(item: BodyItem): item is TextBlock {
 }
 
 /**
- * What a left or right image wraps (MEDIAWRAP): plain paragraphs, list items and code blocks.
- * Beside the media a code block wraps its long lines; it moves below the media, full width, only
- * when the space beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped` in
- * components()).
+ * What a left or right image wraps (MEDIAWRAP): plain paragraphs, list items, code blocks and link
+ * lists. Beside the media a code block wraps its long lines; it moves below the media, full width,
+ * only when the space beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped`
+ * in components()). A link list sits beside the media in its own box (see `wrapped`).
  */
-function isWrappable(item: BodyItem): item is TextBlock | CodeItem {
-  return isParagraph(item) || isListItem(item) || item._type === 'code'
+function isWrappable(item: BodyItem): item is WrappableItem {
+  return isParagraph(item) || isListItem(item) || item._type === 'code' || item._type === 'linkList'
 }
 
 /**
@@ -147,8 +150,8 @@ function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
  * Groups each left or right image or video with the paragraphs right after it, for MediaWrap. One
  * with no paragraph after it (a heading or another block follows) has nothing to wrap, so it stays
  * full width. A video without its layout (added before the setting) is full width.
- * Code blocks and lists count as paragraphs here (isWrappable), so code or a list between
- * paragraphs doesn't end the wrap and leave the rest of the text below the media.
+ * Code blocks, lists and link lists count as paragraphs here (isWrappable), so one of those
+ * between paragraphs doesn't end the wrap and leave the rest of the text below the media.
  */
 function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
   const out: Array<BodyItem | MediaWrapItem> = []
@@ -159,7 +162,7 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
       out.push(item)
       continue
     }
-    const blocks: Array<TextBlock | CodeItem> = []
+    const blocks: Array<WrappableItem> = []
     for (let next = value[i + 1]; next && isWrappable(next); next = value[i + 1 + blocks.length]) blocks.push(next)
     if (blocks.length === 0) {
       out.push(item)
@@ -501,6 +504,21 @@ function components(ids: Map<string, string>, cites: Citations): PortableTextCom
             }}
           >
             <CodeBlock code={code} language={stegaClean(value.language) ?? undefined} wrapLongLines />
+          </div>
+        )
+      },
+      // A link list beside the media: a block's box runs under a float, so its dashed rule and a
+      // row's hover background would sit under a left image and its rows would reach under a right
+      // one. In its own layout box (flow-root) the whole list sits beside the media. LinkList's own
+      // 1rem margins stay inside that box: the -1rem above takes back the 1rem under the paragraph
+      // before it, so there is 1rem above and below, as outside a wrap, and a link list first in
+      // the wrap starts level with the media.
+      linkList: ({ value }: { value: LinkListBlock }) => {
+        const items = linkListItems(value)
+        if (items.length === 0) return null
+        return (
+          <div style={{ display: 'flow-root', margin: '-1rem 0 0' }}>
+            <LinkList items={items} label={value.label ?? undefined} />
           </div>
         )
       },
