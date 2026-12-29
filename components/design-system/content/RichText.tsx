@@ -7,7 +7,7 @@ import { hasAsset, imageUrl, scaledDimensions } from '@/sanity/lib/image'
 import type { PortableTextBodyValue } from '@/sanity/lib/types'
 import type { BLOG_POST_QUERY_RESULT } from '@/sanity.types'
 
-import { ImageCarousel, type CarouselImageItem } from '../media/ImageCarousel.tsx'
+import { ImageCarousel, type CarouselItem } from '../media/ImageCarousel.tsx'
 import { ModelViewer } from '../media/ModelViewer.tsx'
 import { YouTubeEmbed } from '../media/YouTubeEmbed.tsx'
 import { CodeBlock, INLINE_CODE_STYLE } from './CodeBlock.tsx'
@@ -269,13 +269,20 @@ function VideoBlock({ video }: { video: VideoItem }) {
 }
 
 /**
- * A carousel's images for ImageCarousel: each with its file, at 800px for the strip and up to
- * 2400px for the enlarged view, its alt text and caption. Images without a file (a draft, a deleted
- * asset) are left out; a carousel with none left renders nothing.
+ * A carousel's images and videos for ImageCarousel. An image: its file at 800px for the strip and
+ * up to 2400px for the enlarged view, its alt text and caption. A video: its converted MP4 and
+ * caption. Images without a file (a draft, a deleted asset) and videos whose MP4 isn't ready yet
+ * are left out; a carousel with none left renders nothing.
  */
-export function carouselImages(carousel: CarouselBlock): CarouselImageItem[] {
-  const items: CarouselImageItem[] = []
+export function carouselImages(carousel: CarouselBlock): CarouselItem[] {
+  const items: CarouselItem[] = []
   for (const image of carousel.images ?? []) {
+    if (image._type === 'carouselVideo') {
+      const src = stegaClean(image.url)
+      if (src) items.push({ kind: 'video', key: image._key, src, caption: image.caption ?? undefined })
+      else console.warn(`RichText: carousel ${carousel._key} video ${image._key} is not shown until its MP4 conversion is ready`)
+      continue
+    }
     if (!hasAsset(image)) {
       console.error(`RichText: carousel ${carousel._key} has an image (${image._key}) without a file`)
       continue

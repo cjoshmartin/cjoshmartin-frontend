@@ -11,7 +11,7 @@ import {describe, it} from 'node:test'
 import {evaluate, parse} from 'groq-js'
 
 import {videoNeedsConversion} from '../../../schemaTypes/shared/video-conversion'
-import {processingOps, resultOps, type ConversionResult} from '../patches'
+import {processingOps, resultOps, videoPath, type ConversionResult} from '../patches'
 import {SETTINGS_VERSION} from '../settings'
 import {
   findPendingVideos,
@@ -21,6 +21,7 @@ import {
   PENDING_VIDEO_PREDICATE,
   RETRY_DELAY_SECONDS,
   STALE_PROCESSING_SECONDS,
+  documentsUsingFileQuery,
   VIDEO_FIELDS_BY_TYPE,
   VIDEO_TO_MP4_FILTER,
   VIDEO_TO_MP4_PROJECTION,
@@ -378,6 +379,60 @@ describe("no loops: the Function's own patches stop the filter", () => {
     const nextYear = new Date(NOW.getTime() + 365 * 24 * 3600 * 1000)
     assert.equal(await filterMatches(broken, 'staging', nextYear), false)
     assert.equal(videoNeedsConversion((converted.body as VideoBlock[])[0] as never), false)
+  })
+})
+
+describe('carousel videos (CAROUSEL)', () => {
+  const carouselVideo = (key: string, fields: Partial<VideoBlock> = {}) => ({...video(key, fields), _type: 'carouselVideo'})
+  const image = (key: string) => ({_type: 'carouselImage', _key: key, asset: {_type: 'reference', _ref: 'image-a-10x10-png'}})
+  const carousel = (key: string, images: unknown[]) => ({_type: 'carousel', _key: key, images})
+  const start = post([textBlock('t'), carousel('c', [image('i'), carouselVideo('v', {file: file(MOV)})])])
+
+  it('the filter matches a pending video inside a carousel, and the code finds it there', async () => {
+    assert.equal(await filterMatches(start), true)
+    assert.deepEqual(
+      videoBlocks(start).map(({field, key, carousel}) => ({field, key, carousel})),
+      [{field: 'body', key: 'v', carousel: 'c'}],
+    )
+    assert.equal(nextPendingVideo(start, NOW)?.carousel, 'c')
+  })
+
+  it('ignores carousels of images only, and converted carousel videos', async () => {
+    assert.equal(await filterMatches(post([carousel('c', [image('i'), image('j')])])), false)
+    const converted = carouselVideo('v', {file: file(MP4), conversion: {status: 'ready', sourceAssetId: MOV, outputAssetId: MP4}})
+    assert.equal(await filterMatches(post([carousel('c', [image('i'), converted])])), false)
+    // A carouselVideo outside a carousel (the schema doesn't offer that) is still converted.
+    assert.equal(await filterMatches(post([carouselVideo('loose', {file: file(MOV)})])), true)
+  })
+
+  it('patches the video inside its carousel, and its own patches stop the filter (no loops)', async () => {
+    const located = nextPendingVideo(start, NOW)!
+    assert.equal(videoPath(located, 'conversion'), 'body[_key=="c"].images[_key=="v"].conversion')
+    const marked = applyPatch(start, processingOps(located, MOV, 'Converting', NOW))
+    assert.equal(await filterMatches(marked), false)
+    const ready: ConversionResult = {
+      status: 'ready',
+      fileAssetId: MOV,
+      sourceAssetId: MOV,
+      outputAssetId: MP4,
+      original: 'current-file',
+      settingsVersion: SETTINGS_VERSION,
+      originalStripped: false,
+      message: 'ok',
+    }
+    const converted = applyPatch(start, resultOps(located, ready, NOW))
+    const item = ((converted.body as Array<{images?: VideoBlock[]}>)[1]!.images ?? [])[1]!
+    assert.equal(item.file?.asset?._ref, MP4)
+    assert.equal(item.conversion?.status, 'ready')
+    assert.deepEqual(((converted.body as Array<{images?: unknown[]}>)[1]!.images ?? [])[0], image('i'), 'the image is untouched')
+    assert.equal(await filterMatches(converted), false)
+  })
+
+  it('finds documents whose carousel videos use an upload', async () => {
+    const tree = parse(documentsUsingFileQuery())
+    const other = post([video('b', {file: file(WEBM)})], 'blogPost-2')
+    const ids = await (await evaluate(tree, {dataset: [start, other], params: {assetId: MOV}})).get()
+    assert.deepEqual(ids, [start._id])
   })
 })
 

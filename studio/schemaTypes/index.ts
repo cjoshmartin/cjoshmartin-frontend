@@ -22,7 +22,7 @@ import {linkList, linkListItem} from './objects/link-list'
 import {seo} from './objects/seo'
 import {cite, source, sources} from './objects/sources'
 import {stlModel} from './objects/stl-model'
-import {video} from './objects/video'
+import {carouselVideo, video} from './objects/video'
 import {youtube} from './objects/youtube'
 
 export * from './constants'
@@ -52,6 +52,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   imageBlock,
   carousel,
   carouselImage,
+  carouselVideo,
   sources,
   source,
   cite,
@@ -70,6 +71,7 @@ export {
   blogPost,
   carousel,
   carouselImage,
+  carouselVideo,
   cite,
   divider,
   flexPage,

@@ -4,10 +4,12 @@
  */
 import {SETTINGS_VERSION} from './settings'
 import {
+  CAROUSEL_ITEMS_FIELD,
   fileAssetId,
   isFailedForCurrentFile,
   isWaitingToRetry,
   needsConversion,
+  sameBlock,
   STALE_PROCESSING_SECONDS,
   videoBlocks,
   type ConversionStatus,
@@ -37,6 +39,16 @@ export function truncateMessage(message: string): string {
 export function blockPath(field: string, key: string, child?: string): string {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(field)) throw new TypeError(`invalid field name ${field}`)
   const base = `${field}[_key==${JSON.stringify(key)}]`
+  return child === undefined ? base : `${base}.${child}`
+}
+
+/**
+ * Patch path of a located video (or one of its fields): `body[_key=="v"]`, or for a carousel video
+ * `body[_key=="c"].images[_key=="v"]`.
+ */
+export function videoPath(video: {field: string; key: string; carousel?: string}, child?: string): string {
+  if (video.carousel === undefined) return blockPath(video.field, video.key, child)
+  const base = `${blockPath(video.field, video.carousel, CAROUSEL_ITEMS_FIELD)}[_key==${JSON.stringify(video.key)}]`
   return child === undefined ? base : `${base}.${child}`
 }
 
@@ -94,13 +106,13 @@ export function processingOps(
     video.block.original !== undefined && fileAssetId(video.block.original) !== sourceAssetId
   return {
     set: {
-      [blockPath(video.field, video.key, 'conversion')]: conversionValue(
+      [videoPath(video, 'conversion')]: conversionValue(
         'processing',
         {message, sourceAssetId},
         now,
       ),
     },
-    ...(staleOriginal ? {unset: [blockPath(video.field, video.key, 'original')]} : {}),
+    ...(staleOriginal ? {unset: [videoPath(video, 'original')]} : {}),
   }
 }
 
@@ -164,7 +176,7 @@ export type ConversionResult =
  * exists (`strippedAssetId`), `file` becomes that copy, so the unstripped upload can be deleted.
  */
 export function resultOps(video: LocatedVideo, result: ConversionResult, now: Date): PatchOps {
-  const path = (child: string) => blockPath(video.field, video.key, child)
+  const path = (child: string) => videoPath(video, child)
   if (result.status === 'failed' && result.removeUpload) {
     return {
       set: {[path('conversion')]: conversionValue('failed', {message: result.message}, now)},
@@ -226,7 +238,7 @@ export function resultOps(video: LocatedVideo, result: ConversionResult, now: Da
 export function shouldReceiveResult(
   video: LocatedVideo,
   result: ConversionResult,
-  origin: {documentId: string; field: string; key: string},
+  origin: {documentId: string; field: string; key: string; carousel?: string},
   documentId: string,
   now: Date,
 ): boolean {
@@ -238,8 +250,7 @@ export function shouldReceiveResult(
   // cause another update event.
   if (isFailedForCurrentFile(video.block)) return false
   if (result.status === 'retry' && isWaitingToRetry(video.block, now)) return false
-  const isOrigin =
-    documentId === origin.documentId && video.field === origin.field && video.key === origin.key
+  const isOrigin = documentId === origin.documentId && sameBlock(video, origin)
   const conversion = video.block.conversion
   const isWaiting =
     conversion?.status === 'processing' && conversion.sourceAssetId === result.fileAssetId
@@ -250,7 +261,7 @@ export function shouldReceiveResult(
 export function documentResultOps(
   doc: SanityDocumentLike,
   result: ConversionResult,
-  origin: {documentId: string; field: string; key: string},
+  origin: {documentId: string; field: string; key: string; carousel?: string},
   now: Date,
 ): PatchOps | null {
   return mergeOps(

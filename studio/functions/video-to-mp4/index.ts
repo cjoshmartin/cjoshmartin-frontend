@@ -18,6 +18,7 @@ import {documentEventHandler} from '@sanity/functions'
 import {PRIVACY_LINK_KEY_ENV, uploadDigesterFromEnv} from '../privacy/provenance'
 import {FFMPEG_LINUX_ARM64_SHA256, ffmpegStaticPath, verifyFfmpegBinary} from './ffmpeg'
 import {runVideoToMp4} from './orchestrator'
+import {videoPath} from './patches'
 import {createSanityConverter, createSanityStore} from './sanity'
 import {DEFAULT_PRESET} from './settings'
 import {FUNCTION_TIMEOUT_SECONDS, nextPendingVideo, type VideoEventData} from './trigger'
@@ -50,7 +51,7 @@ export const handler = documentEventHandler<VideoEventData>(async ({context, eve
     log(
       doc
         ? video
-          ? `${documentId}: would convert ${video.block.file?.asset?._ref} in ${video.field}[_key=="${video.key}"] (local run, nothing written)`
+          ? `${documentId}: would convert ${video.block.file?.asset?._ref} in ${videoPath(video)} (local run, nothing written)`
           : `${documentId}: no video block needs conversion`
         : `${documentId}: document not found`,
     )
