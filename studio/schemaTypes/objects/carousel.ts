@@ -5,6 +5,7 @@ import {ImagePrivacyInput} from '../../components/ImagePrivacyInput'
 import {PRIVATE_IMAGE_OPTIONS} from '../shared/image-privacy'
 import {privateImageValidation} from '../shared/image-validation'
 import {studioIcon} from '../../components/StudioIcon'
+import {carouselPosterMedia, carouselPosterVideoId, type CarouselPreviewItem} from '../../components/VideoPoster'
 import {carouselVideo} from './video'
 
 /** Fewest items (images and videos) a carousel holds: one image is an image block. */
@@ -36,6 +37,8 @@ export const carouselImage = defineType({
   },
 })
 
+const CarouselIcon = studioIcon('carousel-horizontal')
+
 /**
  * Images and videos side by side that readers move through, in blog post and project bodies only
  * (postBody). Clicking one opens it enlarged. The field stays `images` (existing carousels), and
@@ -45,7 +48,7 @@ export const carousel = defineType({
   name: 'carousel',
   title: 'Carousel',
   type: 'object',
-  icon: studioIcon('carousel-horizontal'),
+  icon: CarouselIcon,
   fields: [
     defineField({
       name: 'images',
@@ -65,10 +68,14 @@ export const carousel = defineType({
     // Select only `images`, and take the first image's asset from it. Selecting `images.0.asset`
     // too makes the Studio hand `images` over as a plain object ({0: …, 1: …}) instead of an
     // array, so the count read 0.
+    // Without an image, the first converted video's poster is the thumbnail (VIDEOTHUMBS). It lives
+    // on the MP4's asset document, so the media is a component that loads it.
     select: {images: 'images'},
     prepare: ({images}) => {
-      const list = Array.isArray(images) ? (images as Array<{_type?: string; asset?: unknown}>) : []
-      return {title: `Carousel: ${carouselCountLabel(list)}`, media: list.find((item) => item.asset)?.asset as never}
+      const list = Array.isArray(images) ? (images as CarouselPreviewItem[]) : []
+      const mp4 = carouselPosterVideoId(list)
+      const media = list.find((item) => item.asset)?.asset ?? (mp4 ? carouselPosterMedia(mp4, CarouselIcon) : undefined)
+      return {title: `Carousel: ${carouselCountLabel(list)}`, media: media as never}
     },
   },
 })

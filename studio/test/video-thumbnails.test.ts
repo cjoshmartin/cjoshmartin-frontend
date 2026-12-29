@@ -26,18 +26,23 @@ import {
   withConvertedVideoPicker,
   type ConvertedVideo,
 } from '../components/ConvertedVideoSource'
+import type {ImageUrl} from '../components/ImageBlockPreview'
 import {
+  carouselPosterVideoId,
   POSTER_QUERY,
+  PosterMedia,
   readyPoster,
   VideoBlockCard,
   VideoBlockEditorBlock,
   videoPreviewMedia,
+  type CarouselPreviewItem,
   type VideoBlockValue,
 } from '../components/VideoPoster'
 import {POSTER_VERSION, type PosterValue} from '../functions/video-poster/trigger'
 import {CONVERTED_ASSET_SETTINGS_FIELD, SETTINGS_VERSION} from '../functions/video-to-mp4/settings'
 import migration from '../migrations/2026-12-29-video-posters'
 import {MIGRATION_FILTER, posterRequest} from '../migrations/2026-12-29-video-posters/changes'
+import {carousel} from '../schemaTypes/objects/carousel'
 import {carouselVideo, video} from '../schemaTypes/objects/video'
 import {studioTheme} from '../theme/theme'
 
@@ -151,6 +156,46 @@ describe('video block in the body editor (VIDEOTHUMBS)', () => {
       height: 540,
     })
     assert.equal(readyPoster({status: 'requested'}), null)
+  })
+})
+
+describe('carousel block preview in the body editor (VIDEOTHUMBS)', () => {
+  type Prepared = {title?: string; media?: unknown}
+  const prepare = (carousel as unknown as {preview: {prepare: (value: Record<string, unknown>) => Prepared}}).preview
+    .prepare
+  const video = (fields: Partial<CarouselPreviewItem> = {}): CarouselPreviewItem => ({
+    _type: 'carouselVideo',
+    ...converted(),
+    ...fields,
+  })
+  const image = {_type: 'carouselImage', asset: {_type: 'reference', _ref: 'image-c'}}
+  const uploading = video({file: {asset: {_ref: MOV}}, conversion: {status: 'processing', sourceAssetId: MOV}})
+
+  it("shows the first converted video's poster when the carousel has no image", () => {
+    assert.equal(carouselPosterVideoId([uploading, video()]), MP4)
+    const media = prepare({images: [video(), video()]}).media
+    assert.equal(typeof media, 'function')
+    assert.equal(media, prepare({images: [video()]}).media, 'the same component for the same MP4, so it stays mounted')
+  })
+
+  it('keeps an image as the thumbnail, and the carousel icon without a converted video', () => {
+    assert.equal(carouselPosterVideoId([video(), image]), undefined)
+    assert.deepEqual(prepare({images: [video(), image]}).media, image.asset)
+    assert.equal(carouselPosterVideoId([uploading]), undefined)
+    assert.equal(prepare({images: [uploading]}).media, undefined)
+  })
+
+  it('draws the poster cropped to the media box, and the fallback until there is one', () => {
+    const url: ImageUrl = (value, width) => `https://cdn.test/${value.asset._ref}?w=${width}`
+    const Fallback = () => createElement('span', {'data-testid': 'fallback'})
+    const html = (poster: PosterValue | null | undefined) =>
+      renderToStaticMarkup(createElement(PosterMedia, {poster, dimensions: {width: 33, height: 33}, buildImageUrl: url, fallback: Fallback}))
+    const drawn = html(ready())
+    assert.match(drawn, new RegExp(`src="https://cdn.test/${PORTRAIT_POSTER}\\?w=66"`))
+    assert.match(drawn, /object-fit:cover/)
+    for (const poster of [undefined, null, {status: 'processing'} as PosterValue]) {
+      assert.match(html(poster), /data-testid="fallback"/)
+    }
   })
 })
 

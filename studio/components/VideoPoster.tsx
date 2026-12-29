@@ -1,6 +1,6 @@
 import {createImageUrlBuilder} from '@sanity/image-url'
 import {Box, Card, Flex, Label, Text} from '@sanity/ui'
-import {useEffect, useMemo, useState, type CSSProperties, type ReactNode} from 'react'
+import {useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ReactNode} from 'react'
 import {useClient, type BlockProps, type PreviewProps} from 'sanity'
 
 import {POSTER_FIELD, type PosterValue} from '../functions/video-poster/trigger'
@@ -94,6 +94,16 @@ export function useVideoPoster(mp4AssetId: string | undefined): PosterValue | nu
   return poster
 }
 
+/** Image URLs for the Studio's project and dataset, at most `width` wide. */
+function useImageUrl(): ImageUrl {
+  const client = useClient({apiVersion: API_VERSION})
+  return useMemo<ImageUrl>(() => {
+    const {projectId, dataset} = client.config()
+    const builder = createImageUrlBuilder({projectId: projectId ?? '', dataset: dataset ?? ''})
+    return (image, width) => builder.image(image).width(width).fit('max').auto('format').url()
+  }, [client])
+}
+
 /** A video block's fields the editor preview uses (schemaTypes/objects/video.ts). */
 export interface VideoBlockValue extends VideoValue {
   caption?: string
@@ -105,12 +115,7 @@ export interface VideoBlockValue extends VideoValue {
  * warnings) with VideoBlockCard as the preview inside it, like ImageBlockEditorBlock.
  */
 export function VideoBlockEditorBlock(props: BlockProps) {
-  const client = useClient({apiVersion: API_VERSION})
-  const imageUrl = useMemo<ImageUrl>(() => {
-    const {projectId, dataset} = client.config()
-    const builder = createImageUrlBuilder({projectId: projectId ?? '', dataset: dataset ?? ''})
-    return (image, width) => builder.image(image).width(width).fit('max').auto('format').url()
-  }, [client])
+  const imageUrl = useImageUrl()
   const value = props.value as VideoBlockValue
   const fileId = value.file?.asset?._ref
   const ready = videoConversionState(fileId, value.conversion, SETTINGS_VERSION).kind === 'ready'
@@ -209,4 +214,71 @@ export function VideoBlockCard({
       </div>
     </Card>
   )
+}
+
+/** A carousel item as the carousel's preview selects it (schemaTypes/objects/carousel.ts). */
+export interface CarouselPreviewItem extends VideoValue {
+  _type?: string
+  asset?: unknown
+}
+
+/**
+ * The MP4 asset of the video whose poster a carousel's preview shows: the first converted video,
+ * only when no item is an image (an image stays the carousel's thumbnail, as before).
+ */
+export function carouselPosterVideoId(items: CarouselPreviewItem[]): string | undefined {
+  if (items.some((item) => item.asset)) return undefined
+  const video = items.find(
+    (item) => videoConversionState(item.file?.asset?._ref, item.conversion, SETTINGS_VERSION).kind === 'ready',
+  )
+  return video?.file?.asset?._ref
+}
+
+/** Sanity's preview media size (it renders a component given as `media` with these props). */
+interface MediaProps {
+  dimensions?: {width?: number; height?: number}
+}
+
+/**
+ * A video's poster, cropped to the preview's media box, or `fallback` until it has one. The
+ * poster lives on the MP4's asset document, which a carousel's `select` can't follow (see
+ * carousel.ts), so it loads here.
+ */
+export function PosterMedia({
+  poster,
+  dimensions,
+  buildImageUrl,
+  fallback: Fallback,
+}: MediaProps & {poster: PosterValue | null | undefined; buildImageUrl: ImageUrl; fallback: ComponentType}) {
+  const ready = readyPoster(poster)
+  if (!ready) return <Fallback />
+  const width = dimensions?.width ?? 33
+  const height = dimensions?.height ?? 33
+  const src = buildImageUrl({asset: {_ref: ready.ref}}, width * 2)
+  return (
+    <img
+      src={src}
+      alt=""
+      style={{display: 'block', width: '100%', height: '100%', objectFit: 'cover', maxWidth: width, maxHeight: height}}
+    />
+  )
+}
+
+const posterMediaById = new Map<string, ComponentType<MediaProps>>()
+
+/**
+ * The preview `media` for a carousel whose thumbnail is a video: a component that shows the MP4's
+ * poster, the carousel icon until there is one. One component per MP4, so a re-prepared preview
+ * keeps it mounted instead of loading the poster again.
+ */
+export function carouselPosterMedia(mp4AssetId: string, fallback: ComponentType): ComponentType<MediaProps> {
+  const cached = posterMediaById.get(mp4AssetId)
+  if (cached) return cached
+  function CarouselPosterMedia({dimensions}: MediaProps) {
+    const imageUrl = useImageUrl()
+    const poster = useVideoPoster(mp4AssetId)
+    return <PosterMedia poster={poster} dimensions={dimensions} buildImageUrl={imageUrl} fallback={fallback} />
+  }
+  posterMediaById.set(mp4AssetId, CarouselPosterMedia)
+  return CarouselPosterMedia
 }
