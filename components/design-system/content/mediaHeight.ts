@@ -47,16 +47,9 @@ export const PORTRAIT_MEDIA_MAX_HEIGHT = 700
  * Columns narrower than this (px) are phones. There, all left and right media shows full width
  * above its text (MEDIAWRAP): beside text, portrait media would be ~137px wide, its text
  * unreadable, and a small landscape image leaves a column too narrow for the words beside it.
- * Wider columns never stack portrait media; landscape media stacks when its text is short.
+ * Wider columns never stack: left and right media stays on its side, however short its text.
  */
 export const STACK_MIN_COLUMN_WIDTH = 600
-
-/**
- * On a wide column, the text beside landscape left or right media has to be at least this share of
- * the media's height, or the media goes full width instead (a one-line lead-in beside a tall image
- * would leave a gap).
- */
-export const STACK_TEXT_RATIO = 0.5
 
 /** A height / width ratio, if it's a usable one. */
 function usableAspect(aspect: number | undefined): aspect is number {
@@ -110,28 +103,15 @@ export function fullMediaMaxWidth(maxWidth: number | undefined, aspect?: number)
 }
 
 /**
- * True when left or right media should show full width with the text below it instead:
- * - on a phone (column under STACK_MIN_COLUMN_WIDTH): always;
- * - portrait media on a wider column: never;
- * - landscape media (or media whose size isn't known yet) on a wider column: when the text beside
- *   it fills less than STACK_TEXT_RATIO of its height.
+ * True when left or right media should show full width with the text below it instead: only on a
+ * phone (column under STACK_MIN_COLUMN_WIDTH). On a wider column it follows its left or right
+ * setting, portrait or landscape, however short the text beside it.
  */
 export function shouldStack({
   columnWidth,
-  textHeight,
-  mediaHeight,
-  aspect,
 }: {
   /** The wrap's width, px. */
   columnWidth: number
-  /** Height of the text beside and below the media, px (as laid out beside it). */
-  textHeight: number
-  /** Height of the media and its caption, px. */
-  mediaHeight: number
-  /** The media's height / width, when known. */
-  aspect?: number
 }): boolean {
-  if (columnWidth < STACK_MIN_COLUMN_WIDTH) return true
-  if (isPortrait(aspect) || mediaHeight <= 0) return false
-  return textHeight < mediaHeight * STACK_TEXT_RATIO
+  return columnWidth < STACK_MIN_COLUMN_WIDTH
 }

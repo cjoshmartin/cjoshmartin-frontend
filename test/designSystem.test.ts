@@ -484,25 +484,25 @@ describe('MediaWrap sizes (MEDIAWRAP)', () => {
     assert.equal(fullMediaMaxWidth(undefined), undefined)
   })
 
-  it('on desktop, stacks landscape media when its text fills less than half of it', () => {
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 400, aspect: photo }), true)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 199, mediaHeight: 400, aspect: photo }), true)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 200, mediaHeight: 400, aspect: photo }), false)
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 400 }), true, 'size not known yet: as landscape')
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 0, mediaHeight: 0 }), false)
-  })
+  // shouldStack only takes the column's width now. The text and media sizes it used to weigh are
+  // passed anyway, to show they no longer matter.
+  const stack = (columnWidth: number, sizes: Record<string, unknown> = {}) =>
+    shouldStack({ columnWidth, ...sizes } as Parameters<typeof shouldStack>[0])
 
-  it('on desktop, keeps portrait media beside its text, however short', () => {
-    assert.equal(shouldStack({ columnWidth: 835, textHeight: 21, mediaHeight: 650, aspect: phone }), false)
-    assert.equal(shouldStack({ columnWidth: 600, textHeight: 0, mediaHeight: 650, aspect: phone }), false)
+  it('on desktop, keeps left and right media on its side, portrait or landscape, however short its text', () => {
+    assert.equal(stack(835, { textHeight: 21, mediaHeight: 400, aspect: photo }), false, 'a one-line lead-in beside a photo')
+    assert.equal(stack(835, { textHeight: 0, mediaHeight: 400, aspect: photo }), false, 'nothing beside it')
+    assert.equal(stack(835, { textHeight: 0, mediaHeight: 400 }), false, 'size not known yet')
+    assert.equal(stack(835, { textHeight: 21, mediaHeight: 650, aspect: phone }), false)
+    assert.equal(stack(600, { textHeight: 0, mediaHeight: 650, aspect: phone }), false)
   })
 
   it('on a phone, stacks all media, portrait and landscape, however much text it has (MEDIAWRAP)', () => {
     assert.equal(STACK_MIN_COLUMN_WIDTH, 600)
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 400, mediaHeight: 297, aspect: phone }), true)
-    assert.equal(shouldStack({ columnWidth: 599, textHeight: 900, mediaHeight: 297, aspect: phone }), true)
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 900, mediaHeight: 103, aspect: photo }), true)
-    assert.equal(shouldStack({ columnWidth: 599, textHeight: 900, mediaHeight: 103, aspect: photo }), true)
-    assert.equal(shouldStack({ columnWidth: 326, textHeight: 0, mediaHeight: 0 }), true, 'size not known yet')
+    assert.equal(stack(326, { textHeight: 400, mediaHeight: 297, aspect: phone }), true)
+    assert.equal(stack(599, { textHeight: 900, mediaHeight: 297, aspect: phone }), true)
+    assert.equal(stack(326, { textHeight: 900, mediaHeight: 103, aspect: photo }), true)
+    assert.equal(stack(599, { textHeight: 900, mediaHeight: 103, aspect: photo }), true)
+    assert.equal(stack(326), true, 'size not known yet')
   })
 })

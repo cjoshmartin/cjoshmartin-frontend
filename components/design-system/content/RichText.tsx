@@ -57,7 +57,11 @@ type LinkDefinition = Extract<MarkDefinition, { _type: 'link' }>
 type InternalLinkDefinition = Extract<MarkDefinition, { _type: 'internalLink' }>
 type FileLinkDefinition = Extract<MarkDefinition, { _type: 'fileLink' }>
 
-/** A left or right image or video with the paragraphs, lists, code and link lists that flow around it (MediaWrap). Made by `withMediaWraps`. */
+/**
+ * A left or right image or video with the paragraphs, headings, lists, code and link lists that flow
+ * around it (MediaWrap). Made by `withMediaWraps`. `blocks` is empty when nothing that wraps comes
+ * next: the media then sits on its side on its own.
+ */
 interface MediaWrapItem {
   _type: 'richTextMediaWrap'
   _key: string
@@ -113,19 +117,24 @@ function isParagraph(item: BodyItem): item is TextBlock {
   return item._type === 'block' && (item.style ?? 'normal') === 'normal' && !item.listItem
 }
 
+/** A heading (h1 to h6). Beside media it wraps like a paragraph, so a section can start beside it. */
+function isHeading(item: BodyItem): item is TextBlock {
+  return item._type === 'block' && !item.listItem && /^h[1-6]$/.test(item.style ?? '')
+}
+
 /** A bullet or numbered list item. Beside media it wraps like a paragraph (see `wrapped` in components() for its bullets). */
 function isListItem(item: BodyItem): item is TextBlock {
   return item._type === 'block' && Boolean(item.listItem)
 }
 
 /**
- * What a left or right image wraps (MEDIAWRAP): plain paragraphs, list items, code blocks and link
- * lists. Beside the media a code block wraps its long lines; it moves below the media, full width,
+ * What a left or right image wraps (MEDIAWRAP): plain paragraphs, headings, list items, code blocks
+ * and link lists. Beside the media a code block wraps its long lines; it moves below the media, full width,
  * only when the space beside it is too narrow for CODE_BESIDE_MEDIA_MIN_CHARACTERS (see `wrapped`
  * in components()). A link list sits beside the media in its own box (see `wrapped`).
  */
 function isWrappable(item: BodyItem): item is WrappableItem {
-  return isParagraph(item) || isListItem(item) || item._type === 'code' || item._type === 'linkList'
+  return isParagraph(item) || isHeading(item) || isListItem(item) || item._type === 'code' || item._type === 'linkList'
 }
 
 /**
@@ -147,11 +156,12 @@ function isShowableMedia(item: BodyItem): item is ImageBlock | VideoItem {
 }
 
 /**
- * Groups each left or right image or video with the paragraphs right after it, for MediaWrap. One
- * with no paragraph after it (a heading or another block follows) has nothing to wrap, so it stays
- * full width. A video without its layout (added before the setting) is full width.
- * Code blocks, lists and link lists count as paragraphs here (isWrappable), so one of those
- * between paragraphs doesn't end the wrap and leave the rest of the text below the media.
+ * Groups each left or right image or video with the paragraphs right after it, for MediaWrap.
+ * Headings, code blocks, lists and link lists count as paragraphs here (isWrappable), so one of
+ * those doesn't end the wrap and leave the rest of the text below the media. One with nothing to
+ * wrap after it (another image or video, a carousel, the end of the body) still sits on its side,
+ * alone, so its left or right setting always shows. A video without its layout (added before the
+ * setting) is full width.
  */
 function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyItem | MediaWrapItem> {
   const out: Array<BodyItem | MediaWrapItem> = []
@@ -164,10 +174,6 @@ function withMediaWraps(value: NonNullable<RichTextProps['value']>): Array<BodyI
     }
     const blocks: Array<WrappableItem> = []
     for (let next = value[i + 1]; next && isWrappable(next); next = value[i + 1 + blocks.length]) blocks.push(next)
-    if (blocks.length === 0) {
-      out.push(item)
-      continue
-    }
     out.push({ _type: 'richTextMediaWrap', _key: item._key, media: item, align, blocks })
     i += blocks.length
   }
@@ -349,14 +355,15 @@ export function linkListItems(block: LinkListBlock): Array<{ title: string; url:
 }
 
 function components(ids: Map<string, string>, cites: Citations): PortableTextComponents {
-  const heading = (level: HeadingLevel) =>
+  // `margin`: 1rem above and below; beside media (MEDIAWRAP) none above, like a paragraph there.
+  const heading = (level: HeadingLevel, margin = '1rem 0') =>
     function RichTextHeading({ value, children }: PortableTextComponentProps<PortableTextBlock>) {
       const Tag = `h${level}` as const
       const id = value._key ? ids.get(value._key) : undefined
       // A link inside a heading can't be wrapped in another link, so those headings only get an id
       // (PortableTextBody and the Wagtail renderer before it did the same).
       return (
-        <Tag id={id} style={{ margin: '1rem 0', scrollMarginTop: HEADING_SCROLL_MARGIN }}>
+        <Tag id={id} style={{ margin, scrollMarginTop: HEADING_SCROLL_MARGIN }}>
           {id && !blockHasLink(value) ? <HeadingAnchor id={id}>{children}</HeadingAnchor> : children}
         </Tag>
       )
@@ -432,7 +439,8 @@ function components(ids: Map<string, string>, cites: Citations): PortableTextCom
         return (
           <div key={media.src} style={{ marginTop: '1rem' }}>
             <MediaWrap align={value.align} {...media}>
-              <PortableText value={value.blocks} components={value.align === 'left' ? wrappedLeft : wrapped} />
+              {/* Nothing to wrap: [], so MediaWrap still floats the media to its side (rich content) but adds no text box under it on a phone. */}
+              {value.blocks.length > 0 ? <PortableText value={value.blocks} components={value.align === 'left' ? wrappedLeft : wrapped} /> : []}
             </MediaWrap>
           </div>
         )
@@ -471,11 +479,21 @@ function components(ids: Map<string, string>, cites: Citations): PortableTextCom
     },
   }
 
-  // The paragraphs beside a left or right image: 1rem below each and none above, so the first line
-  // starts level with the top of the image.
+  // The paragraphs and headings beside a left or right image: 1rem below each and none above, so
+  // the first line starts level with the top of the image.
+  const besideMedia = '0 0 1rem'
   const wrapped: PortableTextComponents = {
     ...self,
-    block: { ...blocks, normal: ({ children }) => <p style={{ margin: '0 0 1rem' }}>{children}</p> },
+    block: {
+      ...blocks,
+      normal: ({ children }) => <p style={{ margin: besideMedia }}>{children}</p>,
+      h1: heading(1, besideMedia),
+      h2: heading(2, besideMedia),
+      h3: heading(3, besideMedia),
+      h4: heading(4, besideMedia),
+      h5: heading(5, besideMedia),
+      h6: heading(6, besideMedia),
+    },
     // Lists beside the media (MEDIAWRAP) get the paragraphs' 1rem below, so a paragraph after a list
     // isn't against it (outside a wrap, the paragraph's own 1rem above does that). A list nested in
     // a list item keeps none.
